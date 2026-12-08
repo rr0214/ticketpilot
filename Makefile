@@ -37,6 +37,18 @@ test-triage:  ## triage unit tests (no model calls; DB tests skip if no DATABASE
 eval-triage:  ## score triage on golden_v1 (about 50 Haiku calls, under 1 cent); exits 1 if a release gate fails
 	python3 -m agents.triage.evals.run_eval
 
+# ---- Action agent + approval gate (agents/action, orchestrator/approval_gate.py) ----
+TICKET ?= tkt_0007
+.PHONY: test-action eval-action eval-action-dev propose
+test-action:      ## verifier red-team, agent wiring, tracing, approval gate + DB triggers (no model calls)
+	python3 -m pytest -q tests/action
+eval-action:      ## golden_v1 expected actions, live (~50 calls, ~25 cents on Sonnet 5.5); exit 1 if a gate fails
+	python3 -m agents.action.evals.run_eval --set golden
+eval-action-dev:  ## dev set: the only set prompts are tuned on
+	python3 -m agents.action.evals.run_eval --set dev
+propose:          ## triage + action on one DB ticket; writes a pending proposal (make propose TICKET=tkt_0007)
+	python3 -m agents.triage --ticket $(TICKET) && python3 -m agents.action --ticket $(TICKET)
+
 # ---- Knowledge agent (RAG) ----
 .PHONY: kb-ingest test-knowledge eval-knowledge eval-knowledge-stage1
 kb-ingest:    ## chunk kb/ by section, embed (local WordLlama by default), load documents + doc_chunks; idempotent

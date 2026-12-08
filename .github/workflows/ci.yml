@@ -35,5 +35,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Triage agent tests (no model calls)
         run: make test-triage
+      - name: Action agent tests (no model calls)
+        run: make test-action
       - name: Knowledge agent tests and hybrid-search gate (no model calls)
         run: make test-knowledge && make eval-knowledge-stage1

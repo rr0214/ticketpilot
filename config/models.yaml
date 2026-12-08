@@ -14,6 +14,24 @@ triage:
     output: 0.50
     cache_write_5m: 0.125
     cache_read: 0.01
+action:
+  # Bake-off on golden_v1 (2026-12-08, prompt action_v2, same code gate): Haiku 5.5 missed a valid $4,800 annual
+  # refund (asked for a cancellation record the ticket itself was requesting); Sonnet 5.5 got 9/10 actions right,
+  # 0 false proposals, p95 3.6 s. ADR 0008 rule: upgrade a step only when its eval fails on the cheaper model.
+  # Cost stays tiny because the gate skips the model on ~half of tickets: ~$0.003 per ticket overall.
+  model: claude-sonnet-5-5
+  prompt_version: action_v2
+  thinking: adaptive        # money decisions apply conditional policy (windows, refund vs credit); a short reasoning pass is worth it here, unlike triage
+  effort: medium
+  max_tokens: 6000          # thinking plus a small JSON object
+  pricing_per_mtok:
+    input: 2.00
+    output: 10.00
+    cache_write_5m: 2.50
+    cache_read: 0.10
+  compare_pricing_per_mtok:  # only for --model bake-offs
+    claude-haiku-5-5: {input: 0.10, output: 0.50, cache_write_5m: 0.125, cache_read: 0.01}
+
 knowledge:
   # Stage 1 (no LLM): hybrid keyword + vector search in one Postgres query, fused with reciprocal rank fusion.
   embedding:

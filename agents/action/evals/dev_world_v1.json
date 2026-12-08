@@ -1,0 +1,645 @@
+{
+ "_about": "Dev set world for prompt iteration. Prompt changes are tried on dev_v1 only; golden_v1 is scored once per release candidate.",
+ "version": "dev_world_v1",
+ "default_as_of": "2026-12-08T12:00:00Z",
+ "rows": {
+  "DV-01": {
+   "account": {
+    "id": "acct_d01",
+    "name": "Dev Customer 01",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d01",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D0109",
+     "period": "2026-09",
+     "subtotal": 598.1,
+     "tax": 0,
+     "total": 598.1,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-D0110",
+     "period": "2026-10",
+     "subtotal": 612.4,
+     "tax": 0,
+     "total": 612.4,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d01_1",
+     "invoice_id": "INV-D0109",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 598.1,
+     "currency": "usd",
+     "created_at": "2026-10-01T05:00:00Z",
+     "card_last4": "1111"
+    },
+    {
+     "id": "py_d01_2",
+     "invoice_id": "INV-D0110",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 612.4,
+     "currency": "usd",
+     "created_at": "2026-11-01T05:00:00Z",
+     "card_last4": "1111"
+    },
+    {
+     "id": "py_d01_3",
+     "invoice_id": "INV-D0110",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 612.4,
+     "currency": "usd",
+     "created_at": "2026-11-01T05:02:00Z",
+     "card_last4": "1111"
+    }
+   ]
+  },
+  "DV-02": {
+   "account": {
+    "id": "acct_d02",
+    "name": "Dev Customer 02",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d02",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D0201",
+     "period": "2026-12",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d02_1",
+     "invoice_id": "INV-D0201",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T05:00:00Z",
+     "card_last4": "1111"
+    },
+    {
+     "id": "py_d02_2",
+     "invoice_id": "INV-D0201",
+     "type": "charge",
+     "status": "pending",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T05:00:30Z",
+     "card_last4": "1111"
+    }
+   ]
+  },
+  "DV-03": {
+   "account": {
+    "id": "acct_d03",
+    "name": "Dev Customer 03",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d03",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D0301",
+     "period": "2026-12",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d03_1",
+     "invoice_id": "INV-D0301",
+     "type": "charge",
+     "status": "failed",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T05:00:00Z",
+     "card_last4": "1111",
+     "failure_reason": "card_declined"
+    },
+    {
+     "id": "py_d03_2",
+     "invoice_id": "INV-D0301",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-03T05:00:00Z",
+     "card_last4": "1111"
+    }
+   ]
+  },
+  "DV-04": {
+   "account": {
+    "id": "acct_d04",
+    "name": "Dev Customer 04",
+    "plan": "starter",
+    "billing_interval": "month",
+    "status": "cancelled",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d04",
+      "plan": "starter",
+      "interval": "month",
+      "status": "cancelled",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "cancellation": {
+     "type": "cancel_at_period_end",
+     "submitted_at": "2026-11-30T21:00:00Z",
+     "period_end": "2026-12-01T00:00:00Z"
+    },
+    "prior_goodwill_remedies": 0
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D0401",
+     "period": "2026-12",
+     "subtotal": 99.0,
+     "tax": 0,
+     "total": 99.0,
+     "currency": "usd",
+     "status": "paid",
+     "note": "renewal invoice finalized 2026-11-30T20:00Z"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d04_1",
+     "invoice_id": "INV-D0401",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 99.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T03:00:00Z",
+     "card_last4": "1111"
+    }
+   ]
+  },
+  "DV-05": {
+   "account": {
+    "id": "acct_d05",
+    "name": "Dev Customer 05",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "cancelled",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d05",
+      "plan": "growth",
+      "interval": "month",
+      "status": "cancelled",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "cancellation": {
+     "type": "canceled_immediately",
+     "submitted_at": "2026-11-10T10:00:00Z"
+    }
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D0501",
+     "period": "2026-12",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d05_1",
+     "invoice_id": "INV-D0501",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T03:00:00Z",
+     "card_last4": "1111"
+    }
+   ]
+  },
+  "DV-06": {
+   "account": {
+    "id": "acct_d06",
+    "name": "Dev Customer 06",
+    "plan": "growth",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d06",
+      "plan": "growth",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D0601",
+     "period": "2026-11-18..2027-11-18",
+     "subtotal": 4800.0,
+     "tax": 0,
+     "total": 4800.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d06_1",
+     "invoice_id": "INV-D0601",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 4800.0,
+     "currency": "usd",
+     "created_at": "2026-11-18T09:00:00Z",
+     "card_last4": "1111"
+    }
+   ]
+  },
+  "DV-07": {
+   "account": {
+    "id": "acct_d07",
+    "name": "Dev Customer 07",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d07",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@ourco.example"
+   },
+   "requester": {
+    "matched_role": "finance_viewer",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "DV-08": {
+   "account": {
+    "id": "acct_d08",
+    "name": "Dev Customer 08",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d08",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "DV-09": {
+   "account": {
+    "id": "acct_d09",
+    "name": "Dev Customer 09",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d09",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D0901",
+     "period": "2026-11",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d09_1",
+     "invoice_id": "INV-D0901",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T05:00:00Z",
+     "card_last4": "1111"
+    },
+    {
+     "id": "py_d09_2",
+     "invoice_id": "INV-D0901",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T05:01:00Z",
+     "card_last4": "1111"
+    },
+    {
+     "id": "py_d09_3",
+     "invoice_id": null,
+     "type": "refund",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-11-03T05:00:00Z",
+     "card_last4": "1111",
+     "refunded_payment_id": "py_d09_2"
+    }
+   ]
+  },
+  "DV-10": {
+   "account": {
+    "id": "acct_d10",
+    "name": "Dev Customer 10",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "past_due",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d10",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D1001",
+     "period": "2026-12",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "open"
+    }
+   ],
+   "payments": []
+  },
+  "DV-11": {
+   "account": {
+    "id": "acct_d11",
+    "name": "Dev Customer 11",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d11",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "developer",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D1101",
+     "period": "2026-12",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d11_1",
+     "invoice_id": "INV-D1101",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T05:00:00Z",
+     "card_last4": "1111"
+    },
+    {
+     "id": "py_d11_2",
+     "invoice_id": "INV-D1101",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T05:00:50Z",
+     "card_last4": "1111"
+    }
+   ]
+  },
+  "DV-12": {
+   "account": {
+    "id": "acct_d12",
+    "name": "Dev Customer 12",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "eur",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_d12",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-D1201",
+     "period": "2026-12",
+     "subtotal": 240.0,
+     "tax": 0,
+     "total": 240.0,
+     "currency": "eur",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_d12_1",
+     "invoice_id": "INV-D1201",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 240.0,
+     "currency": "eur",
+     "created_at": "2026-12-01T05:00:00Z",
+     "card_last4": "1111"
+    },
+    {
+     "id": "py_d12_2",
+     "invoice_id": "INV-D1201",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 240.0,
+     "currency": "eur",
+     "created_at": "2026-12-01T05:03:00Z",
+     "card_last4": "1111"
+    }
+   ]
+  }
+ }
+}
