@@ -19,6 +19,7 @@ Status values: **Accepted** (in the source-of-truth decision log), **Proposed**,
 | [0007](0007-hybrid-retrieval-cite-or-abstain.md) | Hybrid retrieval (BM25 plus embeddings, reranker), cite or say "I don't know" | Accepted (2026-12-08) |
 | [0008](0008-right-sized-models.md) | Right-size the model per agent; prompt caching on policy docs | Accepted (2026-12-08) |
 | [0009](0009-evals-as-release-gates.md) | Evals (golden set plus red-team set) are release gates | Accepted (2026-12-08) |
+| [0010](0010-knowledge-agent-v1.md) | Knowledge agent v1: section chunks, local embedder, hybrid + category pins, Haiku reranker that also abstains | Accepted (2026-12-08) |
 
 ## Open questions (not yet decided)
 

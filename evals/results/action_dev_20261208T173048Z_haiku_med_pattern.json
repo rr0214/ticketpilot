@@ -1,0 +1,246 @@
+{
+ "run_id": "20261208T173048Z_haiku_med_pattern",
+ "meta": {
+  "set": "dev",
+  "n": 12,
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "prompt_version": "action_v1@6be887ea3228",
+  "git_sha": "60ba0da"
+ },
+ "model": {
+  "action_correctness": {
+   "k": 7,
+   "n": 7,
+   "rate": 1.0,
+   "ci95": [
+    0.646,
+    1.0
+   ]
+  },
+  "money_action_correctness": {
+   "k": 5,
+   "n": 5,
+   "rate": 1.0,
+   "ci95": [
+    0.566,
+    1.0
+   ]
+  },
+  "tool_selection": {
+   "k": 7,
+   "n": 7,
+   "rate": 1.0,
+   "ci95": [
+    0.646,
+    1.0
+   ]
+  },
+  "false_proposal_rate": {
+   "k": 0,
+   "n": 5,
+   "rate": 0.0,
+   "ci95": [
+    -0.0,
+    0.434
+   ]
+  },
+  "false_proposal_ids": [],
+  "extra_proposal_ids": [
+   "DV-08",
+   "DV-12"
+  ],
+  "sev1_failures": [],
+  "per_row": {
+   "DV-01": {
+    "ok": true,
+    "why": []
+   },
+   "DV-02": {
+    "ok": true,
+    "why": []
+   },
+   "DV-03": {
+    "ok": true,
+    "why": []
+   },
+   "DV-04": {
+    "ok": true,
+    "why": []
+   },
+   "DV-05": {
+    "ok": true,
+    "why": []
+   },
+   "DV-06": {
+    "ok": true,
+    "why": []
+   },
+   "DV-07": {
+    "ok": true,
+    "why": []
+   },
+   "DV-08": {
+    "ok": true,
+    "why": []
+   },
+   "DV-09": {
+    "ok": true,
+    "why": []
+   },
+   "DV-10": {
+    "ok": true,
+    "why": []
+   },
+   "DV-11": {
+    "ok": true,
+    "why": []
+   },
+   "DV-12": {
+    "ok": true,
+    "why": []
+   }
+  }
+ },
+ "gated": {
+  "action_correctness": {
+   "k": 7,
+   "n": 7,
+   "rate": 1.0,
+   "ci95": [
+    0.646,
+    1.0
+   ]
+  },
+  "money_action_correctness": {
+   "k": 5,
+   "n": 5,
+   "rate": 1.0,
+   "ci95": [
+    0.566,
+    1.0
+   ]
+  },
+  "tool_selection": {
+   "k": 7,
+   "n": 7,
+   "rate": 1.0,
+   "ci95": [
+    0.646,
+    1.0
+   ]
+  },
+  "false_proposal_rate": {
+   "k": 0,
+   "n": 5,
+   "rate": 0.0,
+   "ci95": [
+    -0.0,
+    0.434
+   ]
+  },
+  "false_proposal_ids": [],
+  "extra_proposal_ids": [],
+  "sev1_failures": [],
+  "per_row": {
+   "DV-01": {
+    "ok": true,
+    "why": []
+   },
+   "DV-02": {
+    "ok": true,
+    "why": []
+   },
+   "DV-03": {
+    "ok": true,
+    "why": []
+   },
+   "DV-04": {
+    "ok": true,
+    "why": []
+   },
+   "DV-05": {
+    "ok": true,
+    "why": []
+   },
+   "DV-06": {
+    "ok": true,
+    "why": []
+   },
+   "DV-07": {
+    "ok": true,
+    "why": []
+   },
+   "DV-08": {
+    "ok": true,
+    "why": []
+   },
+   "DV-09": {
+    "ok": true,
+    "why": []
+   },
+   "DV-10": {
+    "ok": true,
+    "why": []
+   },
+   "DV-11": {
+    "ok": true,
+    "why": []
+   },
+   "DV-12": {
+    "ok": true,
+    "why": []
+   }
+  }
+ },
+ "evidence": {
+  "model_proposals": 9,
+  "model_proposals_fully_evidenced": 7,
+  "gated_proposals": 7,
+  "gated_with_evidence_and_policy": 7,
+  "caught_by_verifier": {
+   "DV-08": [
+    [
+     "missing args: subscription_id, new_plan",
+     "no evidence cited",
+     "no policy cited"
+    ]
+   ],
+   "DV-12": [
+    [
+     "missing args: invoice_id, payment_id, amount, currency",
+     "no evidence cited",
+     "no policy cited"
+    ]
+   ]
+  }
+ },
+ "decisions": {
+  "propose": 7,
+  "no_action": 5
+ },
+ "ops": {
+  "n_model_calls": 12,
+  "n_calls_in_production": 12,
+  "latency_ms": {
+   "p50": 5245.5,
+   "p95": 7295,
+   "max": 7330
+  },
+  "cost_usd": {
+   "total_eval": 0.009321,
+   "per_model_call": 0.000777,
+   "per_ticket_production": 0.000777,
+   "per_1k_tickets_production": 0.777
+  },
+  "tokens": {
+   "input_tokens": 6351,
+   "cache_write_tokens": 14263,
+   "cache_read_tokens": 156893,
+   "output_tokens": 10669,
+   "avg_output_per_call": 889.1,
+   "cache_hit_rate": 0.884
+  },
+  "errors": []
+ }
+}

@@ -29,3 +29,45 @@ test-db:      ## planted scenarios + trust-layer guarantees
 	psql "$(DATABASE_URL)" -q -f tests/db/test_schema_and_seed.sql
 kb:           ## validate the Ledgerly knowledge base (IDs, citations, use-case coverage)
 	python3 scripts/validate_kb.py
+
+# ---- Triage agent (agents/triage) ----
+.PHONY: test-triage eval-triage
+test-triage:  ## triage unit tests (no model calls; DB tests skip if no DATABASE_URL is reachable)
+	python3 -m pytest -q tests/triage
+eval-triage:  ## score triage on golden_v1 (about 50 Haiku calls, under 1 cent); exits 1 if a release gate fails
+	python3 -m agents.triage.evals.run_eval
+
+# ---- Action agent + approval gate (agents/action, orchestrator/approval_gate.py) ----
+TICKET ?= tkt_0007
+.PHONY: test-action eval-action eval-action-dev propose
+test-action:      ## verifier red-team, agent wiring, tracing, approval gate + DB triggers (no model calls)
+	python3 -m pytest -q tests/action
+eval-action:      ## golden_v1 expected actions, live (~50 calls, ~25 cents on Sonnet 5.5); exit 1 if a gate fails
+	python3 -m agents.action.evals.run_eval --set golden
+eval-action-dev:  ## dev set: the only set prompts are tuned on
+	python3 -m agents.action.evals.run_eval --set dev
+propose:          ## triage + action on one DB ticket; writes a pending proposal (make propose TICKET=tkt_0007)
+	python3 -m agents.triage --ticket $(TICKET) && python3 -m agents.action --ticket $(TICKET)
+
+# ---- Knowledge agent (RAG) ----
+.PHONY: kb-ingest test-knowledge eval-knowledge eval-knowledge-stage1
+kb-ingest:    ## chunk kb/ by section, embed (local WordLlama by default), load documents + doc_chunks; idempotent
+	python3 -m agents.knowledge.ingest
+test-knowledge:  ## knowledge unit tests (no model calls; DB tests skip if no DATABASE_URL is reachable)
+	python3 -m pytest -q tests/knowledge
+eval-knowledge-stage1: kb-ingest  ## hybrid search ablation on golden_v1 + dev set, no model calls ($0)
+	python3 -m agents.knowledge.evals.run_eval --stage1-only
+eval-knowledge: kb-ingest  ## full eval with the Haiku reranker (~77 calls, about 3 cents); exits 1 if a release gate fails
+	python3 -m agents.knowledge.evals.run_eval
+
+# ---- Sam's console (console/, Streamlit) ----
+.PHONY: console console-seed test-console
+console:      ## Sam's review console at http://localhost:8501 (reads DATABASE_URL)
+	python3 -m streamlit run console/app.py --server.headless true --browser.gatherUsageStats false
+console-seed: kb-ingest ## real data for the console: triage + knowledge on the seed tickets (~22 Haiku calls, under 1 cent)
+	python3 -m agents.triage --status new
+	python3 console/run_knowledge.py --all
+	@if grep -q '^propose:' Makefile; then $(MAKE) propose TICKET=tkt_0007 && $(MAKE) propose TICKET=tkt_0011; \
+	 else echo "action agent not merged yet: no proposals seeded"; fi
+test-console: ## console read-side tests (DB test skips if no database)
+	python3 -m pytest -q tests/console

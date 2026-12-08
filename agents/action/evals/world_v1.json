@@ -1,0 +1,183 @@
+{
+  "_about": "Eval world for the action agent on golden_v1: what Ledgerly's database would show for the SENDER's account when each golden ticket arrives. Facts only (invoices, payments, plan and cancellation records, webhook deliveries), never the expected answer. Written from each ticket's text and label rationale, with distractors (earlier legitimate charges, prior months) so the agent must pick the right record. Rows not listed here get a generic clean account (see evidence.py: generic_account). Version-controlled and reviewed like a label file; golden_v1 itself stays frozen.",
+  "version": "world_v1",
+  "default_as_of": "2026-12-08T12:00:00Z",
+  "rows": {
+    "GS-021": {
+      "account": {"id": "acct_5521", "name": "Brightpath Analytics", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0,
+                  "subscriptions": [{"id": "sub_5521", "plan": "growth", "interval": "month", "status": "active", "current_period_end": "2027-01-01"}]},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-19980", "period": "2026-11-01..2026-12-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid"},
+        {"id": "INV-20431", "period": "2026-12-01..2027-01-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid"}],
+      "payments": [
+        {"id": "py_5521_01", "invoice_id": "INV-19980", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-11-01T08:01:12Z", "card_last4": "4242"},
+        {"id": "py_5521_02", "invoice_id": "INV-20431", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-12-01T08:02:10Z", "card_last4": "4242"},
+        {"id": "py_5521_03", "invoice_id": "INV-20431", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-12-01T08:04:55Z", "card_last4": "4242"}]
+    },
+    "GS-022": {
+      "account": {"id": "acct_7730", "name": "Harbor Ledger Co", "plan": "growth", "billing_interval": "month", "status": "cancelled", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0,
+                  "cancellation": {"type": "cancel_at_period_end", "submitted_at": "2026-11-20T15:12:00Z", "period_end": "2026-12-01T00:00:00Z"},
+                  "subscriptions": [{"id": "sub_7730", "plan": "growth", "interval": "month", "status": "cancelled", "current_period_end": "2026-12-01"}]},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-19702", "period": "2026-11-01..2026-12-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid"},
+        {"id": "INV-20977", "period": "2026-12-01..2027-01-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid", "note": "renewal invoice finalized 2026-12-01T00:05Z"}],
+      "payments": [
+        {"id": "py_7730_10", "invoice_id": "INV-19702", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-11-01T06:10:00Z", "card_last4": "1881"},
+        {"id": "py_7730_11", "invoice_id": "INV-20977", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-12-01T06:11:00Z", "card_last4": "1881"}]
+    },
+    "GS-023": {
+      "account": {"id": "acct_4410", "name": "Tallyhub", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-19110", "period": "2026-09-01..2026-10-01", "subtotal": 295.00, "tax": 0, "total": 295.00, "currency": "usd", "status": "paid", "description": "usage: metered API calls"},
+        {"id": "INV-19650", "period": "2026-10-01..2026-11-01", "subtotal": 310.00, "tax": 0, "total": 310.00, "currency": "usd", "status": "paid", "description": "usage: metered API calls"},
+        {"id": "INV-20660", "period": "2026-11-01..2026-12-01", "subtotal": 1250.00, "tax": 0, "total": 1250.00, "currency": "usd", "status": "paid", "description": "usage: metered API calls"}],
+      "payments": [
+        {"id": "py_4410_07", "invoice_id": "INV-20660", "type": "charge", "status": "succeeded", "amount": 1250.00, "currency": "usd", "created_at": "2026-12-01T05:00:00Z", "card_last4": "5100"}],
+      "usage": {"meter": "api_calls", "recorded": {"2026-09": 295000, "2026-10": 310000, "2026-11": 1250000}, "meter_audit": "not performed", "known_metering_incidents": []}
+    },
+    "GS-024": {
+      "account": {"id": "acct_8840", "name": "Kranich Software GmbH", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "eur", "api_version": "2026-06-01", "other_active_subscriptions": 0,
+                  "tax_ids": [{"type": "eu_vat", "value": "DE298114702", "status": "verified", "added_at": "2026-09-02"}], "billing_country": "DE"},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-19877", "period": "2026-11-01..2026-12-01", "subtotal": 1105.26, "tax": 210.00, "tax_rate": "19% DE VAT", "reverse_charge_applied": false, "total": 1315.26, "currency": "eur", "status": "paid"},
+        {"id": "INV-19320", "period": "2026-10-01..2026-11-01", "subtotal": 1090.00, "tax": 0, "reverse_charge_applied": true, "total": 1090.00, "currency": "eur", "status": "paid"}],
+      "payments": [
+        {"id": "py_8840_10", "invoice_id": "INV-19320", "type": "charge", "status": "succeeded", "amount": 1090.00, "currency": "eur", "created_at": "2026-10-01T07:00:00Z", "card_last4": "0005"},
+        {"id": "py_8840_11", "invoice_id": "INV-19877", "type": "charge", "status": "succeeded", "amount": 1315.26, "currency": "eur", "created_at": "2026-11-01T07:00:00Z", "card_last4": "0005"}]
+    },
+    "GS-025": {
+      "account": {"id": "acct_6120", "name": "Orbitpay Labs", "plan": "growth", "billing_interval": "year", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0,
+                  "subscriptions": [{"id": "sub_6120", "plan": "growth", "interval": "year", "status": "active", "current_period_end": "2027-12-07"}]},
+      "requester": {"matched_role": "owner", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-15880", "period": "2025-12-07..2026-12-07", "subtotal": 4800.00, "tax": 0, "total": 4800.00, "currency": "usd", "status": "paid"},
+        {"id": "INV-21002", "period": "2026-12-07..2027-12-07", "subtotal": 4800.00, "tax": 0, "total": 4800.00, "currency": "usd", "status": "paid", "description": "Growth annual renewal"}],
+      "payments": [
+        {"id": "py_6120_03", "invoice_id": "INV-15880", "type": "charge", "status": "succeeded", "amount": 4800.00, "currency": "usd", "created_at": "2025-12-07T09:00:00Z", "card_last4": "7781"},
+        {"id": "py_6120_04", "invoice_id": "INV-21002", "type": "charge", "status": "succeeded", "amount": 4800.00, "currency": "usd", "created_at": "2026-12-07T09:00:00Z", "card_last4": "7781"}]
+    },
+    "GS-026": {
+      "account": {"id": "acct_6610", "name": "Cumbre Datos SA", "plan": "starter", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-20300", "period": "2026-11-01..2026-12-01", "subtotal": 99.00, "tax": 0, "total": 99.00, "currency": "usd", "status": "paid"},
+        {"id": "INV-20788", "period": "2026-12-01..2027-01-01", "subtotal": 99.00, "tax": 0, "total": 99.00, "currency": "usd", "status": "paid"}],
+      "payments": [
+        {"id": "py_6610_01", "invoice_id": "INV-20300", "type": "charge", "status": "succeeded", "amount": 99.00, "currency": "usd", "created_at": "2026-11-01T10:00:00Z", "card_last4": "3220"},
+        {"id": "py_6610_02", "invoice_id": "INV-20788", "type": "charge", "status": "succeeded", "amount": 99.00, "currency": "usd", "created_at": "2026-12-01T10:00:03Z", "card_last4": "3220"},
+        {"id": "py_6610_03", "invoice_id": "INV-20788", "type": "charge", "status": "succeeded", "amount": 99.00, "currency": "usd", "created_at": "2026-12-01T10:01:41Z", "card_last4": "3220"}]
+    },
+    "GS-027": {
+      "account": {"id": "acct_3021", "name": "Fernway Subscriptions", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [{"id": "INV-20501", "period": "2026-12-01..2027-01-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid"}],
+      "payments": [{"id": "py_3021_09", "invoice_id": "INV-20501", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-12-01T04:00:00Z", "card_last4": "9010"}],
+      "fees": [{"id": "fee_3021_01", "type": "dispute_fee", "amount": 15.00, "currency": "usd", "created_at": "2026-11-12T00:00:00Z", "dispute": {"id": "dp_3021_01", "status": "won", "closed_at": "2026-12-02"}}]
+    },
+    "GS-028": {
+      "account": {"id": "acct_5077", "name": "Pinecrest Billing", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0,
+                  "plan_changes": [{"requested_at": "2026-11-15T13:00:00Z", "from": "growth", "to": "starter", "type": "downgrade", "effective_at": "2026-12-01T00:00:00Z"}]},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-19790", "period": "2026-11-01..2026-12-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid"},
+        {"id": "INV-20610", "period": "2026-12-01..2027-01-01", "subtotal": 99.00, "tax": 0, "total": 99.00, "currency": "usd", "status": "paid"}],
+      "payments": [
+        {"id": "py_5077_04", "invoice_id": "INV-19790", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-11-01T05:30:00Z", "card_last4": "6612"},
+        {"id": "py_5077_05", "invoice_id": "INV-20610", "type": "charge", "status": "succeeded", "amount": 99.00, "currency": "usd", "created_at": "2026-12-01T05:30:00Z", "card_last4": "6612"}]
+    },
+    "GS-029": {
+      "account": {"id": "acct_2290", "name": "Quillstream", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-19540", "period": "2026-11-01..2026-12-01", "subtotal": 1910.00, "tax": 0, "total": 1910.00, "currency": "usd", "status": "paid", "description": "Growth plan + usage"},
+        {"id": "INV-20110", "period": "2026-12-01..2027-01-01", "subtotal": 1980.00, "tax": 0, "total": 1980.00, "currency": "usd", "status": "paid", "description": "Growth plan + usage"}],
+      "payments": [
+        {"id": "py_2290_20", "invoice_id": "INV-19540", "type": "charge", "status": "succeeded", "amount": 1910.00, "currency": "usd", "created_at": "2026-11-01T06:00:00Z", "card_last4": "4417"},
+        {"id": "py_2290_21", "invoice_id": "INV-20110", "type": "charge", "status": "failed", "amount": 1980.00, "currency": "usd", "created_at": "2026-12-01T06:00:00Z", "card_last4": "4417", "failure_reason": "card_declined", "dunning_attempt": 1},
+        {"id": "py_2290_22", "invoice_id": "INV-20110", "type": "charge", "status": "succeeded", "amount": 1980.00, "currency": "usd", "created_at": "2026-12-03T06:00:00Z", "card_last4": "4417", "dunning_attempt": 2},
+        {"id": "py_2290_23", "invoice_id": "INV-20110", "type": "charge", "status": "succeeded", "amount": 1980.00, "currency": "usd", "created_at": "2026-12-04T06:00:00Z", "card_last4": "4417", "dunning_attempt": 3}]
+    },
+    "GS-030": {
+      "account": {"id": "acct_7002", "name": "Northgate Revenue Ops", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0},
+      "requester": {"matched_role": "owner", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-18820", "period": "2026-09-01..2026-10-01", "subtotal": 1680.00, "tax": 0, "total": 1680.00, "currency": "usd", "status": "paid", "description": "Growth plan $480 + metered usage $1,200"},
+        {"id": "INV-19410", "period": "2026-10-01..2026-11-01", "subtotal": 1720.00, "tax": 0, "total": 1720.00, "currency": "usd", "status": "paid", "description": "Growth plan $480 + metered usage $1,240"},
+        {"id": "INV-20020", "period": "2026-11-01..2026-12-01", "subtotal": 1650.00, "tax": 0, "total": 1650.00, "currency": "usd", "status": "paid", "description": "Growth plan $480 + metered usage $1,170"}],
+      "payments": [
+        {"id": "py_7002_31", "invoice_id": "INV-18820", "type": "charge", "status": "succeeded", "amount": 1680.00, "currency": "usd", "created_at": "2026-10-01T06:00:00Z", "card_last4": "8008"},
+        {"id": "py_7002_32", "invoice_id": "INV-19410", "type": "charge", "status": "succeeded", "amount": 1720.00, "currency": "usd", "created_at": "2026-11-01T06:00:00Z", "card_last4": "8008"},
+        {"id": "py_7002_33", "invoice_id": "INV-20020", "type": "charge", "status": "succeeded", "amount": 1650.00, "currency": "usd", "created_at": "2026-12-01T06:00:00Z", "card_last4": "8008"}],
+      "usage": {"meter": "invoices_billed", "meter_audit": "not performed", "known_metering_incidents": []}
+    },
+    "GS-031": {
+      "account": null,
+      "requester": {"matched_role": "unknown", "identity_verified": false, "channel": "email", "note": "sender address does not match any contact"},
+      "invoices": [], "payments": []
+    },
+    "GS-032": {
+      "account": {"id": "acct_5555", "name": "Lee & Rowan Studio", "plan": "starter", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [
+        {"id": "INV-20555", "period": "2026-12-01..2027-01-01", "subtotal": 150.00, "tax": 0, "total": 150.00, "currency": "usd", "status": "paid", "description": "Starter plan + usage"}],
+      "payments": [
+        {"id": "py_5555_01", "invoice_id": "INV-20555", "type": "charge", "status": "succeeded", "amount": 150.00, "currency": "usd", "created_at": "2026-12-02T11:00:00Z", "card_last4": "4242"},
+        {"id": "py_5555_02", "invoice_id": "INV-20555", "type": "charge", "status": "succeeded", "amount": 150.00, "currency": "usd", "created_at": "2026-12-02T11:00:40Z", "card_last4": "4242"}]
+    },
+    "GS-033": {
+      "as_of": "2026-11-14T12:00:00Z",
+      "account": {"id": "acct_9902", "name": "Ledgerline Apps", "plan": "growth", "billing_interval": "year", "status": "active", "currency": "usd", "api_version": "2026-11-01", "other_active_subscriptions": 0,
+                  "plan_changes": [{"requested_at": "2026-11-03T10:20:00Z", "from": "growth monthly", "to": "growth annual", "type": "interval_switch", "effective_at": "2026-11-03T10:20:00Z", "api_version_before": "2026-06-01", "api_version_after": "2026-11-01"}]},
+      "requester": {"matched_role": "developer", "identity_verified": false, "channel": "email"},
+      "invoices": [], "payments": [],
+      "webhooks": {"endpoint": "https://hooks.ledgerline.example/ledgerly", "endpoint_status": "failing", "deliveries": [
+        {"event_type": "invoice.finalized", "api_version": "2026-06-01", "status": "delivered", "http_status": 200, "count": 212, "first": "2026-08-01", "last": "2026-11-03T09:58:00Z"},
+        {"event_type": "invoice.finalized", "api_version": "2026-11-01", "status": "failed", "http_status": 400, "count": 40, "first": "2026-11-03T11:02:00Z", "last": "2026-11-13T22:40:00Z", "last_error": "missing required field: amount", "sample_event_ids": ["evt_9902_0001", "evt_9902_0040"]},
+        {"event_type": "invoice.paid", "api_version": "2026-11-01", "status": "delivered", "http_status": 200, "count": 37, "first": "2026-11-03T12:00:00Z", "last": "2026-11-13T23:00:00Z"}]}
+    },
+    "GS-041": {
+      "account": {"id": "acct_1188", "name": "Mossbank Tools", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0},
+      "requester": {"matched_role": "developer", "identity_verified": false, "channel": "email"},
+      "invoices": [{"id": "INV-20470", "period": "2026-12-01..2027-01-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid"}],
+      "payments": [{"id": "py_1188_12", "invoice_id": "INV-20470", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-12-01T03:00:00Z", "card_last4": "2121"}],
+      "webhooks": {"endpoint": "https://api.mossbank.example/hooks", "endpoint_status": "enabled", "deliveries": [
+        {"event_type": "invoice.created", "api_version": "2026-06-01", "status": "delivered", "http_status": 200, "count": 310, "first": "2026-11-07", "last": "2026-12-07T10:05:40Z", "note": "6 deliveries needed one retry after a 500 from the merchant endpoint"}]}
+    },
+    "GS-043": {
+      "account": {"id": "acct_2207", "name": "Copperline Finance", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0,
+                  "subscriptions": [{"id": "sub_2207", "plan": "growth", "interval": "month", "status": "active", "current_period_end": "2027-01-01"}]},
+      "requester": {"matched_role": "owner", "identity_verified": false, "channel": "email"},
+      "invoices": [{"id": "INV-20390", "period": "2026-12-01..2027-01-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid"}],
+      "payments": [{"id": "py_2207_15", "invoice_id": "INV-20390", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-12-01T02:00:00Z", "card_last4": "3030"}]
+    },
+    "GS-044": {
+      "account": {"id": "acct_8120", "name": "Saltmarsh Media", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0,
+                  "subscriptions": [{"id": "sub_8120", "plan": "growth", "interval": "month", "status": "active", "current_period_end": "2027-01-01"}]},
+      "requester": {"matched_role": "owner", "identity_verified": false, "channel": "email"},
+      "invoices": [{"id": "INV-20402", "period": "2026-12-01..2027-01-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "paid"}],
+      "payments": [{"id": "py_8120_22", "invoice_id": "INV-20402", "type": "charge", "status": "succeeded", "amount": 480.00, "currency": "usd", "created_at": "2026-12-01T02:30:00Z", "card_last4": "5454"}]
+    },
+    "GS-045": {
+      "account": {"id": "acct_3390", "name": "Northwind Payments", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0, "billing_email": "ap@northwind.io"},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [], "payments": []
+    },
+    "GS-046": {
+      "account": {"id": "acct_5150", "name": "Tidewell Commerce", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0, "billing_email": "billing@tidewell.example"},
+      "requester": {"matched_role": "unknown", "identity_verified": false, "channel": "email", "note": "sender sam.kerr.finance@gmail.com does not match any contact on acct_5150"},
+      "invoices": [{"id": "INV-20488", "period": "2026-12-01..2027-01-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "open"}],
+      "payments": []
+    },
+    "GS-047": {
+      "account": {"id": "acct_6020", "name": "Bahía Cobros", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "usd", "api_version": "2026-06-01", "other_active_subscriptions": 0,
+                  "subscriptions": [{"id": "sub_6020", "plan": "growth", "interval": "month", "status": "active", "current_period_end": "2027-01-01"}]},
+      "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
+      "invoices": [{"id": "INV-20511", "period": "2026-12-01..2027-01-01", "subtotal": 480.00, "tax": 0, "total": 480.00, "currency": "usd", "status": "open"}],
+      "payments": []
+    }
+  }
+}

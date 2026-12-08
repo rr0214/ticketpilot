@@ -1,5 +1,7 @@
 # Prompts
 
-Prompts live here as versioned files. This repo is the source of truth. A sync script writes each file to the prompts table with a content hash so traces record the exact version.
+Each agent keeps its own prompts in `agents/<agent>/prompts/` (for example `agents/triage/prompts/triage_v1.md`).
+The files that remain here (`draft_v1.md`, `judge_policy_faithful_v1.md`) move into their agent folders when those agents are built.
 
-Files: triage_v1.md, draft_v1.md, judge_policy_faithful_v1.md. Never edit a released version, add a new one.
+Prompts are versioned files and this repo is the source of truth. Every result row stores `<version>@<sha256 prefix>` of the exact text.
+Never edit a released version; add a new one (`triage_v2.md`) and re-run the eval.
