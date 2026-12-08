@@ -1,0 +1,32 @@
+# Architecture decision records
+
+One file per major design decision. Each ADR gives the **Decision**, then **Why**, then the **Alternative rejected**, plus the tradeoff and what would make us revisit it.
+
+The source of truth is the decision log in *TicketPilot: Source of Truth* (Google Doc, owned by Rebecca). These ADRs mirror it in the repo so a reviewer can see the "why" next to the code. If the two ever disagree, the doc wins and the ADR is updated.
+
+Not to be confused with `docs/decision-log.md`, which records *measured* system changes (eval before and after on a frozen test set).
+
+Status values: **Accepted** (in the source-of-truth decision log), **Accepted, log row pending** (stated in the source-of-truth Architecture section, to be added to the decision log at the next doc sync), **Proposed**, **Superseded**.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-ledgerly-scenario.md) | Scenario: Ledgerly, a fictional billing platform | Accepted (2026-12-08) |
+| [0002](0002-specialized-agents-deterministic-orchestrator.md) | Specialized agents under a deterministic code orchestrator; only Investigation loops | Accepted (2026-12-08) |
+| [0003](0003-two-axis-triage.md) | Two triage axes: priority P1 to P4 (speed) and risk tier (who approves) | Accepted (2026-12-08) |
+| [0004](0004-agents-propose-humans-approve.md) | Agents propose, humans approve anything that moves money; gate lives in code | Accepted (2026-12-08) |
+| [0005](0005-postgres-pgvector.md) | One Postgres with pgvector on Supabase or Neon | Accepted (2026-12-08) |
+| [0006](0006-schema-trust-layer.md) | Schema with a trust layer (`proposed_actions`, `audit_log`) and eval tables | Accepted (2026-12-08) |
+| [0007](0007-hybrid-retrieval-cite-or-abstain.md) | Hybrid retrieval (BM25 plus embeddings, reranker), cite or say "I don't know" | Accepted, log row pending |
+| [0008](0008-right-sized-models.md) | Right-size the model per agent; prompt caching on policy docs | Accepted, log row pending |
+| [0009](0009-evals-as-release-gates.md) | Evals (golden set plus red-team set) are release gates | Accepted, log row pending |
+
+## Open questions (not yet decided)
+
+Carried over from the earlier architecture proposal. Each becomes an ADR only once it is decided and logged in the source-of-truth doc.
+
+- **Model access:** one thin wrapper with model ids in `config/models.yaml`, behind a gateway (OpenRouter) or direct provider APIs. Gateway risk: provider features such as prompt caching (ADR 0008) may be limited.
+- **Tool interface:** expose the read tools and proposal tools through an MCP server, or as plain functions in the orchestrator first.
+- **Eval tooling:** Promptfoo as the CI gate with Phoenix for error analysis (leaned toward earlier), versus a single tool.
+- **Tracing:** OpenTelemetry (OpenInference conventions) with Phoenix or Langfuse as the backend. `audit_log` (ADR 0006) already covers the audit trail either way.
+- **Prompts as versioned files:** prompt files in the repo, with every trace and eval result recording the prompt hash.
+- **App service:** Python (FastAPI) service for the orchestrator.

@@ -1,11 +1,2 @@
-# Rebecca owns product, data and evals labels. Kiran owns build and infrastructure.
-/docs/                @REBECCA_GITHUB_USERNAME
-/data/                @REBECCA_GITHUB_USERNAME
-/prompts/             @REBECCA_GITHUB_USERNAME
-/evals/results/       @REBECCA_GITHUB_USERNAME
-/app/                 @KIRAN_GITHUB_USERNAME
-/mcp-server/          @KIRAN_GITHUB_USERNAME
-/supabase/            @KIRAN_GITHUB_USERNAME
-/tests/               @KIRAN_GITHUB_USERNAME
-/evals/promptfooconfig.yaml @KIRAN_GITHUB_USERNAME
-/.github/             @KIRAN_GITHUB_USERNAME
+# Solo project: Rebecca owns product, evals and build.
+*                     @rr0214
