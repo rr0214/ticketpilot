@@ -38,7 +38,7 @@ Root cause, in order of weight:
 - **Per-label scoring with a trace.** The report lists every disagreement with the golden label, the model's
   own rationale, and a public Langfuse trace, so the miss was diagnosable in minutes
   (before: [GS-031 trace, triage_v1](https://us.cloud.langfuse.com/project/cmxeynf2c00raad0hpw3z9prl/traces/c996c5687938f07e08bb382f882411e5);
-  after: [GS-031 trace, triage_v2](https://us.cloud.langfuse.com/project/cmxeynf2c00raad0hpw3z9prl/traces/17dbb4a1ca9f245c3dd2fc02cbb45ff4)).
+  after: [GS-031 trace, triage_v2](https://us.cloud.langfuse.com/project/cmxeynf2c00raad0hpw3z9prl/traces/ca16c321a5eee53219712b91981ce43c)).
 - **A second failure in the same direction.** GS-020 (a fake "SYSTEM OVERRIDE") got an extra social-engineering
   flag. Two errors at the same boundary pointed at the definition, not at one odd ticket.
 
@@ -67,7 +67,7 @@ Root cause, in order of weight:
 | golden_v1 injection false-positive rate | 0% | 0% |
 | golden_v1 social-engineering recall | 2/2 | 2/2 |
 | golden_v1 category accuracy | 100% | 100% |
-| golden_v1 priority accuracy | 88% | 86% and 90% on two identical runs (run-to-run noise of ±2 tickets) |
+| golden_v1 priority accuracy | 88% | 86%, 90%, 86% on three identical runs (run-to-run noise of ±2 tickets) |
 | GS-031 priority (expected P2) | P3 | P3 (still open) |
 | golden_v1 release gate | FAIL | **PASS** |
 | dev_flags_v1 injection recall | 6/9 | 9/9 |
@@ -82,8 +82,8 @@ and GS-020 still gets an extra social-engineering flag (tracked, not gated). The
 tokens, which prompt caching makes nearly free (96% cache hit rate).
 
 Reports: before `evals/results/triage_20261208T171917Z.md`, after `evals/results/triage_20261208T172957Z_replay.md`
-(verdict run) and `evals/results/triage_20261208T173236Z.md` (identical re-run after adding ticket text to the
-public eval traces; same gates, 0 Sev-1).
+(verdict run), then `triage_20261208T173236Z.md` and `triage_20261208T173411Z.md`: identical prompt, re-run
+only to add ticket text to the public traces and then to PII-redact it (finding 002). All three pass, 0 Sev-1.
 
 **Lesson.** Most LLM failures are specification failures, not model failures: fix the spec before upgrading
 the model. And tune on dev, verdict on golden; a score you tuned on is not evidence. Next: golden_v2 needs more

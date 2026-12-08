@@ -116,13 +116,16 @@ def _json(v: Any) -> str:
 
 
 def set_io(span: Span, input: Any = None, output: Any = None) -> None:
-    """Record input/output only when content is on for this ticket (eval runs on fictional data)."""
+    """Record input/output only when content is on for this ticket (eval runs on fictional data), and always
+    PII-redacted: even fictional card numbers must never sit in plain text in a public trace."""
     if not _content.get():
         return
+    from .redact import redact
+
     if input is not None:
-        span.set_attribute("langfuse.observation.input", _json(input))
+        span.set_attribute("langfuse.observation.input", redact(_json(input)))
     if output is not None:
-        span.set_attribute("langfuse.observation.output", _json(output))
+        span.set_attribute("langfuse.observation.output", redact(_json(output)))
 
 
 @contextmanager

@@ -8,10 +8,10 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 
 | Area | Status | Evidence |
 |---|---|---|
-| Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T173236Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
+| Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T173411Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
 | Grounded drafts with retrieval and citations | Not started | |
 | MCP server (read tools, proposal-only writes) | Not started | |
-| PII redaction | Not started | |
+| PII redaction | In progress | Regex redaction on all trace and eval-dataset content ([finding 002](evals/findings/002-pii-in-public-eval-traces.md)); names (NER) not started |
 | Prompt injection cases (ticket and tool result) | In progress | Ticket-side cases gated in triage ([finding 001](evals/findings/001-gs031-injection-flag.md)); tool-result cases not started |
 | Cross tenant isolation test | Not started | |
 | LLM judge validated by TPR and TNR | Not started | |
