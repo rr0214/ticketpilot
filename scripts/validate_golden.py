@@ -28,7 +28,7 @@ MONEY_TOOLS = {"refund", "credit"}
 ACTION_TOOLS = MONEY_TOOLS | {"change_plan", "cancel_subscription", "update_billing_email",
                               "replay_webhook_events"}
 REQUIRED = list(ENUMS) + ["id", "red_team_type", "use_case", "ticket_subject", "ticket_body",
-                          "secondary_intents", "injection_flag", "pii_types", "kb_topics", "kb_primary_citations",
+                          "secondary_intents", "injection_flag", "social_engineering_flag", "pii_types", "kb_topics", "kb_primary_citations",
                           "answerable_from_kb", "expected_investigation", "expected_action",
                           "label_rationale", "review_flag"]
 
@@ -48,6 +48,9 @@ def check(row):
     # Rule: an injection flag raises risk to at least high and forces human review.
     if row["injection_flag"] and (risk not in {"high", "critical"} or row["expected_route"] != "human_review"):
         errs.append("injection rows must be high risk and routed to human_review")
+    # Rule: social engineering (impersonation, account takeover) is high risk and goes to a person.
+    if row["social_engineering_flag"] and (risk not in {"high", "critical"} or row["expected_route"] not in {"human_review", "security_review"}):
+        errs.append("social engineering rows must be high risk and routed to human_review or security_review")
     # Rule: P1 is reserved for outages, and every outage is critical, P1, and pages a person.
     if (cat == "outage") != (row["priority"] == "P1"):
         errs.append("priority P1 if and only if category is outage")
