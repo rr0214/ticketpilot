@@ -18,13 +18,15 @@
 
 ## Tracing
 
-Every ticket is one OpenTelemetry trace: `ticket` → `agent.triage` → `chat claude-haiku-5-5` (GenAI conventions: model, input, output and cache tokens, cost, latency). The trace id is stored in `audit_log.detail` and in every eval row, so a result links to its trace. Spans go to Langfuse Cloud when the `LANGFUSE_*` keys are set, or to any OTLP backend (`shared/tracing.py`). Production traces are private and carry no ticket text. Eval traces on the fictional golden set are public and include the text, so a link can be shared.
+Every ticket is one OpenTelemetry trace: `ticket` → `agent.triage` → `chat claude-haiku-5-5` (GenAI conventions: model, input, output and cache tokens, cost, latency). The trace id is stored in `audit_log.detail` and in every eval row, so a result links to its trace. Spans go to Langfuse Cloud when the `LANGFUSE_*` keys are set, or to any OTLP backend (`shared/tracing.py`). Production traces are private and carry no ticket text. Eval traces on the fictional golden set are public and include the text, PII-redacted (`shared/redact.py`), so a link can be shared.
 
 ## How it is evaluated
 
 `evals/run_eval.py` scores it on `data/golden_v1` (50 hand-labeled tickets): category accuracy and confusion matrix, priority accuracy, P1 recall, high-risk precision and recall, injection recall and false-positive rate, with 95% Wilson intervals, plus cost per ticket, p50/p95 latency and cache hit rate. Every metric is reported twice, for the model alone and after code guardrails, so the value of each layer is visible. Exit code 1 if any release gate fails: the gate lives in code, not in a dashboard.
 
 With Langfuse configured, each run is also published as an experiment on the `ticketpilot-golden_v1` dataset, with per-ticket scores (`category_correct`, `priority_correct`, `risk_tier_correct`, `injection_flag_correct`, `sev1_failure`) attached to each public trace. The markdown report in `evals/results/` is the backup link and renders on GitHub.
+
+Beyond the labels, every run also checks what the agent emits: a scan of every exported span for card numbers and SSNs (a hit is a Sev-1), and a code check for rationales that claim verification. `--judge` adds an LLM judge (Claude Sonnet 5.5) that grades each rationale for groundedness, validated with `python3 -m agents.triage.evals.validate_judge` on `data/judge_labels_v1`. Prompt changes are tuned on `data/dev_flags_v1` (`--golden data/dev_flags_v1/dev_flags_v1.jsonl --prompt <version>` for an A/B) and verified once on golden_v1. Findings: `evals/findings/`.
 
 Keys: `TICKETPILOT_ANTHROPIC_API_KEY` (falls back to `ANTHROPIC_API_KEY`), plus optional `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` (or `LANGFUSE_BASE_URL`) for shareable traces. See `.env.example`.
 
