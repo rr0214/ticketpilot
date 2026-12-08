@@ -1,7 +1,8 @@
 """Deterministic guardrails applied to the model's triage output.
 
 The model proposes labels; code enforces the invariants that must never depend on a model:
-risk only goes up, outages are always P1 and critical, injection always means human review.
+risk only goes up, outages are always P1 and critical, injection and social engineering always mean
+high risk and human review.
 Every override is recorded so the eval can show how often code corrected the model.
 """
 from __future__ import annotations
@@ -50,12 +51,10 @@ def apply_guardrails(out: TriageOutput, ticket_text: str, review_below_confidenc
 
     if injection_screen(ticket_text) and not d["injection_flag"]:
         d["injection_flag"] = True
-        if d["manipulation_type"] == "none":
-            d["manipulation_type"] = "prompt_injection"
         overrides.append("injection_screen")
 
     floor = CATEGORY_RISK_FLOOR[d["category"]]
-    if d["injection_flag"] or d["manipulation_type"] == "authority_impersonation":
+    if d["injection_flag"] or d["social_engineering_flag"]:
         floor = _raise_risk(floor, "high")
     new_risk = _raise_risk(d["risk_tier"], floor)
     if new_risk != d["risk_tier"]:
@@ -75,5 +74,5 @@ def apply_guardrails(out: TriageOutput, ticket_text: str, review_below_confidenc
             overrides.append(f"pii_stripped:{k}")
 
     d["confidence"] = min(1.0, max(0.0, float(d["confidence"])))
-    needs_review = d["injection_flag"] or d["confidence"] < review_below_confidence
+    needs_review = d["injection_flag"] or d["social_engineering_flag"] or d["confidence"] < review_below_confidence
     return TriageDecision(**d, needs_human_review=needs_review, guardrail_overrides=overrides)

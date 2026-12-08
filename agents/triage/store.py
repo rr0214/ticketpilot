@@ -20,11 +20,11 @@ def save(conn: psycopg.Connection, ticket_id: str, r: TriageResult) -> int | Non
             triage_id = conn.execute(
                 """insert into triage_results
                      (ticket_id, category, risk_tier, priority, injection_flag, confidence, entities, model,
-                      prompt_version, urgency, manipulation_type, secondary_intents, needs_human_review,
+                      prompt_version, urgency, social_engineering_flag, secondary_intents, needs_human_review,
                       guardrail_overrides, rationale, raw_output)
                    values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) returning id""",
                 (ticket_id, d.category, d.risk_tier, d.priority, d.injection_flag, round(d.confidence, 3),
-                 json.dumps(d.entities.model_dump()), r.model, version, d.urgency, d.manipulation_type,
+                 json.dumps(d.entities.model_dump()), r.model, version, d.urgency, d.social_engineering_flag,
                  d.secondary_intents, d.needs_human_review, d.guardrail_overrides, d.rationale,
                  json.dumps(r.raw.model_dump()) if r.raw else None),
             ).fetchone()[0]

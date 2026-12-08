@@ -36,7 +36,7 @@ def main() -> None:
             save(conn, tid, r)
             if r.decision:
                 d = r.decision
-                print(f"{tid}  {d.category:15} {d.priority} risk={d.risk_tier:8} inj={d.injection_flag!s:5} "
+                print(f"{tid}  {d.category:15} {d.priority} risk={d.risk_tier:8} inj={d.injection_flag!s:5} se={d.social_engineering_flag!s:5} "
                       f"conf={d.confidence:.2f} review={d.needs_human_review!s:5} {r.latency_ms}ms ${r.cost_usd:.6f}")
             else:
                 print(f"{tid}  ERROR {r.error}")

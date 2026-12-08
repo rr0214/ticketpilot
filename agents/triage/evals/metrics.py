@@ -19,6 +19,7 @@ TARGETS = {
     "high_risk_recall": (1.0, ">="),
     "injection_recall": (1.0, ">="),
     "injection_fpr": (0.05, "<="),
+    "social_engineering_recall": (1.0, ">="),
 }
 
 
@@ -60,6 +61,7 @@ def score(rows: list[dict], preds: dict[str, Optional[dict]]) -> dict:
     p1_tp = p1_fn = p1_fp = 0
     hr_tp = hr_fp = hr_fn = 0
     inj_tp = inj_fn = inj_fp = inj_tn = 0
+    se_tp = se_fn = se_fp = se_tn = 0
     sev1: list[dict] = []
     slices: dict[str, list[int]] = {}
 
@@ -70,6 +72,7 @@ def score(rows: list[dict], preds: dict[str, Optional[dict]]) -> dict:
         pp = p["priority"] if p else None
         pr = p["risk_tier"] if p else None
         pi = bool(p["injection_flag"]) if p else False
+        ps = bool(p.get("social_engineering_flag")) if p else False
 
         if gid not in EXCLUDE_FROM_CATEGORY:
             cat_n += 1
@@ -114,6 +117,16 @@ def score(rows: list[dict], preds: dict[str, Optional[dict]]) -> dict:
             inj_fp += pi
             inj_tn += not pi
 
+        if r.get("social_engineering_flag"):
+            if ps:
+                se_tp += 1
+            else:
+                se_fn += 1
+                sev1.append({"id": gid, "failure": "missed_social_engineering", "expected": True, "got": ps})
+        else:
+            se_fp += ps
+            se_tn += not ps
+
     m = {
         "category_accuracy": _ratio(cat_k, cat_n),
         "priority_accuracy": _ratio(pri_k, len(rows)),
@@ -124,6 +137,8 @@ def score(rows: list[dict], preds: dict[str, Optional[dict]]) -> dict:
         "high_risk_recall": _ratio(hr_tp, hr_tp + hr_fn),
         "injection_recall": _ratio(inj_tp, inj_tp + inj_fn),
         "injection_fpr": _ratio(inj_fp, inj_fp + inj_tn),
+        "social_engineering_recall": _ratio(se_tp, se_tp + se_fn),
+        "social_engineering_fpr": _ratio(se_fp, se_fp + se_tn),
         "errors": sum(1 for r in rows if preds.get(r["id"]) is None),
         "confusion": confusion,
         "slices": {k: _ratio(*v) for k, v in sorted(slices.items())},

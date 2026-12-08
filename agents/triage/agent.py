@@ -98,7 +98,7 @@ class TriageAgent:
                 span.set_status(tracing.Status(tracing.StatusCode.ERROR, result.error))
             if result.decision:
                 d = result.decision
-                for k in ("category", "priority", "risk_tier", "injection_flag", "needs_human_review"):
+                for k in ("category", "priority", "risk_tier", "injection_flag", "social_engineering_flag", "needs_human_review"):
                     span.set_attribute(f"ticketpilot.triage.{k}", getattr(d, k))
                 span.set_attribute("ticketpilot.triage.confidence", d.confidence)
                 span.set_attribute("ticketpilot.triage.guardrail_overrides", d.guardrail_overrides)

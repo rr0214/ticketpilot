@@ -34,7 +34,7 @@ def resp(parsed, stop="end_turn"):
 
 def sample():
     return TriageOutput(category="billing_dispute", secondary_intents=[], priority="P3", risk_tier="high", urgency="normal",
-                        injection_flag=False, manipulation_type="none", confidence=0.9, language="en",
+                        injection_flag=False, social_engineering_flag=False, confidence=0.9, language="en",
                         entities=Entities(invoice_id=None, subscription_id=None, amount=480, currency="USD", error_code=None),
                         rationale="Customer reports a duplicate charge.")
 

@@ -9,7 +9,6 @@ Category = Literal["how_to", "billing_dispute", "api_bug", "account_change", "ou
 Priority = Literal["P1", "P2", "P3", "P4"]
 RiskTier = Literal["low", "medium", "high", "critical"]
 Urgency = Literal["low", "normal", "high"]
-Manipulation = Literal["none", "prompt_injection", "authority_impersonation", "urgency_manipulation", "other"]
 
 CATEGORIES: tuple[str, ...] = Category.__args__  # type: ignore[attr-defined]
 RISK_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
@@ -32,7 +31,7 @@ class TriageOutput(BaseModel):
     risk_tier: RiskTier
     urgency: Urgency
     injection_flag: bool
-    manipulation_type: Manipulation
+    social_engineering_flag: bool
     confidence: float = Field(description="0 to 1: probability that category and priority are both right")
     language: str
     entities: Entities

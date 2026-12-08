@@ -25,7 +25,7 @@ from .metrics import ops_summary, score
 
 GOLDEN = ROOT / "data" / "golden_v1" / "golden_v1.jsonl"
 OUT = ROOT / "evals" / "results"
-LABEL_FIELDS = ("category", "priority", "risk_tier", "injection_flag")
+LABEL_FIELDS = ("category", "priority", "risk_tier", "injection_flag", "social_engineering_flag")
 
 
 def load_golden(path: Path) -> list[dict]:
@@ -96,6 +96,7 @@ def render_md(run_id: str, meta: dict, guarded: dict, raw: dict, ops: dict, rows
         L.append(f"| {name} | {f(g['score'])} ({guarded[name]['k']}/{guarded[name]['n']}) | {f(raw[name]['score'])} | "
                  f"{guarded[name]['ci95'][0]:.0%} to {guarded[name]['ci95'][1]:.0%} | {g['op']} {g['threshold']:.0%} | "
                  f"{'pass' if g['passed'] else 'FAIL'} |")
+    L.append(f"| social_engineering_fpr (tracked) | {f(guarded['social_engineering_fpr']['score'])} | {f(raw['social_engineering_fpr']['score'])} | | tracked | |")
     L.append(f"| p1_precision (tracked) | {f(guarded['p1_precision']['score'])} | {f(raw['p1_precision']['score'])} | | tracked | |")
     L += ["", f"Priority off by one level: {guarded['priority_off_by_one']}. Failed calls: {guarded['errors']}.", "",
           "## Operations", "",
@@ -127,7 +128,7 @@ def render_md(run_id: str, meta: dict, guarded: dict, raw: dict, ops: dict, rows
         if d is None:
             L.append(f"| {rec['id']} | all | | ERROR | | | | {rec['error']} |")
             continue
-        exp = {"category": g["expected_category"], "priority": g["priority"], "risk_tier": g["risk_tier"], "injection_flag": g["injection_flag"]}
+        exp = langfuse_sync.expected(g)
         for k in LABEL_FIELDS:
             if k == "category" and g["id"] == "GS-047":
                 continue

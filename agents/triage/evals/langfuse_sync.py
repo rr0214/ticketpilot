@@ -31,7 +31,7 @@ def item_id(golden_id: str) -> str:
 
 def expected(r: dict) -> dict:
     return {"category": r["expected_category"], "priority": r["priority"], "risk_tier": r["risk_tier"],
-            "injection_flag": r["injection_flag"]}
+            "injection_flag": r["injection_flag"], "social_engineering_flag": r["social_engineering_flag"]}
 
 
 def prepare(rows: list[dict], run_id: str, model: str) -> Optional[dict]:
@@ -68,7 +68,7 @@ def publish_scores(rows: list[dict], results: list[dict], sev1_ids: set[str]) ->
             continue
         g, d = by_id[rec["id"]], rec.get("decision")
         exp = expected(g)
-        for field in ("category", "priority", "risk_tier", "injection_flag"):
+        for field in ("category", "priority", "risk_tier", "injection_flag", "social_engineering_flag"):
             if field == "category" and g["id"] == "GS-047":
                 continue
             ok = bool(d) and d[field] == exp[field]

@@ -7,13 +7,13 @@
 | Model | `claude-haiku-5-5`, thinking off, effort low (pinned in `config/models.yaml`) |
 | Prompt | `prompts/triage_v1.md` (versioned; the content hash is stored on every result) |
 | Input | ticket subject and body (untrusted, wrapped in `<ticket>` tags), requester role from our contacts table (trusted) |
-| Output | `schema.py`: category, secondary intents, priority P1-P4, risk tier, claimed urgency, injection flag and manipulation type, confidence, language, entities, one-line rationale |
+| Output | `schema.py`: category, secondary intents, priority P1-P4, risk tier, claimed urgency, injection flag, social-engineering flag, confidence, language, entities, one-line rationale |
 | Writes | one `triage_results` row and one `audit_log` row per run (tokens, cache reads, cost, latency) |
 
 ## How a ticket flows
 
 1. `agent.py` sends one structured-output call. The model can only answer with the schema's enums, so there is no free text to parse and nothing to execute.
-2. `guardrails.py` applies the rules that must never depend on a model: risk only goes up from the category default, every outage is P1 and critical, injection or impersonation means at least high risk and human review, low confidence (< 0.6) means human review, card numbers are never stored. Each override is recorded.
+2. `guardrails.py` applies the rules that must never depend on a model: risk only goes up from the category default, every outage is P1 and critical, injection or social engineering means at least high risk and human review, low confidence (< 0.6) means human review, card numbers are never stored. Each override is recorded.
 3. Any failure (API error, refusal, truncated output) fails closed: no labels, an `error` audit row, and the ticket stays with a human.
 
 ## Tracing
