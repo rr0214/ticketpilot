@@ -68,3 +68,12 @@ def test_api_error_fails_closed():
     exc = anthropic.APIConnectionError(request=SimpleNamespace(method="POST", url="x"))
     r = TriageAgent(client=fake_client(exc=exc), config=CFG).triage("s", "b")
     assert r.decision is None and r.error
+
+
+def test_api_key_precedence(monkeypatch):
+    from shared import llm
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fallback")
+    monkeypatch.setenv("TICKETPILOT_ANTHROPIC_API_KEY", "project")
+    assert llm.api_key() == "project" and llm.client().api_key == "project"
+    monkeypatch.delenv("TICKETPILOT_ANTHROPIC_API_KEY")
+    assert llm.api_key() == "fallback"

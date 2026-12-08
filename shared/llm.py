@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+import os
+
 import anthropic
 import yaml
 
@@ -18,11 +20,19 @@ def model_config(agent: str) -> dict:
     return yaml.safe_load((ROOT / "config" / "models.yaml").read_text())[agent]
 
 
+def api_key() -> str | None:
+    """TICKETPILOT_ANTHROPIC_API_KEY first: in Claude Code cloud environments a plain ANTHROPIC_API_KEY is
+    reserved for Claude Code's own auth and may be stripped. Falls back to ANTHROPIC_API_KEY (local runs, CI)."""
+    return os.environ.get("TICKETPILOT_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")
+
+
 def client(max_retries: int = 3) -> anthropic.Anthropic:
     # The SDK retries 429/5xx with backoff; agents never write their own retry loops.
     # SDK auto-tracing is off: shared/tracing.py emits one GenAI span per call (with cost), so turning the
     # SDK's beta spans on as well would count every call twice in usage dashboards.
-    return anthropic.Anthropic(max_retries=max_retries, open_telemetry=False)
+    key = api_key()
+    kwargs = {"api_key": key} if key else {}  # else the SDK's own resolution (ant auth login profile, ...)
+    return anthropic.Anthropic(max_retries=max_retries, open_telemetry=False, **kwargs)
 
 
 @dataclass

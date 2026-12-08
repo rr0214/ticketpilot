@@ -26,6 +26,8 @@ Every ticket is one OpenTelemetry trace: `ticket` → `agent.triage` → `chat c
 
 With Langfuse configured, each run is also published as an experiment on the `ticketpilot-golden_v1` dataset, with per-ticket scores (`category_correct`, `priority_correct`, `risk_tier_correct`, `injection_flag_correct`, `sev1_failure`) attached to each public trace. The markdown report in `evals/results/` is the backup link and renders on GitHub.
 
+Keys: `TICKETPILOT_ANTHROPIC_API_KEY` (falls back to `ANTHROPIC_API_KEY`), plus optional `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` for shareable traces. See `.env.example`.
+
 ```
 make eval-triage                                   # live run, about 50 calls
 python -m agents.triage.evals.run_eval --replay evals/results/triage_<run>.jsonl   # re-score, zero calls
