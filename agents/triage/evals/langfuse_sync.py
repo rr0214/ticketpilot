@@ -22,7 +22,9 @@ def _client():
 
     # API-only client: our own OpenTelemetry provider exports the spans, so Langfuse's tracer stays off
     # (otherwise every span would be exported twice).
-    return Langfuse(tracing_enabled=False, host=os.environ.get("LANGFUSE_HOST", "https://cloud.langfuse.com"))
+    from shared.tracing import langfuse_host
+
+    return Langfuse(tracing_enabled=False, base_url=langfuse_host())
 
 
 def item_id(golden_id: str) -> str:

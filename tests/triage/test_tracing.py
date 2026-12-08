@@ -59,3 +59,15 @@ def test_experiment_link_and_public_content_for_evals():
         assert s.attributes["langfuse.experiment.id"] == "exp1"
     assert "FICTIONAL-BODY" in spans["agent.triage"].attributes["langfuse.observation.input"]
     assert "billing_dispute" in spans["agent.triage"].attributes["langfuse.observation.output"]
+
+
+def test_langfuse_host_prefers_host_then_base_url(monkeypatch):
+    from shared.tracing import langfuse_host
+
+    monkeypatch.delenv("LANGFUSE_HOST", raising=False)
+    monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
+    assert langfuse_host() == "https://cloud.langfuse.com"
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "https://us.cloud.langfuse.com/")
+    assert langfuse_host() == "https://us.cloud.langfuse.com"
+    monkeypatch.setenv("LANGFUSE_HOST", "https://eu.example")
+    assert langfuse_host() == "https://eu.example"

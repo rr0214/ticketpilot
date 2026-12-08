@@ -11,8 +11,9 @@ audit_log stays the durable record (append-only, in Postgres). Traces are for ob
 sharing: they can be sampled, expire or be switched off without losing anything the business depends on.
 
 Where spans go (config only, no code change to switch backends):
-    LANGFUSE_PUBLIC_KEY + LANGFUSE_SECRET_KEY set  -> Langfuse's OTLP endpoint at LANGFUSE_HOST
-                                                      (default https://cloud.langfuse.com)
+    LANGFUSE_PUBLIC_KEY + LANGFUSE_SECRET_KEY set  -> Langfuse's OTLP endpoint at LANGFUSE_HOST, else
+                                                      LANGFUSE_BASE_URL (the name Langfuse's UI shows),
+                                                      else https://cloud.langfuse.com
     else OTEL_EXPORTER_OTLP_ENDPOINT set           -> any OTLP backend (Phoenix, Jaeger, Honeycomb, ...)
     TICKETPILOT_TRACING=console                    -> stdout, for debugging
     TICKETPILOT_TRACING=off, or nothing configured -> spans still exist (trace ids still link eval rows and
@@ -43,6 +44,13 @@ _inherited: contextvars.ContextVar[dict] = contextvars.ContextVar("ticketpilot_i
 _content: contextvars.ContextVar[bool] = contextvars.ContextVar("ticketpilot_content", default=False)
 
 
+def langfuse_host() -> str:
+    """LANGFUSE_HOST first, then LANGFUSE_BASE_URL (what Langfuse's own setup screen labels it), then EU cloud.
+    Accepting both names means a copy-paste from the Langfuse UI just works; the region must match the keys."""
+    host = os.environ.get("LANGFUSE_HOST") or os.environ.get("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com"
+    return host.rstrip("/")
+
+
 def exporter_mode() -> str:
     if os.environ.get("TICKETPILOT_TRACING"):
         return os.environ["TICKETPILOT_TRACING"]
@@ -55,7 +63,7 @@ def _otlp_exporter(mode: str):
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 
     if mode == "langfuse":
-        host = os.environ.get("LANGFUSE_HOST", "https://cloud.langfuse.com").rstrip("/")
+        host = langfuse_host()
         token = base64.b64encode(f"{os.environ['LANGFUSE_PUBLIC_KEY']}:{os.environ['LANGFUSE_SECRET_KEY']}".encode()).decode()
         return OTLPSpanExporter(endpoint=f"{host}/api/public/otel/v1/traces",
                                 headers={"Authorization": f"Basic {token}", "x-langfuse-ingestion-version": "4"})
