@@ -2,7 +2,7 @@
 
 AI layer for B2B SaaS support teams. It triages tickets, drafts replies grounded in each company's own knowledge with citations, and proposes account actions that a human approves. Evals are a release gate, not an afterthought.
 
-Portfolio project by Rebecca Riggs (product, evals, golden sets) and Kiran (build, harness, CI). All data is synthetic. Personas and design partners in the brief are hypothetical.
+Portfolio project by Rebecca Riggs (product, evals and build). All data is synthetic. Personas and design partners in the brief are hypothetical.
 
 ## Status (update honestly)
 
