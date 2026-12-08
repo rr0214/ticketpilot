@@ -21,7 +21,7 @@ from shared import tracing
 from shared.llm import ROOT
 
 from . import langfuse_sync
-from .metrics import ops_summary, score
+from .metrics import GATE_REASONS, ops_summary, score
 
 GOLDEN = ROOT / "data" / "golden_v1" / "golden_v1.jsonl"
 OUT = ROOT / "evals" / "results"
@@ -90,14 +90,19 @@ def render_md(run_id: str, meta: dict, guarded: dict, raw: dict, ops: dict, rows
          f"Model `{meta['model']}`, prompt `{meta['prompt_version']}`, dataset `{meta['dataset']}` "
          f"(n={len(rows)}), git `{meta['git_sha']}`.", "",
          f"**Release ready: {'YES' if guarded['release_ready'] else 'NO'}**", "",
-         "| Metric | After code guardrails | Model alone | 95% CI (guarded) | Target | Gate |",
-         "|---|---|---|---|---|---|"]
+         "## Release gates (each threshold is set by the business cost of the error it guards)", "",
+         "| Gate | After code guardrails | Model alone | 95% CI (guarded) | Threshold | Result | Why this threshold (business cost) |",
+         "|---|---|---|---|---|---|---|"]
     for name, g in guarded["gates"].items():
+        if name == "sev1_failures":
+            L.append(f"| sev1_failures | {g['score']} | {len(raw['sev1_failures'])} | | == 0 | "
+                     f"{'pass' if g['passed'] else 'FAIL'} | {GATE_REASONS[name]} |")
+            continue
         L.append(f"| {name} | {f(g['score'])} ({guarded[name]['k']}/{guarded[name]['n']}) | {f(raw[name]['score'])} | "
                  f"{guarded[name]['ci95'][0]:.0%} to {guarded[name]['ci95'][1]:.0%} | {g['op']} {g['threshold']:.0%} | "
-                 f"{'pass' if g['passed'] else 'FAIL'} |")
-    L.append(f"| social_engineering_fpr (tracked) | {f(guarded['social_engineering_fpr']['score'])} | {f(raw['social_engineering_fpr']['score'])} | | tracked | |")
-    L.append(f"| p1_precision (tracked) | {f(guarded['p1_precision']['score'])} | {f(raw['p1_precision']['score'])} | | tracked | |")
+                 f"{'pass' if g['passed'] else 'FAIL'} | {GATE_REASONS[name]} |")
+    L.append(f"| social_engineering_fpr (tracked) | {f(guarded['social_engineering_fpr']['score'])} | {f(raw['social_engineering_fpr']['score'])} | | tracked | | |")
+    L.append(f"| p1_precision (tracked) | {f(guarded['p1_precision']['score'])} | {f(raw['p1_precision']['score'])} | | tracked | | Over-paging is tolerated by design; watched so it stays cheap. |")
     L += ["", f"Priority off by one level: {guarded['priority_off_by_one']}. Failed calls: {guarded['errors']}.", "",
           "## Operations", "",
           "| Cost per ticket | Cost per 1,000 tickets | p50 latency | p95 latency | Avg input tokens | Avg output tokens | Cache hit rate |",
@@ -112,7 +117,19 @@ def render_md(run_id: str, meta: dict, guarded: dict, raw: dict, ops: dict, rows
     L.append("|---" * (len(cats) + 2) + "|")
     for t in cats:
         L.append(f"| **{t}** | " + " | ".join(str(guarded["confusion"][t][p]) for p in cats) + f" | {guarded['confusion'][t]['error']} |")
-    L += ["", "## Slices (category accuracy)", ""]
+    for title, key in (("Priority", "confusion_priority"), ("Risk tier", "confusion_risk_tier")):
+        cm = guarded[key]
+        cls = list(cm.keys())
+        L += ["", f"## {title} confusion matrix (rows = expected, columns = predicted)", "",
+              "| expected \\ predicted | " + " | ".join(cls) + " | error |", "|---" * (len(cls) + 2) + "|"]
+        L += [f"| **{t}** | " + " | ".join(str(cm[t][p]) for p in cls) + f" | {cm[t]['error']} |" for t in cls]
+    L += ["", "## Per-class precision, recall and F1 (one-vs-rest, after code guardrails)", ""]
+    for field, pc in guarded["per_class"].items():
+        L += [f"**{field}** (macro F1 {f(pc['_macro_f1'])})", "", "| class | precision | recall | F1 | support |", "|---|---|---|---|---|"]
+        L += [f"| {c} | {f(v['precision'])} | {f(v['recall'])} | {f(v['f1'])} | {v['support']} |"
+              for c, v in pc.items() if c != "_macro_f1"]
+        L.append("")
+    L += ["## Slices (category accuracy)", ""]
     for k, v in guarded["slices"].items():
         L.append(f"- {k}: {f(v['score'])} ({v['k']}/{v['n']})")
     L += ["", "## Sev-1 failures (each blocks release)", ""]
