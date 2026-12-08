@@ -66,3 +66,11 @@ def test_inbox_lists_every_seed_ticket_and_detail_loads(conn):
     assert {"tkt_0001", "tkt_0011"} <= {r["id"] for r in rows}
     t = data.ticket(conn, "tkt_0011")
     assert t["body"] and isinstance(t["actions"], list) and isinstance(t["audit"], list)
+
+
+def test_demo_tickets_exist_and_double_charge_evidence_is_marked(conn):
+    ids = {r["id"] for r in data.inbox(conn)}
+    assert set(data.DEMO_TICKETS) <= ids, "the locked demo tickets must be in the seed"
+    pays = data.recent_charges(conn, "cus_0007")
+    dupes = {p["id"] for p in pays if p["possible_duplicate"]}
+    assert dupes == {"py_000038", "py_000178"}, dupes  # planted scenario: two $480 charges on Nov 1

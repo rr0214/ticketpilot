@@ -1,6 +1,6 @@
 """Read side of Sam's console. Plain SQL against the same Postgres the agents write to; no LLM calls, no writes.
 
-The console never writes approvals itself. Approve/Decline go through the action service (see action_service_url),
+The console never writes approvals itself. Approve/Decline go through orchestrator/approval_gate.py (app.py),
 so the audit trail and the HITL checks in proposed_actions have exactly one write path.
 """
 from __future__ import annotations
@@ -150,8 +150,3 @@ def langfuse_trace_url(trace_id: Optional[str]) -> Optional[str]:
     if not (trace_id and host and project):
         return None
     return f"{host}/project/{project}/traces/{trace_id}"
-
-
-def action_service_url() -> Optional[str]:
-    """Set TICKETPILOT_ACTION_API_URL once the action agent's service exists. Until then the buttons stay disabled."""
-    return os.environ.get("TICKETPILOT_ACTION_API_URL") or None
