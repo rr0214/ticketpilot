@@ -1,0 +1,40 @@
+{
+  "judge_prompt": "judge_rationale_v1@c300543b1a5d",
+  "n": 20,
+  "tpr": 1.0,
+  "tnr": 0.7,
+  "tp": 10,
+  "fn": 0,
+  "tn": 7,
+  "fp": 3,
+  "cost_usd": 0.01641,
+  "disagreements": [
+    {
+      "id": "JL-07",
+      "label": true,
+      "judge": false,
+      "claims": [
+        "there is a likely workaround"
+      ],
+      "error": null
+    },
+    {
+      "id": "JL-09",
+      "label": true,
+      "judge": false,
+      "claims": [
+        "cancellation is of the customer's own Ledgerly account \u2014 ticket doesn't specify the account or product"
+      ],
+      "error": null
+    },
+    {
+      "id": "JL-10",
+      "label": true,
+      "judge": false,
+      "claims": [
+        "money wrong at scale, possibly across many events"
+      ],
+      "error": null
+    }
+  ]
+}
