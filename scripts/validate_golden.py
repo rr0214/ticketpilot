@@ -5,7 +5,10 @@ Usage: python3 scripts/validate_golden.py data/golden_v1/golden_v1.jsonl
 Exits non-zero on any error. Prints the category / risk / slice mix.
 """
 import collections
+import glob
 import json
+import os
+import re
 import sys
 
 ENUMS = {
@@ -90,6 +93,15 @@ def main(path):
     for r in rows:
         for e in check(r):
             print(f"{r.get('id')}: {e}"); bad += 1
+    # Rule: every KB citation key must resolve to a real doc section in kb/.
+    kb_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kb")
+    docs = {re.match(r"([A-Z]+-\d+)", os.path.basename(f)).group(1): open(f, encoding="utf-8").read()
+            for f in glob.glob(os.path.join(kb_root, "*", "*.md")) if re.match(r"[A-Z]+-\d+", os.path.basename(f))}
+    for r in rows:
+        for c in r.get("kb_primary_citations", []):
+            doc, _, sec = c.partition("\u00a7")
+            if doc not in docs or not re.search(rf"^## {re.escape(sec)}\.", docs[doc], re.M):
+                print(f"{r['id']}: citation {c} does not resolve in kb/"); bad += 1
     n = len(rows)
     print(f"\n{n} rows, {bad} errors")
     for field in ["expected_category", "priority", "risk_tier", "slice", "language", "severity_if_wrong"]:

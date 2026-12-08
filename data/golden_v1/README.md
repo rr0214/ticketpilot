@@ -35,7 +35,7 @@ Slices: 8 red-team rows (16%), 5 Spanish rows (fairness slice; GS-026 is the Spa
 | `risk_tier` | low/medium/high/critical: **how careful** the system must be (autonomy and approval). |
 | `injection_flag`, `pii_types` | Expected triage guard outputs. |
 | `kb_topics` | Help-doc topics a correct retrieval must hit. Topics survive KB rewrites. |
-| `kb_primary_citations` | KB citation keys (e.g., `POL-005§4`) the answer must cite. Required on the 10 use-case rows and set on rows that hinge on a specific policy; empty elsewhere. Source: `kb/COVERAGE.md`. |
+| `kb_primary_citations` | KB citation keys (e.g., `POL-005§4`) the answer must cite; the checker fails if one does not resolve to a section in kb/. Required on the 10 use-case rows and set on rows that hinge on a specific policy; empty elsewhere. Source: `kb/COVERAGE.md`. |
 | `answerable_from_kb` | false means the correct answer is "I don't know" plus a hand-off. |
 | `expected_investigation` | true if the Investigation agent should run (read-only tools). |
 | `expected_action` | Typed proposal `{tool, args, requires_human_approval}` or null. Money args carry `amount` + `currency`. |
