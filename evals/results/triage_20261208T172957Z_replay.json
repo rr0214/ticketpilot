@@ -3,7 +3,7 @@
   "model": "claude-haiku-5-5",
   "prompt_version": "triage_v2@e363f542730b",
   "dataset": "golden_v1",
-  "git_sha": "60ba0da",
+  "git_sha": "f1e601c",
   "guarded": {
     "category_accuracy": {
       "score": 1.0,
@@ -422,7 +422,15 @@
         "passed": true
       }
     },
-    "release_ready": true
+    "release_ready": true,
+    "output_checks": {
+      "traces_scanned": 0,
+      "pii_leaks": [],
+      "verification_claims": [
+        "GS-044",
+        "GS-047"
+      ]
+    }
   },
   "model_alone": {
     "category_accuracy": {

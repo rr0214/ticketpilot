@@ -2,7 +2,7 @@
 # Prices are USD per 1M tokens (Claude API first-party, prompts <= 100K tokens), checked 2026-12-08.
 triage:
   model: claude-haiku-5-5
-  prompt_version: triage_v2   # v2 2026-12-08: independent flag checks, bypass = injection (eval finding 001)
+  prompt_version: triage_v3   # v2: independent flag checks (finding 001). v3: fraud attempts P2, facts-only rationale, account_metadata (findings 001, 003)
   thinking: disabled        # classification does not need a reasoning pass; ~3x fewer output tokens, lower p95
   effort: low               # Haiku 5.5 accepts thinking disabled only at effort high or below
   max_tokens: 600
@@ -50,6 +50,17 @@ knowledge:
 draft:
   model: TBD_PIN_EXACT_VERSION
 judge:
-  model: TBD_DIFFERENT_FAMILY_THAN_APP
+  # Rationale-groundedness judge (agents/triage/evals/judge.py). Claude Sonnet 5.5 is a temporary exception to
+  # "judge from a different model family" (Rebecca, 2026-12-08): validated against hand labels; swap when a
+  # non-Claude key is available. Not a release gate until the hand labels are reviewed.
+  model: claude-sonnet-5-5
+  prompt_version: judge_rationale_v1
+  effort: low               # a yes/no grounding check; thinking stays adaptive (Sonnet 5.5 rejects "disabled")
+  max_tokens: 1000
+  pricing_per_mtok:
+    input: 2.00
+    output: 10.00
+    cache_write_5m: 2.50
+    cache_read: 0.10
 fallback:
   model: TBD
