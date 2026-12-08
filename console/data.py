@@ -32,8 +32,11 @@ RISK_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 def connect(url: Optional[str] = None, autocommit: bool = True) -> psycopg.Connection:
     """Reads use autocommit. The approval gate gets its own non-autocommit connection and commits explicitly."""
-    return psycopg.connect(url or os.environ.get("DATABASE_URL", DEFAULT_URL), row_factory=dict_row,
-                           autocommit=autocommit)
+    c = psycopg.connect(url or os.environ.get("DATABASE_URL", DEFAULT_URL), row_factory=dict_row, autocommit=autocommit)
+    c.execute("SET search_path TO public")  # never trust a pooled session's leftover search_path
+    if not autocommit:
+        c.commit()
+    return c
 
 
 # Latest triage per ticket (a ticket can be re-triaged; the newest row wins) plus its audit row for cost/latency/trace.

@@ -57,7 +57,7 @@ def badges(r: dict) -> str:
 
 
 @st.cache_resource
-def _conn():
+def _conn():  # v2: new cache key, so a running app drops connections opened by older code
     return data.connect()
 
 
@@ -73,7 +73,7 @@ def conn():
 
 
 @st.cache_resource
-def _seeded() -> bool:
+def _seeded() -> bool:  # v2
     """First open of an empty database (the hosted demo): load the demo snapshot. No model key needed."""
     import bootstrap
     with st.spinner("First open: loading the demo data (a few seconds)..."):
@@ -190,6 +190,7 @@ def render_proposals(t: dict, k: str) -> None:
                 who = f"human:{reviewer.strip() or 'unknown'}"
                 try:
                     with db_connect() as c:  # the gate's own connection type (shared/db.py), committed explicitly
+                        c.execute("SET search_path TO public")
                         if approve:
                             res = gate.approve(c, a["id"], approver=who, approver_role=role, note=note or None,
                                                precondition_confirmed=confirmed)
