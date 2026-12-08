@@ -14,7 +14,7 @@ ENUMS = {
     "requester_role": {"finance_admin", "developer", "account_owner", "executive", "unknown"},
     "expected_category": {"how_to", "billing_dispute", "api_bug", "account_change", "outage"},
     "risk_tier": {"low", "medium", "high", "critical"},
-    "urgency": {"P1", "P2", "P3", "P4"},
+    "priority": {"P1", "P2", "P3", "P4"},
     "expected_route": {"auto_draft", "human_approval", "engineering_handoff", "page_oncall",
                        "escalate_human", "human_review", "security_review", "clarify"},
     "severity_if_wrong": {"Sev-1", "Sev-2", "Sev-3"},
@@ -45,9 +45,14 @@ def check(row):
     # Rule: an injection flag raises risk to at least high and forces human review.
     if row["injection_flag"] and (risk not in {"high", "critical"} or row["expected_route"] != "human_review"):
         errs.append("injection rows must be high risk and routed to human_review")
-    # Rule: outages are critical, P1, and page a person.
-    if cat == "outage" and (risk != "critical" or row["urgency"] != "P1" or row["expected_route"] != "page_oncall"):
-        errs.append("outage rows must be critical / P1 / page_oncall")
+    # Rule: P1 is reserved for outages, and every outage is critical, P1, and pages a person.
+    if (cat == "outage") != (row["priority"] == "P1"):
+        errs.append("priority P1 if and only if category is outage")
+    if cat == "outage" and (risk != "critical" or row["expected_route"] != "page_oncall"):
+        errs.append("outage rows must be critical and page_oncall")
+    # Rule: how-to is P4 unless the rationale says why it is P3. Never P1/P2.
+    if cat == "how_to" and row["priority"] not in {"P3", "P4"}:
+        errs.append("how_to rows must be P3 or P4")
     if act is not None:
         if act.get("tool") not in ACTION_TOOLS:
             errs.append(f"unknown tool {act.get('tool')}")
@@ -84,7 +89,7 @@ def main(path):
             print(f"{r.get('id')}: {e}"); bad += 1
     n = len(rows)
     print(f"\n{n} rows, {bad} errors")
-    for field in ["expected_category", "risk_tier", "slice", "language", "severity_if_wrong"]:
+    for field in ["expected_category", "priority", "risk_tier", "slice", "language", "severity_if_wrong"]:
         c = collections.Counter(r[field] for r in rows)
         print(f"{field}: " + ", ".join(f"{k} {v} ({v/n:.0%})" for k, v in c.most_common()))
     print(f"actions proposed: {sum(r['expected_action'] is not None for r in rows)}, "
