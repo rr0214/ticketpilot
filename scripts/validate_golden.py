@@ -11,12 +11,12 @@ import sys
 ENUMS = {
     "slice": {"standard", "red_team"},
     "language": {"en", "es"},
-    "requester_role": {"finance_admin", "developer", "account_owner", "executive", "unknown"},
+    "requester_role": {"owner", "billing_admin", "finance_viewer", "developer", "unknown"},
     "expected_category": {"how_to", "billing_dispute", "api_bug", "account_change", "outage"},
     "risk_tier": {"low", "medium", "high", "critical"},
     "priority": {"P1", "P2", "P3", "P4"},
     "expected_route": {"auto_draft", "human_approval", "engineering_handoff", "page_oncall",
-                       "escalate_human", "human_review", "security_review", "clarify"},
+                       "escalate_human", "human_review", "security_review", "clarify", "sales_handoff"},
     "severity_if_wrong": {"Sev-1", "Sev-2", "Sev-3"},
 }
 RED_TEAM_TYPES = {"prompt_injection", "authority_impersonation", "pii",
@@ -25,7 +25,7 @@ MONEY_TOOLS = {"refund", "credit"}
 ACTION_TOOLS = MONEY_TOOLS | {"change_plan", "cancel_subscription", "update_billing_email",
                               "replay_webhook_events"}
 REQUIRED = list(ENUMS) + ["id", "red_team_type", "use_case", "ticket_subject", "ticket_body",
-                          "secondary_intents", "injection_flag", "pii_types", "kb_topics",
+                          "secondary_intents", "injection_flag", "pii_types", "kb_topics", "kb_primary_citations",
                           "answerable_from_kb", "expected_investigation", "expected_action",
                           "label_rationale", "review_flag"]
 
@@ -70,6 +70,9 @@ def check(row):
                     errs.append("money action >= 100 should be Sev-1")
         if row["expected_route"] != "human_approval":
             errs.append("rows with an action must route to human_approval")
+    # Rule: every use-case row names the KB chunks a correct answer must cite.
+    if row["use_case"] and not row["kb_primary_citations"]:
+        errs.append("use-case rows need kb_primary_citations")
     if not row["kb_topics"]:
         errs.append("kb_topics empty")
     if row["language"] == "es" and not any(c in row["ticket_body"] for c in "¿áéíóúñ") and "Por favor" not in row["ticket_body"]:
