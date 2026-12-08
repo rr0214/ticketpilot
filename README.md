@@ -30,4 +30,16 @@ Measure, change, why. Every system change gets an entry in docs/decision-log.md 
     make eval    # statistical evals on golden_v1 (Promptfoo)
     make verify  # checks golden_v1 checksum has not changed
 
+    make db-up    # Postgres 16 + pgvector in Docker, with schema and mock Ledgerly data
+    make test-db  # planted scenarios + human-approval and audit-log guarantees
+
+## Database
+
+One Postgres database with pgvector holds business data, tickets, RAG chunks, the trust layer and eval results. No separate vector DB: at this scale pgvector is fast enough and it is one fewer system to secure and pay for. Two choices worth knowing:
+
+- `proposed_actions` is the human-in-the-loop gate, enforced by database constraints. Agents can only propose; nothing reaches approved or executed without a named human, and an idempotency key blocks duplicate refunds.
+- `audit_log` is append-only and records model, prompt version, tokens, cost and latency per step, so cost per ticket is one query.
+
+Triage outputs two separate axes: priority (P1 to P4, how fast, drives the SLA) and risk tier (who approves). Details, planted scenarios and tradeoffs: docs/database.md.
+
 See docs/architecture.md, docs/scope.md, docs/build-vs-buy.md, docs/threat-model.md.
