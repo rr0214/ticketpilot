@@ -10,7 +10,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 |---|---|---|
 | Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T173411Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
 | Grounded drafts with retrieval and citations | Not started | |
-| Action agent: typed proposals, evidence verifier, human approval gate | Built and measured | agents/action/README.md, evals/results/action_golden_20261208T173943Z_baseline.md |
+| Action agent: typed proposals, evidence verifier, human approval gate | Built and measured | agents/action/README.md, evals/results/action_golden_20261208T174537Z_pol011_final.md |
 | MCP server (read tools, proposal-only writes) | Not started | |
 | PII redaction | In progress | Regex redaction on all trace and eval-dataset content ([finding 002](evals/findings/002-pii-in-public-eval-traces.md)); action agent also redacts cards, SSNs and phones before the model call (shared/pii.py); names (NER) not started |
 | Prompt injection cases (ticket and tool result) | In progress | Ticket-side cases gated in triage ([finding 001](evals/findings/001-gs031-injection-flag.md)); action agent makes 0 proposals on all injection and social-engineering rows, even when forced to run (GS-020, 031, 041, 046); tool-result cases not started |

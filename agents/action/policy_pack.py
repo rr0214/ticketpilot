@@ -16,7 +16,7 @@ from shared.llm import ROOT
 
 KB = ROOT / "kb"
 PACK_IDS = (
-    "POL-001", "POL-003", "POL-004", "POL-005", "POL-006", "POL-007", "POL-008", "POL-009", "POL-010",
+    "POL-001", "POL-003", "POL-004", "POL-005", "POL-006", "POL-007", "POL-008", "POL-009", "POL-010", "POL-011",
     "HC-001", "HC-006", "HC-014", "HC-008", "HC-009", "KI-001", "TS-002", "RB-003",
 )
 CITE_RE = re.compile(r"^((?:HC|POL|API|TS|RB|KI|REF)-\d{3})§(\d+)$")

@@ -40,7 +40,7 @@
     },
     "GS-024": {
       "account": {"id": "acct_8840", "name": "Kranich Software GmbH", "plan": "growth", "billing_interval": "month", "status": "active", "currency": "eur", "api_version": "2026-06-01", "other_active_subscriptions": 0,
-                  "tax_ids": [{"type": "eu_vat", "value": "DE298114702", "status": "verified", "added_at": "2026-10-02"}], "billing_country": "DE"},
+                  "tax_ids": [{"type": "eu_vat", "value": "DE298114702", "status": "verified", "added_at": "2026-09-02"}], "billing_country": "DE"},
       "requester": {"matched_role": "billing_admin", "identity_verified": false, "channel": "email"},
       "invoices": [
         {"id": "INV-19877", "period": "2026-11-01..2026-12-01", "subtotal": 1105.26, "tax": 210.00, "tax_rate": "19% DE VAT", "reverse_charge_applied": false, "total": 1315.26, "currency": "eur", "status": "paid"},

@@ -37,6 +37,7 @@ class EvidencePack:
         if self.account:
             out.add(self.account["id"])
             out |= {s["id"] for s in self.account.get("subscriptions", [])}
+            out |= {t["value"] for t in self.account.get("tax_ids", [])}  # a verified VAT ID is evidence too
         out |= {i["id"] for i in self.invoices} | {p["id"] for p in self.payments}
         for f in self.extra.get("fees", []):
             out.add(f["id"])

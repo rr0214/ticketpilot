@@ -24,8 +24,8 @@ from shared import tracing
 from shared.llm import ROOT
 
 from ..evidence import FixtureLedger
-from ..schema import Proposal
-from ..verifier import TriageContext, check, eligible
+from ..schema import ActionOutput, Proposal
+from ..verifier import TriageContext, check, eligible, verify
 from .metrics import ops_summary, score_layer
 
 HERE = Path(__file__).resolve().parent
@@ -163,6 +163,8 @@ def main() -> int:
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--only", help="comma-separated row ids")
     ap.add_argument("--replay", type=Path)
+    ap.add_argument("--reverify", action="store_true",
+                    help="with --replay: re-run the CURRENT code gate on the saved model outputs (free)")
     ap.add_argument("--tag", default="")
     a = ap.parse_args()
 
@@ -175,6 +177,15 @@ def main() -> int:
     if a.replay:
         results = load(a.replay)
         rows = [r for r in rows if r["id"] in {x["id"] for x in results}]
+        if a.reverify:
+            ledger = FixtureLedger(json.loads(world_path.read_text()))
+            by_row = {r["id"]: r for r in rows}
+            for x in results:
+                row = by_row[x["id"]]
+                t, pack = triage_of(row), ledger.pack(row)
+                raw = ActionOutput(**x["raw"]) if x["raw"] else None
+                x["decision"] = verify(raw, pack, t, x["id"]).model_dump()
+                x["raw_checks"] = [check(Proposal(**p), pack, t) for p in x["raw_proposals"]]
     else:
         ledger = FixtureLedger(json.loads(world_path.read_text()))
         results = run_live(rows, ledger, a.model, a.effort, a.concurrency, run_id, a.set)
@@ -188,7 +199,7 @@ def main() -> int:
     s = summarize(rows, results)
     OUT.mkdir(parents=True, exist_ok=True)
     stem = OUT / f"action_{a.set}_{run_id}"
-    if not a.replay:
+    if not a.replay or a.reverify:
         stem.with_suffix(".jsonl").write_text("\n".join(json.dumps(x, default=str) for x in results) + "\n")
     stem.with_suffix(".json").write_text(json.dumps({"run_id": run_id, "meta": meta, **s}, indent=1, default=str))
     md = render_md(run_id, meta, s, rows, results)

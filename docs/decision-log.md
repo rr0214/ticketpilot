@@ -27,5 +27,6 @@ One entry per system change. Only fill an entry with real results from evals/res
 - Result: Haiku v2 8/10, Sonnet v2 9/10 (3 identical runs), false proposals 0/40 in every run, evidence verified 10/10 (evals/results/action_golden_20261208T173943Z_baseline.md)
 - Why: ADR 0008 upgrades a step only when its eval fails on the cheaper model; Haiku failed a Sev-1 money row (GS-025). Alternative rejected: keep Haiku and add few-shot examples (tuning on the test set).
 - Tradeoff: $0.0027 vs $0.00028 per ticket (both far under the 2-3 cent budget); Sonnet is faster at p95 (3.9 s vs 7.1 s) because Haiku thinks longer
+- Follow-up (same day): GS-024 was a KB gap (no tax policy). Added POL-011 (tax errors), a verified VAT ID now counts as evidence, and the eval world's VAT ID date was corrected. Result: 10/10 actions, 0/40 false proposals, 0 Sev-1, release gate PASS (evals/results/action_golden_20261208T174537Z_pol011_final.md); $0.0029 per ticket.
 - Revisit trigger: golden_v2 lands (golden_v1 informed action_v2, so it is no longer blind for this agent), or Haiku's next version
 ### DL-004 (guardrails): TBD

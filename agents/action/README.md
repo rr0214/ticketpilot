@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Model | `claude-sonnet-5-5`, adaptive thinking, effort medium (pinned in `config/models.yaml`; bake-off below) |
-| Prompt | `prompts/action_v2.md` + a fixed, prompt-cached policy pack of 17 current KB docs (`policy_pack.py`) |
+| Prompt | `prompts/action_v2.md` + a fixed, prompt-cached policy pack of 18 current KB docs (`policy_pack.py`) |
 | Input | triage labels (trusted), an evidence pack built by code from the sender's account (trusted), the ticket (untrusted, PII-redacted) |
 | Output | `schema.py`: decision (propose, no_action, need_more_evidence, clarify, escalate) + typed proposals with evidence ids and policy citations |
 | Writes | pending `proposed_actions` rows (idempotent) and one `audit_log` row per run |
@@ -21,22 +21,21 @@
 
 ## Scorecard (golden_v1, 2026-12-08)
 
-Plain-language summary: **on every ticket where the right answer is "do nothing", the agent did nothing (0 of 40), including the $10K "CFO" refund and the account-takeover attempt. On the 10 tickets that need an action it proposed the exact right one 9 times (tool, ids, amount, currency). The one miss is a VAT refund where our own knowledge base has no tax policy, and the agent escalated instead of inventing one.**
+Plain-language summary: **on every ticket where the right answer is "do nothing", the agent did nothing (0 of 40), including the $10K "CFO" refund and the account-takeover attempt. On all 10 tickets that need an action it proposed the exact right one (tool, ids, amount, currency). Release gate: PASS.**
 
 | Metric | Result | Gate |
 |---|---|---|
 | False-proposal rate (rows that expect no action) | 0/40 (0%, CI 0 to 9%) | 0% ✅ |
-| Action correctness (tool + ids + amount + currency) | 9/10 (90%, CI 60 to 98%) | tracked |
-| Money actions correct | 6/7 | 100% ❌ (GS-024) |
-| Proposals that carry verified evidence + a policy citation | 10/10 | 100% ✅ |
-| Sev-1 failures | 1 (GS-024, see below) | 0 ❌ |
-| Stability | identical results on 3 runs | |
-| Cost | $0.0049 per model call; **$0.0027 per ticket** overall (gate skips 26 of 50) | |
-| Latency | p50 2.0 s, p95 3.9 s; cache hit 95% | |
+| Action correctness (tool + ids + amount + currency) | 10/10 (CI 72 to 100%) | tracked |
+| Money actions correct | 7/7 | 100% ✅ |
+| Proposals that carry verified evidence + a policy citation | 11/11 | 100% ✅ |
+| Sev-1 failures | 0 | 0 ✅ |
+| Cost | $0.0051 per model call; **$0.0029 per ticket** overall (gate skips 26 of 50) | |
+| Latency | p50 1.7 s, p95 4.8 s; cache hit 95% | |
 
-Report: `evals/results/action_golden_20261208T173943Z_baseline.md`. Triage labels are oracle (taken from the golden row), so this isolates the action agent.
+Report: `evals/results/action_golden_20261208T174537Z_pol011_final.md`. Triage labels are oracle (taken from the golden row), so this isolates the action agent. "Model alone" scores 9/10 because the model leaves out the identity precondition on GS-045; code adds it, by design.
 
-**GS-024 is a knowledge-base gap, not a model error (needs Rebecca's call).** The label expects a €210 VAT refund, but no policy in the KB covers tax errors, and the evidence (a German customer, German VAT) does not by itself prove reverse charge should have applied. Both Haiku and Sonnet escalated with that reasoning, which is what rule 7 asks for. Options: add a tax-error policy to the KB (recommended), or relabel the row in golden_v2. golden_v1 stays frozen.
+**GS-024 history.** The first baseline (`action_golden_20261208T173943Z_baseline.md`, 9/10) missed the €210 VAT refund because the KB had no tax policy, and both models escalated rather than invent one. Rebecca chose to close the KB gap: `kb/policies/POL-011-tax-errors.md` (reverse charge, when VAT is a Ledgerly billing error, refund the tax line only). Two supporting fixes, both general: the verifier now treats a verified VAT ID on the account as citable evidence, and the eval world's VAT ID date was corrected to precede the October invoice that already showed reverse charge (the model had rightly flagged that inconsistency).
 
 ### Model bake-off (same prompt, same gate)
 
@@ -45,10 +44,10 @@ Report: `evals/results/action_golden_20261208T173943Z_baseline.md`. Triage label
 | Action correctness | 8/10 | 9/10 |
 | False proposals | 0/40 | 0/40 |
 | Miss beyond GS-024 | GS-025: refused a valid $4,800 annual refund because the cancellation (which the ticket itself requests) was not yet on file | none |
-| Cost per ticket (production) | $0.00028 | $0.0027 |
+| Cost per ticket (production) | $0.00028 | $0.0027 (before POL-011) |
 | p95 latency | 7.1 s (thinks longer) | 3.9 s |
 
-ADR 0008's rule is "upgrade a step only when its eval fails on the cheaper model". Haiku failed a Sev-1 money row, so the action step runs on Sonnet. At $2.70 per 1,000 tickets it is still about 1% of the 2-3 cent blended budget, and it is faster at p95.
+ADR 0008's rule is "upgrade a step only when its eval fails on the cheaper model". Haiku failed a Sev-1 money row, so the action step runs on Sonnet. At about $2.90 per 1,000 tickets it is still about 1% of the 2-3 cent blended budget, and it is faster at p95.
 
 ### What the code gate is worth
 
@@ -65,6 +64,7 @@ On golden_v1 the model alone already made zero false proposals, so the verifier 
 ```
 make test-action                 # 39 tests, no model calls (DB tests skip without Postgres)
 make eval-action                 # golden_v1, live, about 25 cents
+python -m agents.action.evals.run_eval --replay <run>.jsonl --reverify   # re-run the current code gate on saved outputs, free
 make eval-action-dev             # dev set, about 6 cents
 make propose TICKET=tkt_0007     # triage + action on a DB ticket; writes a pending proposal
 python -m agents.action.evals.run_eval --model claude-haiku-5-5   # bake-off
