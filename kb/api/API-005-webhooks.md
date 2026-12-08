@@ -4,8 +4,8 @@ title: Webhooks: delivery, signing, retries and replay
 type: api-reference
 audience: customer
 status: current
-version: 4
-effective_date: 2026-06-01
+version: 5
+effective_date: 2026-11-01
 owner: Developer Experience
 use_cases: [9]
 related: [API-006, TS-001, TS-002, KI-001]
@@ -15,7 +15,7 @@ related: [API-006, TS-001, TS-002, KI-001]
 
 ## 1. Endpoints
 
-Create webhook endpoints in **Developers → Webhooks** or with `POST /v1/webhook_endpoints`. Each endpoint subscribes to a list of event types (or `*` for all) and is pinned to an API version (API-001 section 3).
+Create webhook endpoints in **Developers → Webhooks** or with `POST /v1/webhook_endpoints`. Each endpoint subscribes to a list of event types (or `*` for all). Payloads use the account API version (API-001 section 3).
 
 ## 2. Signatures
 
@@ -23,18 +23,21 @@ Every delivery has a `Ledgerly-Signature` header with a timestamp and an HMAC-SH
 
 ## 3. Retries
 
-Your endpoint must return a 2xx within **10 seconds**. Otherwise Ledgerly retries with exponential backoff for up to **3 days**.
+Your endpoint must return a 2xx within **10 seconds**. A non-2xx response or a timeout counts as a failure. Ledgerly makes up to **5 attempts** per event over about **8 hours** (after roughly 5 minutes, 30 minutes, 2 hours and 8 hours). After the fifth failure the event's delivery status becomes `failed` and Ledgerly stops retrying that event.
 
-## 4. Automatic disabling
+## 4. Failing endpoints are not disabled
 
-If every delivery to an endpoint fails for **3 consecutive days**, Ledgerly **disables** the endpoint and emails the account's Developers and Owner. A disabled endpoint receives nothing until it is re-enabled. Re-enabling does not resend missed events.
+Ledgerly does **not** disable endpoints automatically. After **10 consecutive failed events**, Ledgerly emails the account's Developers and Owner and marks the endpoint **Failing** in the Dashboard. New events keep being sent and keep failing until the cause is fixed.
 
-## 5. Replaying missed events
+## 5. Replaying failed events
 
-Events are kept for **30 days**. To resend:
-- Dashboard: **Developers → Events**, filter, then **Resend**.
+Events are kept for **30 days** from creation. To resend:
+- Dashboard: **Developers → Events**, filter by status `failed`, select, then **Resend**.
 - API: `POST /v1/events/{id}/redeliver`.
-Events older than 30 days cannot be replayed; rebuild state with the list endpoints (API-003).
+
+Replayed events use the **current** account API version, not the version they were first sent with. Fix your handler before replaying, or the replays fail the same way.
+
+Events older than 30 days cannot be replayed. Rebuild state with the list endpoints instead (API-003).
 
 ## 6. Ordering and duplicates
 

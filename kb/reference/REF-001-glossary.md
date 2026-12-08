@@ -31,5 +31,5 @@ related: []
 ## 3. API terms
 
 - **Idempotency key:** a unique key sent with a request so retries do not create duplicates (API-002).
-- **API version:** a dated version of API behavior; webhook endpoints keep their own pinned version (API-001).
-- **Subscription schedule:** an object that manages future changes to a subscription (API-006 section 3).
+- **API version:** a dated version of API behavior. The account API version also sets the shape of webhook payloads (API-001).
+- **Replay:** resending a failed webhook event, possible for 30 days (API-005).

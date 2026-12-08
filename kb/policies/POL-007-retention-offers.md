@@ -34,7 +34,7 @@ A merchant who asks to cancel may be offered a retention discount only if **all*
 |---|---|
 | Growth monthly | 25% off the next 3 monthly plan fees |
 | Growth annual | 1 extra month added to the annual term at renewal |
-| Enterprise | No standard offer. Route to the Customer Success Manager. |
+| Enterprise annual | Up to 10% off the next annual term, drafted for the Customer Success Manager to present. Needs CSM approval. |
 
 Make only **one** offer per cancellation request. If the merchant declines, process the cancellation as requested without a second offer.
 

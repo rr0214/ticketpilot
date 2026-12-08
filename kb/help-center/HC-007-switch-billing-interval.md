@@ -7,8 +7,8 @@ status: current
 version: 2
 effective_date: 2026-03-10
 owner: Product Support
-use_cases: [9]
-related: [HC-005, API-004, API-005, TS-002, KI-001]
+use_cases: [3]
+related: [HC-005, API-004, HC-006]
 ---
 
 # Switch an end customer's subscription between monthly and annual
@@ -25,13 +25,11 @@ In the Dashboard, open the subscription and click **Actions → Change billing i
 
 ## 3. Bulk switches
 
-To move many subscriptions to annual at once, use **Billing → Bulk actions → Change interval** (up to 500 subscriptions per run) or script the API. Before a bulk switch, check that your webhook endpoints are on API version **2025-06-01 or later**. See section 4.
+To move many subscriptions to annual at once, use **Billing → Bulk actions → Change interval** (up to 500 subscriptions per run) or script the API.
 
-## 4. Webhook events after a switch
+## 4. Not the same as switching your Ledgerly plan
 
-On API version 2025-06-01 and later, invoices created by an interval switch and every later renewal send the usual `invoice.*` events (`invoice.created`, `invoice.finalized`, `invoice.paid`).
-
-Endpoints pinned to an **older** API version behave differently. See KI-001 before switching subscriptions to annual if your integration depends on `invoice.*` webhooks.
+This article is about your end customers' subscriptions. Switching the plan **your company** pays Ledgerly for from monthly to annual is done in **Settings → Plan** (HC-006) and has a known side effect on webhooks (TS-002).
 
 ## 5. Switching back
 

@@ -4,8 +4,8 @@ title: Authentication, API keys and API versions
 type: api-reference
 audience: customer
 status: current
-version: 3
-effective_date: 2026-06-01
+version: 4
+effective_date: 2026-11-01
 owner: Developer Experience
 use_cases: [9, 10]
 related: [API-002, API-005, KI-001]
@@ -23,15 +23,20 @@ Restricted keys can be limited to scopes such as `invoices:read`, `invoices:writ
 
 ## 3. API versions
 
-Ledgerly releases dated API versions (for example `2025-06-01`). Each account has a **default version** set when it was created. You can override it per request with the header `Ledgerly-Version: 2025-06-01`.
-
-**Webhook endpoints have their own pinned version.** An endpoint keeps the API version it was created with, even after the account's default is upgraded. Check it in **Developers → Webhooks → (endpoint) → API version**. Upgrading the account default does not upgrade existing endpoints.
+Ledgerly releases dated API versions. Each account has one **account API version**, shown in **Developers → API version**. It controls the shape of API responses and of **webhook payloads**. You can override it for a single API request with the header `Ledgerly-Version: 2026-06-01`, but webhook payloads always use the account API version.
 
 ## 4. Current versions
 
-| Version | Status |
-|---|---|
-| 2026-09-01 | Latest |
-| 2025-06-01 | Supported |
-| 2024-03-15 | Supported until 2027-03-15. Affected by KI-001. |
-| 2023-08-01 | Deprecated. Affected by KI-001. |
+| Version | Status | Breaking changes from the previous version |
+|---|---|---|
+| 2026-11-01 | Latest | In invoice objects and `invoice.*` webhook payloads, `amount` is renamed to `amount_due`. `amount_paid` is added. |
+| 2026-06-01 | Supported | `billing_reason` added to invoices. |
+| 2025-06-01 | Supported until 2027-06-01 | none listed |
+
+## 5. Upgrading and rolling back
+
+Upgrade from **Developers → API version → Upgrade**. Test your webhook handler against the new payloads first (send a test event from **Developers → Webhooks → Send test event**).
+
+You can **roll back** to the previous version within **72 hours** of an upgrade. After 72 hours a rollback is not possible, and your integration must be updated to the new version.
+
+Some account changes upgrade the account API version automatically. See KI-001.

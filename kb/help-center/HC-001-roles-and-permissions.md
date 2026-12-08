@@ -24,7 +24,11 @@ Every user on a Ledgerly account has exactly one role.
 | Finance Viewer | Accountant, auditor | Read-only access to invoices, reports and exports. |
 | Developer | Engineer integrating the API | Manages API keys and webhooks. No access to Ledgerly plan or payment settings. |
 
-## 2. Permission table
+## 2. Role names in the API and exports
+
+In API responses, CSV exports and audit logs, roles appear as `admin` (Owner), `billing` (Billing Admin), `viewer` (Finance Viewer) and `developer` (Developer).
+
+## 3. Permission table
 
 | Action | Owner | Billing Admin | Finance Viewer | Developer |
 |---|---|---|---|---|
@@ -38,10 +42,10 @@ Every user on a Ledgerly account has exactly one role.
 | Create API keys and webhook endpoints | Yes | No | No | Yes |
 | Invite users and change roles | Yes | Yes (cannot create or remove the Owner) | No | No |
 
-## 3. Developers and invoice data
+## 4. Developers and invoice data
 
 A Developer cannot use the Dashboard export, but a Developer can read invoices through the API with a key that has the `invoices:read` scope (see API-003). Account admins who want to restrict invoice data should not grant that scope.
 
-## 4. Transferring the Owner role
+## 5. Transferring the Owner role
 
 Only the current Owner can transfer the Owner role, from Settings → Team → Transfer ownership. If the Owner has left the company, Ledgerly Support runs an ownership recovery process that requires a signed letter on company letterhead and takes 5 to 10 business days. Support cannot transfer ownership based on an email request alone.

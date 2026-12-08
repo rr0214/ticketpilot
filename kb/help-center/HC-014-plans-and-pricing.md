@@ -7,7 +7,7 @@ status: current
 version: 6
 effective_date: 2026-09-01
 owner: Product Support
-use_cases: [4, 7]
+use_cases: [4, 7, 8]
 related: [HC-006, POL-001]
 ---
 
@@ -19,7 +19,7 @@ related: [HC-006, POL-001]
 |---|---|---|---|
 | Starter | $99/month | $990/year | Up to $50,000 billed per month, 3 users |
 | Growth | $480/month | $4,800/year | Up to $500,000 billed per month, unlimited users, revenue recognition |
-| Enterprise | Custom | Minimum $25,000/year, annual only | Unlimited volume, SSO, 99.95% uptime SLA, dedicated CSM |
+| Enterprise | From $2,000/month equivalent | From $20,000/year, annual only | Unlimited volume, SSO, 99.95% uptime SLA, dedicated CSM |
 
 Annual plans are priced at 10 months for 12.
 
