@@ -16,6 +16,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 | Cross tenant isolation test | Not started | |
 | LLM judge validated by TPR and TNR | Not started | |
 | Fairness slice (English vs Spanish) | Not started | |
+| Reviewer console for Sam (inbox, triage detail, approval gate) | In progress | console/README.md |
 | Canary drafts, kill switches, auto-send, helpdesk write-back | Designed, not built | docs/scope.md |
 
 Status values: Not started, In progress, Built and measured, Designed not built. Never mark "Built and measured" without a linked result in evals/results/.
