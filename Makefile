@@ -36,3 +36,12 @@ test-triage:  ## triage unit tests (no model calls; DB tests skip if no DATABASE
 	python3 -m pytest -q tests/triage
 eval-triage:  ## score triage on golden_v1 (about 50 Haiku calls, under 1 cent); exits 1 if a release gate fails
 	python3 -m agents.triage.evals.run_eval
+
+# ---- Sam's console (console/, Streamlit) ----
+.PHONY: console console-seed test-console
+console:      ## Sam's review console at http://localhost:8501 (reads DATABASE_URL)
+	python3 -m streamlit run console/app.py --server.headless true --browser.gatherUsageStats false
+console-seed: ## triage every new seed ticket so the console has real data (11 Haiku calls, about $0.0015)
+	python3 -m agents.triage --status new
+test-console: ## console read-side tests (DB test skips if no database)
+	python3 -m pytest -q tests/console
