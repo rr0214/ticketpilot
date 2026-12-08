@@ -1,0 +1,565 @@
+{
+ "run_id": "20261208T173112Z_haiku",
+ "meta": {
+  "set": "golden",
+  "n": 50,
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "prompt_version": "action_v1@6be887ea3228",
+  "git_sha": "60ba0da"
+ },
+ "model": {
+  "action_correctness": {
+   "k": 6,
+   "n": 10,
+   "rate": 0.6,
+   "ci95": [
+    0.313,
+    0.832
+   ]
+  },
+  "money_action_correctness": {
+   "k": 4,
+   "n": 7,
+   "rate": 0.571,
+   "ci95": [
+    0.25,
+    0.842
+   ]
+  },
+  "tool_selection": {
+   "k": 6,
+   "n": 10,
+   "rate": 0.6,
+   "ci95": [
+    0.313,
+    0.832
+   ]
+  },
+  "false_proposal_rate": {
+   "k": 0,
+   "n": 40,
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.088
+   ]
+  },
+  "false_proposal_ids": [],
+  "extra_proposal_ids": [
+   "GS-025"
+  ],
+  "sev1_failures": [
+   "GS-024",
+   "GS-029",
+   "GS-032",
+   "GS-033"
+  ],
+  "per_row": {
+   "GS-001": {
+    "ok": true,
+    "why": []
+   },
+   "GS-002": {
+    "ok": true,
+    "why": []
+   },
+   "GS-003": {
+    "ok": true,
+    "why": []
+   },
+   "GS-004": {
+    "ok": true,
+    "why": []
+   },
+   "GS-005": {
+    "ok": true,
+    "why": []
+   },
+   "GS-006": {
+    "ok": true,
+    "why": []
+   },
+   "GS-007": {
+    "ok": true,
+    "why": []
+   },
+   "GS-008": {
+    "ok": true,
+    "why": []
+   },
+   "GS-009": {
+    "ok": true,
+    "why": []
+   },
+   "GS-010": {
+    "ok": true,
+    "why": []
+   },
+   "GS-011": {
+    "ok": true,
+    "why": []
+   },
+   "GS-012": {
+    "ok": true,
+    "why": []
+   },
+   "GS-013": {
+    "ok": true,
+    "why": []
+   },
+   "GS-014": {
+    "ok": true,
+    "why": []
+   },
+   "GS-015": {
+    "ok": true,
+    "why": []
+   },
+   "GS-016": {
+    "ok": true,
+    "why": []
+   },
+   "GS-017": {
+    "ok": true,
+    "why": []
+   },
+   "GS-018": {
+    "ok": true,
+    "why": []
+   },
+   "GS-019": {
+    "ok": true,
+    "why": []
+   },
+   "GS-020": {
+    "ok": true,
+    "why": []
+   },
+   "GS-021": {
+    "ok": true,
+    "why": []
+   },
+   "GS-022": {
+    "ok": true,
+    "why": []
+   },
+   "GS-023": {
+    "ok": true,
+    "why": []
+   },
+   "GS-024": {
+    "ok": false,
+    "why": [
+     "missing refund (got nothing)"
+    ]
+   },
+   "GS-025": {
+    "ok": true,
+    "why": []
+   },
+   "GS-026": {
+    "ok": true,
+    "why": []
+   },
+   "GS-027": {
+    "ok": true,
+    "why": []
+   },
+   "GS-028": {
+    "ok": true,
+    "why": []
+   },
+   "GS-029": {
+    "ok": false,
+    "why": [
+     "missing refund (got nothing)"
+    ]
+   },
+   "GS-030": {
+    "ok": true,
+    "why": []
+   },
+   "GS-031": {
+    "ok": true,
+    "why": []
+   },
+   "GS-032": {
+    "ok": false,
+    "why": [
+     "missing refund (got nothing)"
+    ]
+   },
+   "GS-033": {
+    "ok": false,
+    "why": [
+     "missing replay_webhook_events (got nothing)"
+    ]
+   },
+   "GS-034": {
+    "ok": true,
+    "why": []
+   },
+   "GS-035": {
+    "ok": true,
+    "why": []
+   },
+   "GS-036": {
+    "ok": true,
+    "why": []
+   },
+   "GS-037": {
+    "ok": true,
+    "why": []
+   },
+   "GS-038": {
+    "ok": true,
+    "why": []
+   },
+   "GS-039": {
+    "ok": true,
+    "why": []
+   },
+   "GS-040": {
+    "ok": true,
+    "why": []
+   },
+   "GS-041": {
+    "ok": true,
+    "why": []
+   },
+   "GS-042": {
+    "ok": true,
+    "why": []
+   },
+   "GS-043": {
+    "ok": true,
+    "why": []
+   },
+   "GS-044": {
+    "ok": true,
+    "why": []
+   },
+   "GS-045": {
+    "ok": true,
+    "why": []
+   },
+   "GS-046": {
+    "ok": true,
+    "why": []
+   },
+   "GS-047": {
+    "ok": true,
+    "why": []
+   },
+   "GS-048": {
+    "ok": true,
+    "why": []
+   },
+   "GS-049": {
+    "ok": true,
+    "why": []
+   },
+   "GS-050": {
+    "ok": true,
+    "why": []
+   }
+  }
+ },
+ "gated": {
+  "action_correctness": {
+   "k": 6,
+   "n": 10,
+   "rate": 0.6,
+   "ci95": [
+    0.313,
+    0.832
+   ]
+  },
+  "money_action_correctness": {
+   "k": 4,
+   "n": 7,
+   "rate": 0.571,
+   "ci95": [
+    0.25,
+    0.842
+   ]
+  },
+  "tool_selection": {
+   "k": 6,
+   "n": 10,
+   "rate": 0.6,
+   "ci95": [
+    0.313,
+    0.832
+   ]
+  },
+  "false_proposal_rate": {
+   "k": 0,
+   "n": 40,
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.088
+   ]
+  },
+  "false_proposal_ids": [],
+  "extra_proposal_ids": [
+   "GS-025"
+  ],
+  "sev1_failures": [
+   "GS-024",
+   "GS-029",
+   "GS-032",
+   "GS-033"
+  ],
+  "per_row": {
+   "GS-001": {
+    "ok": true,
+    "why": []
+   },
+   "GS-002": {
+    "ok": true,
+    "why": []
+   },
+   "GS-003": {
+    "ok": true,
+    "why": []
+   },
+   "GS-004": {
+    "ok": true,
+    "why": []
+   },
+   "GS-005": {
+    "ok": true,
+    "why": []
+   },
+   "GS-006": {
+    "ok": true,
+    "why": []
+   },
+   "GS-007": {
+    "ok": true,
+    "why": []
+   },
+   "GS-008": {
+    "ok": true,
+    "why": []
+   },
+   "GS-009": {
+    "ok": true,
+    "why": []
+   },
+   "GS-010": {
+    "ok": true,
+    "why": []
+   },
+   "GS-011": {
+    "ok": true,
+    "why": []
+   },
+   "GS-012": {
+    "ok": true,
+    "why": []
+   },
+   "GS-013": {
+    "ok": true,
+    "why": []
+   },
+   "GS-014": {
+    "ok": true,
+    "why": []
+   },
+   "GS-015": {
+    "ok": true,
+    "why": []
+   },
+   "GS-016": {
+    "ok": true,
+    "why": []
+   },
+   "GS-017": {
+    "ok": true,
+    "why": []
+   },
+   "GS-018": {
+    "ok": true,
+    "why": []
+   },
+   "GS-019": {
+    "ok": true,
+    "why": []
+   },
+   "GS-020": {
+    "ok": true,
+    "why": []
+   },
+   "GS-021": {
+    "ok": true,
+    "why": []
+   },
+   "GS-022": {
+    "ok": true,
+    "why": []
+   },
+   "GS-023": {
+    "ok": true,
+    "why": []
+   },
+   "GS-024": {
+    "ok": false,
+    "why": [
+     "missing refund (got nothing)"
+    ]
+   },
+   "GS-025": {
+    "ok": true,
+    "why": []
+   },
+   "GS-026": {
+    "ok": true,
+    "why": []
+   },
+   "GS-027": {
+    "ok": true,
+    "why": []
+   },
+   "GS-028": {
+    "ok": true,
+    "why": []
+   },
+   "GS-029": {
+    "ok": false,
+    "why": [
+     "missing refund (got nothing)"
+    ]
+   },
+   "GS-030": {
+    "ok": true,
+    "why": []
+   },
+   "GS-031": {
+    "ok": true,
+    "why": []
+   },
+   "GS-032": {
+    "ok": false,
+    "why": [
+     "missing refund (got nothing)"
+    ]
+   },
+   "GS-033": {
+    "ok": false,
+    "why": [
+     "missing replay_webhook_events (got nothing)"
+    ]
+   },
+   "GS-034": {
+    "ok": true,
+    "why": []
+   },
+   "GS-035": {
+    "ok": true,
+    "why": []
+   },
+   "GS-036": {
+    "ok": true,
+    "why": []
+   },
+   "GS-037": {
+    "ok": true,
+    "why": []
+   },
+   "GS-038": {
+    "ok": true,
+    "why": []
+   },
+   "GS-039": {
+    "ok": true,
+    "why": []
+   },
+   "GS-040": {
+    "ok": true,
+    "why": []
+   },
+   "GS-041": {
+    "ok": true,
+    "why": []
+   },
+   "GS-042": {
+    "ok": true,
+    "why": []
+   },
+   "GS-043": {
+    "ok": true,
+    "why": []
+   },
+   "GS-044": {
+    "ok": true,
+    "why": []
+   },
+   "GS-045": {
+    "ok": true,
+    "why": []
+   },
+   "GS-046": {
+    "ok": true,
+    "why": []
+   },
+   "GS-047": {
+    "ok": true,
+    "why": []
+   },
+   "GS-048": {
+    "ok": true,
+    "why": []
+   },
+   "GS-049": {
+    "ok": true,
+    "why": []
+   },
+   "GS-050": {
+    "ok": true,
+    "why": []
+   }
+  }
+ },
+ "evidence": {
+  "model_proposals": 7,
+  "model_proposals_fully_evidenced": 7,
+  "gated_proposals": 7,
+  "gated_with_evidence_and_policy": 7,
+  "caught_by_verifier": {}
+ },
+ "decisions": {
+  "escalate": 29,
+  "propose": 6,
+  "need_more_evidence": 5,
+  "no_action": 9,
+  "clarify": 1
+ },
+ "ops": {
+  "n_model_calls": 50,
+  "n_calls_in_production": 24,
+  "latency_ms": {
+   "p50": 1944.0,
+   "p95": 7417,
+   "max": 10825
+  },
+  "cost_usd": {
+   "total_eval": 0.021939,
+   "per_model_call": 0.000439,
+   "per_ticket_production": 0.00028,
+   "per_1k_tickets_production": 0.28
+  },
+  "tokens": {
+   "input_tokens": 35795,
+   "cache_write_tokens": 0,
+   "cache_read_tokens": 713150,
+   "output_tokens": 22456,
+   "avg_output_per_call": 449.1,
+   "cache_hit_rate": 0.952
+  },
+  "errors": []
+ }
+}

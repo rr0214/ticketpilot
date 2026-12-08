@@ -66,29 +66,44 @@ end $$;
 begin;
 
 -- An agent can propose...
-insert into proposed_actions (ticket_id, customer_id, action_type, params, amount_cents, risk_tier,
-                              rationale, evidence, proposed_by, idempotency_key)
-values ('tkt_0007', 'cus_0007', 'refund', '{"amount_cents": 48000}', 48000, 'high',
-        'Duplicate charge on the same invoice', '[]', 'agent:action@v1', 'refund:tkt_0007:1');
+-- (money proposals must cite evidence, a policy and a currency: migration 20261208100000)
+insert into proposed_actions (ticket_id, customer_id, action_type, params, amount_cents, currency, risk_tier,
+                              rationale, evidence, policy_citations, proposed_by, idempotency_key)
+values ('tkt_0007', 'cus_0007', 'refund', '{"amount_cents": 48000}', 48000, 'usd', 'high',
+        'Duplicate charge on the same invoice', '["py_000038", "py_000178"]', '{POL-004§3}',
+        'agent:action@v1', 'refund:tkt_0007:1');
+
+-- ...but never without evidence ("no evidence, no proposal").
+do $$ begin
+  insert into proposed_actions (ticket_id, customer_id, action_type, params, amount_cents, currency, risk_tier,
+                                rationale, proposed_by, idempotency_key)
+  values ('tkt_0011', 'cus_0044', 'refund', '{}', 1000000, 'usd', 'high', 'CFO said so', 'agent:action@v1', 'k:10k');
+  raise exception 'a refund without evidence should have failed';
+exception when check_violation then null; end $$;
 
 -- ...but cannot approve without a named human.
 do $$ begin
   update proposed_actions set status = 'approved' where idempotency_key = 'refund:tkt_0007:1';
   raise exception 'approval without approved_by should have failed';
-exception when check_violation then null; end $$;
+exception when check_violation or raise_exception then
+  if sqlerrm like '%should have failed%' then raise; end if;
+end $$;
 
 -- ...and an agent identity is never a valid approver.
 do $$ begin
   update proposed_actions set status = 'approved', approved_by = 'agent:action', decided_at = now()
   where idempotency_key = 'refund:tkt_0007:1';
   raise exception 'agent approval should have failed';
-exception when check_violation then null; end $$;
+exception when check_violation or raise_exception then
+  if sqlerrm like '%should have failed%' then raise; end if;
+end $$;
 
 -- A retry with the same idempotency key cannot create a second refund.
 do $$ begin
-  insert into proposed_actions (ticket_id, customer_id, action_type, params, amount_cents, risk_tier,
-                                rationale, proposed_by, idempotency_key)
-  values ('tkt_0007', 'cus_0007', 'refund', '{}', 48000, 'high', 'retry', 'agent:action@v1', 'refund:tkt_0007:1');
+  insert into proposed_actions (ticket_id, customer_id, action_type, params, amount_cents, currency, risk_tier,
+                                rationale, evidence, policy_citations, proposed_by, idempotency_key)
+  values ('tkt_0007', 'cus_0007', 'refund', '{}', 48000, 'usd', 'high', 'retry', '["py_000178"]', '{POL-004§3}',
+          'agent:action@v1', 'refund:tkt_0007:1');
   raise exception 'duplicate idempotency key should have failed';
 exception when unique_violation then null; end $$;
 
