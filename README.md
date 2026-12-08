@@ -10,8 +10,9 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 |---|---|---|
 | Triage (classify, priority, escalate, entities) | Not started | |
 | Grounded drafts with retrieval and citations | Not started | |
+| Action agent: typed proposals, evidence verifier, human approval gate | Built and measured | agents/action/README.md, evals/results/action_golden_20261208T173943Z_baseline.md |
 | MCP server (read tools, proposal-only writes) | Not started | |
-| PII redaction | Not started | |
+| PII redaction | In progress (action agent inputs; ingest guard not built) | shared/pii.py, tests/action/test_agent_offline.py |
 | Prompt injection cases (ticket and tool result) | Not started | |
 | Cross tenant isolation test | Not started | |
 | LLM judge validated by TPR and TNR | Not started | |
