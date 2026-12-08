@@ -1,4 +1,4 @@
-.PHONY: test eval verify db-up db-down db-reset db-shell seed-gen test-db
+.PHONY: test eval verify db-up db-down db-reset db-shell db-load seed-gen test-db
 
 DATABASE_URL ?= postgresql://ticketpilot:ticketpilot@localhost:5432/ticketpilot
 
@@ -18,6 +18,9 @@ db-reset:     ## wipe the volume and reload schema + seed
 	docker compose down -v && docker compose up -d --wait db
 db-shell:
 	psql "$(DATABASE_URL)"
+db-load:      ## apply migrations + seed to any DATABASE_URL (CI, Supabase, Neon)
+	for f in supabase/migrations/*.sql; do psql "$(DATABASE_URL)" -v ON_ERROR_STOP=1 -q -f $$f || exit 1; done
+	psql "$(DATABASE_URL)" -v ON_ERROR_STOP=1 -q -f supabase/seed.sql
 seed-gen:     ## regenerate supabase/seed.sql (deterministic)
 	python3 data/generation/seed_ledgerly.py
 test-db:      ## planted scenarios + trust-layer guarantees

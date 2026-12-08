@@ -10,7 +10,7 @@ One Postgres 16 database with the pgvector extension holds everything: Ledgerly'
     make db-reset   # wipe and reload
     make seed-gen   # regenerate supabase/seed.sql (deterministic, seed=42)
 
-On Supabase: `supabase db reset` applies `supabase/migrations/` then `supabase/seed.sql`. On Neon: run both files with psql.
+On Supabase: `supabase db reset` applies `supabase/migrations/` then `supabase/seed.sql`. On Neon or any hosted Postgres: `make db-load DATABASE_URL=...`. CI runs the same load against a pgvector service container, then `make test`, and also checks the generator still reproduces the committed seed byte for byte.
 
 ## Tables (14, in 5 groups)
 
