@@ -1,4 +1,4 @@
-.PHONY: test eval verify db-up db-down db-reset db-shell db-load seed-gen test-db kb
+.PHONY: test eval verify lint-golden db-up db-down db-reset db-shell db-load seed-gen test-db kb
 
 DATABASE_URL ?= postgresql://ticketpilot:ticketpilot@localhost:5432/ticketpilot
 
@@ -8,6 +8,8 @@ eval:
 	npx promptfoo eval -c evals/promptfooconfig.yaml
 verify:
 	./scripts/verify_golden.sh
+lint-golden:
+	python3 scripts/validate_golden.py data/golden_v1/golden_v1.jsonl
 
 # ---- Database (Postgres 16 + pgvector) ----
 db-up:        ## start local DB; loads schema + seed on first start
