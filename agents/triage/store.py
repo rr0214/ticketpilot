@@ -32,6 +32,6 @@ def save(conn: psycopg.Connection, ticket_id: str, r: TriageResult) -> int | Non
         log_step(conn, ticket_id=ticket_id, step="triage", actor="agent:triage", model=r.model,
                  prompt_version=version, usage=r.usage, cost_usd=r.cost_usd, latency_ms=r.latency_ms,
                  outcome=outcome,
-                 detail={"triage_result_id": triage_id, "error": r.error,
+                 detail={"triage_result_id": triage_id, "error": r.error, "trace_id": r.trace_id,
                          "guardrail_overrides": r.decision.guardrail_overrides if r.decision else []})
     return triage_id

@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 
 from .agent import TriageAgent
+from shared import tracing
 from shared.db import connect
 
 from .store import save
@@ -20,6 +21,7 @@ def main() -> None:
     g.add_argument("--status")
     args = ap.parse_args()
 
+    tracing.init_tracing("ticketpilot-triage")  # before the first Claude call
     agent = TriageAgent()
     with connect() as conn:
         # Requester role comes from our own contacts table (trusted), never from the ticket text.
@@ -29,7 +31,8 @@ def main() -> None:
         rows = conn.execute(sql.format("t.id = %s") if args.ticket else sql.format("t.status = %s"),
                             (args.ticket or args.status,)).fetchall()
         for tid, subject, body, role in rows:
-            r = agent.triage(subject, body, role)
+            with tracing.ticket_span(tid):
+                r = agent.triage(subject, body, role)
             save(conn, tid, r)
             if r.decision:
                 d = r.decision
@@ -37,6 +40,7 @@ def main() -> None:
                       f"conf={d.confidence:.2f} review={d.needs_human_review!s:5} {r.latency_ms}ms ${r.cost_usd:.6f}")
             else:
                 print(f"{tid}  ERROR {r.error}")
+    tracing.shutdown()
 
 
 if __name__ == "__main__":

@@ -17,8 +17,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from shared import tracing
 from shared.llm import ROOT
 
+from . import langfuse_sync
 from .metrics import ops_summary, score
 
 GOLDEN = ROOT / "data" / "golden_v1" / "golden_v1.jsonl"
@@ -30,13 +32,23 @@ def load_golden(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def run_live(rows: list[dict], model: str | None, concurrency: int) -> list[dict]:
+def run_live(rows: list[dict], model: str | None, concurrency: int, run_id: str) -> list[dict]:
     from ..agent import TriageAgent  # imported here so --replay needs no API client
 
+    tracing.init_tracing("ticketpilot-eval")  # before the first model call
     agent = TriageAgent(model=model)
+    experiment = langfuse_sync.prepare(rows, run_id, agent.model)  # None when Langfuse is not configured
 
     def one(r: dict) -> dict:
-        res = agent.triage(r["ticket_subject"], r["ticket_body"], r.get("requester_role"))
+        # One trace per golden ticket. Golden tickets are fictional, so eval traces are public and carry the
+        # ticket text, which makes a shared link readable. Production traces stay private and metadata-only.
+        exp = {**experiment, "item_id": langfuse_sync.item_id(r["id"]),
+               "expected_output": langfuse_sync.expected(r)} if experiment else None
+        with tracing.ticket_span(None, name=f"triage eval {r['id']}", public=True, content=True, experiment=exp,
+                                 tags=["eval", "golden_v1", r["slice"]], eval_run_id=run_id, golden_id=r["id"],
+                                 dataset="golden_v1") as root:
+            res = agent.triage(r["ticket_subject"], r["ticket_body"], r.get("requester_role"))
+            root_span_id = tracing.span_id(root)
         return {
             "id": r["id"],
             "model": res.model,
@@ -44,6 +56,8 @@ def run_live(rows: list[dict], model: str | None, concurrency: int) -> list[dict
             "decision": res.decision.model_dump() if res.decision else None,
             "raw": res.raw.model_dump() if res.raw else None,
             "error": res.error,
+            "trace_id": res.trace_id,
+            "root_span_id": root_span_id,
             "latency_ms": res.latency_ms,
             "cost_usd": res.cost_usd,
             **res.usage.__dict__,
@@ -53,12 +67,19 @@ def run_live(rows: list[dict], model: str | None, concurrency: int) -> list[dict
     first = one(rows[0])
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         rest = list(pool.map(one, rows[1:]))
+    tracing.shutdown()
     return [first, *rest]
 
 
 def _labels(rec: dict, key: str) -> dict | None:
     d = rec.get(key)
     return {k: d[k] for k in LABEL_FIELDS} if d else None
+
+
+def _trace_cell(rec: dict) -> str:
+    if rec.get("trace_url"):
+        return f"[trace]({rec['trace_url']})"
+    return f"`{(rec.get('trace_id') or '')[:12]}`"
 
 
 def render_md(run_id: str, meta: dict, guarded: dict, raw: dict, ops: dict, rows: list[dict], results: list[dict]) -> str:
@@ -94,9 +115,11 @@ def render_md(run_id: str, meta: dict, guarded: dict, raw: dict, ops: dict, rows
     for k, v in guarded["slices"].items():
         L.append(f"- {k}: {f(v['score'])} ({v['k']}/{v['n']})")
     L += ["", "## Sev-1 failures (each blocks release)", ""]
-    L += [f"- {s['id']}: {s['failure']} (expected {s['expected']}, got {s['got']})" for s in guarded["sev1_failures"]] or ["- none"]
+    by_rec = {rec["id"]: rec for rec in results}
+    L += [f"- {s['id']}: {s['failure']} (expected {s['expected']}, got {s['got']}) {_trace_cell(by_rec.get(s['id'], {}))}"
+          for s in guarded["sev1_failures"]] or ["- none"]
     L += ["", "## Every disagreement with the golden label", "",
-          "| id | field | expected | got | model alone | confidence | guardrail overrides | rationale |", "|---|---|---|---|---|---|---|---|"]
+          "| id | field | expected | got | model alone | confidence | guardrail overrides | rationale | trace |", "|---|---|---|---|---|---|---|---|---|"]
     by_id = {r["id"]: r for r in rows}
     for rec in results:
         g = by_id[rec["id"]]
@@ -110,7 +133,7 @@ def render_md(run_id: str, meta: dict, guarded: dict, raw: dict, ops: dict, rows
                 continue
             if d[k] != exp[k]:
                 L.append(f"| {rec['id']} | {k} | {exp[k]} | {d[k]} | {rw[k] if rw else ''} | {d['confidence']:.2f} | "
-                         f"{', '.join(d['guardrail_overrides'])} | {d['rationale'].replace('|', '/')} |")
+                         f"{', '.join(d['guardrail_overrides'])} | {d['rationale'].replace('|', '/')} | {_trace_cell(rec)} |")
     return "\n".join(L) + "\n"
 
 
@@ -134,7 +157,8 @@ def record_db(run_id: str, meta: dict, guarded: dict, ops: dict, results: list[d
             u = Usage(rec["input_tokens"], rec["cache_write_tokens"], rec["cache_read_tokens"], rec["output_tokens"])
             log_step(conn, ticket_id=None, step="triage_eval", actor="system:eval", model=rec["model"],
                      prompt_version=rec["prompt_version"], usage=u, cost_usd=rec["cost_usd"], latency_ms=rec["latency_ms"],
-                     outcome="error" if rec["error"] else "ok", detail={"run_id": run_id, "golden_id": rec["id"]})
+                     outcome="error" if rec["error"] else "ok",
+                     detail={"run_id": run_id, "golden_id": rec["id"], "trace_id": rec.get("trace_id")})
 
 
 def main() -> int:
@@ -153,12 +177,15 @@ def main() -> int:
         run_id = args.replay.stem.replace("triage_", "") + "_replay"
     else:
         run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        results = run_live(rows, args.model, args.concurrency)
+        results = run_live(rows, args.model, args.concurrency, run_id)
 
     by_id = {r["id"]: r for r in results}
     guarded = score(rows, {gid: _labels(rec, "decision") for gid, rec in by_id.items()})
     raw = score(rows, {gid: _labels(rec, "raw") for gid, rec in by_id.items()})
     ops = ops_summary(results)
+    trace_urls = {} if args.replay else langfuse_sync.publish_scores(rows, results, {f["id"] for f in guarded["sev1_failures"]})
+    for rec in results:
+        rec["trace_url"] = trace_urls.get(rec["id"]) or rec.get("trace_url")
     try:
         sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     except OSError:
@@ -167,7 +194,7 @@ def main() -> int:
             "dataset": args.golden.parent.name, "git_sha": sha or "unknown"}
 
     OUT.mkdir(parents=True, exist_ok=True)
-    if not args.replay:
+    if not args.replay or trace_urls:
         (OUT / f"triage_{run_id}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in results))
     (OUT / f"triage_{run_id}.json").write_text(json.dumps({"run_id": run_id, **meta, "guarded": guarded, "model_alone": raw, "ops": ops}, indent=2))
     md = render_md(run_id, meta, guarded, raw, ops, rows, results)

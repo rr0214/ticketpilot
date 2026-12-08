@@ -20,7 +20,9 @@ def model_config(agent: str) -> dict:
 
 def client(max_retries: int = 3) -> anthropic.Anthropic:
     # The SDK retries 429/5xx with backoff; agents never write their own retry loops.
-    return anthropic.Anthropic(max_retries=max_retries)
+    # SDK auto-tracing is off: shared/tracing.py emits one GenAI span per call (with cost), so turning the
+    # SDK's beta spans on as well would count every call twice in usage dashboards.
+    return anthropic.Anthropic(max_retries=max_retries, open_telemetry=False)
 
 
 @dataclass

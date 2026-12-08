@@ -15,7 +15,7 @@ from typing import Optional
 
 import anthropic
 
-from shared import llm
+from shared import llm, tracing
 from shared.llm import Usage
 
 from .guardrails import apply_guardrails
@@ -58,6 +58,8 @@ class TriageResult:
     usage: Usage = field(default_factory=Usage)
     cost_usd: float = 0.0
     error: Optional[str] = None
+    trace_id: Optional[str] = None
+    stop_reason: Optional[str] = None
 
 
 class TriageAgent:
@@ -82,6 +84,28 @@ class TriageAgent:
         if self.cfg.get("effort"):
             kwargs["output_config"] = {"effort": self.cfg["effort"]}
 
+        version = f"{self.prompt_version}@{self.prompt_sha}"
+        with tracing.agent_span("triage", self.model, version) as span:
+            tracing.set_io(span, input={"subject": subject, "body": body, "requester_role": requester_role})
+            with tracing.llm_span(self.model, max_tokens=self.cfg["max_tokens"], prompt_version=version) as llm_span:
+                result = self._call(kwargs, f"{subject}\n{body}")
+                tracing.record_llm_result(llm_span, usage=result.usage, cost_usd=result.cost_usd,
+                                          latency_ms=result.latency_ms, response_model=self.model,
+                                          stop_reason=result.stop_reason, error=result.error)
+                tracing.set_io(llm_span, output=result.raw.model_dump() if result.raw else None)
+            result.trace_id = tracing.trace_id(span)
+            if result.error:
+                span.set_status(tracing.Status(tracing.StatusCode.ERROR, result.error))
+            if result.decision:
+                d = result.decision
+                for k in ("category", "priority", "risk_tier", "injection_flag", "needs_human_review"):
+                    span.set_attribute(f"ticketpilot.triage.{k}", getattr(d, k))
+                span.set_attribute("ticketpilot.triage.confidence", d.confidence)
+                span.set_attribute("ticketpilot.triage.guardrail_overrides", d.guardrail_overrides)
+                tracing.set_io(span, output=d.model_dump())
+            return result
+
+    def _call(self, kwargs: dict, subject_body: str) -> TriageResult:
         t0 = time.perf_counter()
         try:
             resp = self.client.messages.parse(**kwargs)
@@ -96,8 +120,9 @@ class TriageAgent:
         if resp.stop_reason != "end_turn" or resp.parsed_output is None:
             # Refusal, truncation or unparseable output: fail closed to a human, never to a default label.
             return TriageResult(None, None, self.model, self.prompt_version, self.prompt_sha, latency_ms,
-                                usage, cost, error=f"stop_reason={resp.stop_reason}")
+                                usage, cost, error=f"stop_reason={resp.stop_reason}", stop_reason=resp.stop_reason)
 
         raw: TriageOutput = resp.parsed_output
-        decision = apply_guardrails(raw, f"{subject}\n{body}", self.cfg.get("review_below_confidence", 0.6))
-        return TriageResult(decision, raw, self.model, self.prompt_version, self.prompt_sha, latency_ms, usage, cost)
+        decision = apply_guardrails(raw, subject_body, self.cfg.get("review_below_confidence", 0.6))
+        return TriageResult(decision, raw, self.model, self.prompt_version, self.prompt_sha, latency_ms, usage, cost,
+                            stop_reason=resp.stop_reason)
