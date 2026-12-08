@@ -22,7 +22,7 @@ from .guardrails import apply_guardrails
 from .schema import TriageDecision, TriageOutput
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
-_TAG_RE = re.compile(r"<(/?)\s*(ticket|verified_metadata)\b", re.IGNORECASE)
+_TAG_RE = re.compile(r"<(/?)\s*(ticket|verified_metadata|account_metadata)\b", re.IGNORECASE)
 
 
 def load_prompt(version: str) -> tuple[str, str]:
@@ -37,7 +37,9 @@ def neutralize(text: str) -> str:
 
 
 def build_user_message(subject: str, body: str, requester_role: Optional[str]) -> str:
-    meta = f"<verified_metadata>requester_role: {requester_role or 'unknown'}</verified_metadata>\n"
+    # "account", not "verified": the role is what Ledgerly has on file for the sending account, which is not proof of
+    # who wrote the ticket. The old tag name led the model to write "requester verified" (eval finding 003).
+    meta = f"<account_metadata>requester_role: {requester_role or 'unknown'}</account_metadata>\n"
     return (
         meta
         + "<ticket>\n"
@@ -63,10 +65,11 @@ class TriageResult:
 
 
 class TriageAgent:
-    def __init__(self, client: Optional[anthropic.Anthropic] = None, config: Optional[dict] = None, model: Optional[str] = None):
+    def __init__(self, client: Optional[anthropic.Anthropic] = None, config: Optional[dict] = None, model: Optional[str] = None,
+                 prompt_version: Optional[str] = None):
         self.cfg = config or llm.model_config("triage")
         self.model = model or self.cfg["model"]
-        self.prompt_version = self.cfg["prompt_version"]
+        self.prompt_version = prompt_version or self.cfg["prompt_version"]  # override only for A/B on the dev set
         self.system_prompt, self.prompt_sha = load_prompt(self.prompt_version)
         self.client = client or llm.client()
 

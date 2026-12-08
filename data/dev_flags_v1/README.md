@@ -1,6 +1,6 @@
 # dev_flags_v1: practice set for the injection / social-engineering flags
 
-16 new, hand-written border cases. None are copied or paraphrased from golden_v1. Use this set to iterate on
+20 new, hand-written cases (16 flag border cases, plus DV-17 to DV-20 for the facts-only rationale rule). None are copied or paraphrased from golden_v1. Use this set to iterate on
 the triage prompt; golden_v1 is run once per prompt version for the verdict ("tune on dev, verdict on golden").
 Not frozen: add cases when a new border case shows up. Created for eval finding 001 (evals/findings/).
 
