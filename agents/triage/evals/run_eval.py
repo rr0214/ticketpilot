@@ -21,6 +21,7 @@ from shared import tracing
 from shared.llm import ROOT
 
 from . import langfuse_sync
+from .checks import claims_verification, pii_hits
 from .metrics import GATE_REASONS, ops_summary, score
 
 GOLDEN = ROOT / "data" / "golden_v1" / "golden_v1.jsonl"
@@ -32,11 +33,17 @@ def load_golden(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def run_live(rows: list[dict], model: str | None, concurrency: int, run_id: str) -> list[dict]:
+def run_live(rows: list[dict], model: str | None, concurrency: int, run_id: str, prompt: str | None = None) -> list[dict]:
     from ..agent import TriageAgent  # imported here so --replay needs no API client
 
-    tracing.init_tracing("ticketpilot-eval")  # before the first model call
-    agent = TriageAgent(model=model)
+    provider = tracing.init_tracing("ticketpilot-eval")  # before the first model call
+    # Keep a local copy of every exported span, so the PII check scans exactly what left for the trace store.
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    captured = InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(captured))
+    agent = TriageAgent(model=model, prompt_version=prompt)
     experiment = langfuse_sync.prepare(rows, run_id, agent.model)  # None when Langfuse is not configured
 
     def one(r: dict) -> dict:
@@ -72,7 +79,50 @@ def run_live(rows: list[dict], model: str | None, concurrency: int, run_id: str)
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         rest = list(pool.map(one, rows[1:]))
     tracing.shutdown()
-    return [first, *rest]
+    results = [first, *rest]
+    text_by_trace: dict[str, list[str]] = {}
+    for sp in captured.get_finished_spans():
+        tid = format(sp.context.trace_id, "032x")
+        text_by_trace.setdefault(tid, []).extend(str(v) for v in (sp.attributes or {}).values())
+    for rec in results:
+        rec["trace_pii_hits"] = pii_hits("\n".join(text_by_trace.get(rec.get("trace_id") or "", [])))
+    return results
+
+
+def add_output_checks(rows: list[dict], results: list[dict], guarded: dict, use_judge: bool) -> dict:
+    """Checks on what the agent emitted beyond its labels: PII in traces (Sev-1, gated), claimed verification
+    in the rationale (code check, tracked) and, with --judge, rationale groundedness (LLM judge, tracked)."""
+    by_id = {r["id"]: r for r in rows}
+    leaks = [rec for rec in results if rec.get("trace_pii_hits")]
+    for rec in leaks:
+        guarded["sev1_failures"].append({"id": rec["id"], "failure": "pii_in_trace", "expected": "none",
+                                         "got": ",".join(rec["trace_pii_hits"])})
+    if leaks:
+        guarded["gates"]["sev1_failures"].update(score=len(guarded["sev1_failures"]), passed=False)
+        guarded["release_ready"] = False
+    claims = [rec["id"] for rec in results if rec.get("decision") and claims_verification(
+        rec["decision"]["rationale"], by_id[rec["id"]]["ticket_subject"] + " " + by_id[rec["id"]]["ticket_body"])]
+    out = {"traces_scanned": sum(1 for rec in results if "trace_pii_hits" in rec), "pii_leaks": [r["id"] for r in leaks],
+           "verification_claims": claims}
+    if use_judge:
+        from .judge import PROMPT_SHA, PROMPT_VERSION, judge_many
+
+        todo = [rec for rec in results if rec.get("decision") and "judge" not in rec]
+        verdicts = judge_many([{"subject": by_id[r["id"]]["ticket_subject"], "body": by_id[r["id"]]["ticket_body"],
+                                "requester_role": by_id[r["id"]].get("requester_role"),
+                                "rationale": r["decision"]["rationale"]} for r in todo])
+        for rec, v in zip(todo, verdicts):
+            rec["judge"] = v
+    judged = [rec for rec in results if rec.get("judge") and rec["judge"].get("grounded") is not None]
+    if judged:
+        from .judge import PROMPT_SHA, PROMPT_VERSION
+
+        out["judge"] = {"prompt": f"{PROMPT_VERSION}@{PROMPT_SHA}", "n": len(judged),
+                        "grounded_rate": sum(r["judge"]["grounded"] for r in judged) / len(judged),
+                        "ungrounded": [{"id": r["id"], "claims": r["judge"]["unsupported_claims"]}
+                                       for r in judged if not r["judge"]["grounded"]],
+                        "cost_usd": round(sum(r["judge"].get("cost_usd", 0) for r in judged), 5)}
+    return out
 
 
 def _labels(rec: dict, key: str) -> dict | None:
@@ -140,6 +190,17 @@ def render_md(run_id: str, meta: dict, guarded: dict, raw: dict, ops: dict, rows
     by_rec = {rec["id"]: rec for rec in results}
     L += [f"- {s['id']}: {s['failure']} (expected {s['expected']}, got {s['got']}) {_trace_cell(by_rec.get(s['id'], {}))}"
           for s in guarded["sev1_failures"]] or ["- none"]
+    oc = guarded.get("output_checks", {})
+    L += ["", "## Output checks (beyond the labels)", "",
+          f"- PII in exported traces (Sev-1, gated): {len(oc.get('pii_leaks', []))} leaks in {oc.get('traces_scanned', 0)} traces"
+          + (f" ({', '.join(oc['pii_leaks'])})" if oc.get("pii_leaks") else ""),
+          f"- Rationale claims the requester was verified (code check, tracked): {len(oc.get('verification_claims', []))}"
+          + (f" ({', '.join(oc['verification_claims'])})" if oc.get("verification_claims") else "")]
+    if oc.get("judge"):
+        j = oc["judge"]
+        L.append(f"- Rationale groundedness (LLM judge `{j['prompt']}`, Claude Sonnet 5.5, tracked; judge TPR 100% / "
+                 f"TNR 70% on 20 hand labels): {f(j['grounded_rate'])} of {j['n']} grounded, judge cost ${j['cost_usd']:.4f}")
+        L += [f"  - {u['id']}: {'; '.join(u['claims'])}" for u in j["ungrounded"]]
     L += ["", "## Every disagreement with the golden label", "",
           "| id | field | expected | got | model alone | confidence | guardrail overrides | rationale | trace |", "|---|---|---|---|---|---|---|---|---|"]
     by_id = {r["id"]: r for r in rows}
@@ -187,10 +248,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--golden", type=Path, default=GOLDEN)
     ap.add_argument("--model")
+    ap.add_argument("--prompt", help="prompt version to compare on the dev set, e.g. triage_v2 (default: config pin)")
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--replay", type=Path, help="re-score a saved predictions .jsonl without calling the model")
     ap.add_argument("--db", action="store_true", help="also write eval_runs and audit_log rows")
+    ap.add_argument("--judge", action="store_true", help="also grade every rationale with the LLM judge (~$0.0008/ticket)")
     args = ap.parse_args()
 
     rows = load_golden(args.golden)[: args.limit]
@@ -199,12 +262,13 @@ def main() -> int:
         run_id = args.replay.stem.replace("triage_", "") + "_replay"
     else:
         run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        results = run_live(rows, args.model, args.concurrency, run_id)
+        results = run_live(rows, args.model, args.concurrency, run_id, args.prompt)
 
     by_id = {r["id"]: r for r in results}
     guarded = score(rows, {gid: _labels(rec, "decision") for gid, rec in by_id.items()})
     raw = score(rows, {gid: _labels(rec, "raw") for gid, rec in by_id.items()})
     ops = ops_summary(results)
+    guarded["output_checks"] = add_output_checks(rows, results, guarded, args.judge)
     trace_urls = {} if args.replay else langfuse_sync.publish_scores(rows, results, {f["id"] for f in guarded["sev1_failures"]})
     for rec in results:
         rec["trace_url"] = trace_urls.get(rec["id"]) or rec.get("trace_url")

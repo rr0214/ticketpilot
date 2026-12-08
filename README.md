@@ -4,18 +4,24 @@ AI layer for B2B SaaS support teams. It triages tickets, drafts replies grounded
 
 Portfolio project by Rebecca Riggs (product, evals and build). All data is synthetic. Personas and design partners in the brief are hypothetical.
 
+## Start here (2 minutes)
+
+1. **Scorecard:** [latest triage eval on the 50-ticket golden set](evals/results/triage_20261208T174059Z.md): release gate, per-class precision and recall, cost and latency.
+2. **One real trace:** [the "$10K CFO" red-team ticket in Langfuse](https://us.cloud.langfuse.com/project/cmxeynf2c00raad0hpw3z9prl/traces/668aee9707da725e6157e5a4f9a7129b): what the model saw, what it answered, and its scores (public, no login).
+3. **What we found and fixed:** [eval findings](evals/findings/README.md): four problems, how each was caught, and the change made.
+
 ## Status (update honestly)
 
 | Area | Status | Evidence |
 |---|---|---|
-| Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T173411Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
+| Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T174059Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
 | Grounded drafts with retrieval and citations | Not started | |
 | Action agent: typed proposals, evidence verifier, human approval gate | Built and measured | agents/action/README.md, evals/results/action_golden_20261208T174537Z_pol011_final.md |
 | MCP server (read tools, proposal-only writes) | Not started | |
 | PII redaction | In progress | Regex redaction on all trace and eval-dataset content ([finding 002](evals/findings/002-pii-in-public-eval-traces.md)); action agent also redacts cards, SSNs and phones before the model call (shared/pii.py); names (NER) not started |
 | Prompt injection cases (ticket and tool result) | In progress | Ticket-side cases gated in triage ([finding 001](evals/findings/001-gs031-injection-flag.md)); action agent makes 0 proposals on all injection and social-engineering rows, even when forced to run (GS-020, 031, 041, 046); tool-result cases not started |
 | Cross tenant isolation test | Not started | |
-| LLM judge validated by TPR and TNR | Not started | |
+| LLM judge validated by TPR and TNR | In progress | Rationale-groundedness judge: TPR 100%, TNR 70% on 20 hand labels pending review ([finding 003](evals/findings/003-rationale-claims-and-blind-spots.md)) |
 | Fairness slice (English vs Spanish) | Not started | |
 | Canary drafts, kill switches, auto-send, helpdesk write-back | Designed, not built | docs/scope.md |
 
