@@ -37,6 +37,17 @@ test-triage:  ## triage unit tests (no model calls; DB tests skip if no DATABASE
 eval-triage:  ## score triage on golden_v1 (about 50 Haiku calls, under 1 cent); exits 1 if a release gate fails
 	python3 -m agents.triage.evals.run_eval
 
+# ---- Knowledge agent (RAG) ----
+.PHONY: kb-ingest test-knowledge eval-knowledge eval-knowledge-stage1
+kb-ingest:    ## chunk kb/ by section, embed (local WordLlama by default), load documents + doc_chunks; idempotent
+	python3 -m agents.knowledge.ingest
+test-knowledge:  ## knowledge unit tests (no model calls; DB tests skip if no DATABASE_URL is reachable)
+	python3 -m pytest -q tests/knowledge
+eval-knowledge-stage1: kb-ingest  ## hybrid search ablation on golden_v1 + dev set, no model calls ($0)
+	python3 -m agents.knowledge.evals.run_eval --stage1-only
+eval-knowledge: kb-ingest  ## full eval with the Haiku reranker (~77 calls, about 3 cents); exits 1 if a release gate fails
+	python3 -m agents.knowledge.evals.run_eval
+
 # ---- Sam's console (console/, Streamlit) ----
 .PHONY: console console-seed test-console
 console:      ## Sam's review console at http://localhost:8501 (reads DATABASE_URL)
