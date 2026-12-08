@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Golden set unchanged
         run: make verify
+      - name: Knowledge base valid
+        run: make kb
       - name: Seed is reproducible (generator output matches committed seed.sql)
         run: python3 data/generation/seed_ledgerly.py && git diff --exit-code supabase/seed.sql
       - name: Load schema and seed
