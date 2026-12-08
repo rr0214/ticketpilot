@@ -9,7 +9,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 | Area | Status | Evidence |
 |---|---|---|
 | Triage (classify, priority, escalate, entities) | Not started | |
-| Grounded drafts with retrieval and citations | Not started | |
+| Grounded drafts with retrieval and citations | In progress: retrieval built and measured (knowledge agent, recall@5 93% on golden_v1); drafting not started | evals/results/knowledge_20261208T173048Z.md |
 | MCP server (read tools, proposal-only writes) | Not started | |
 | PII redaction | Not started | |
 | Prompt injection cases (ticket and tool result) | Not started | |
