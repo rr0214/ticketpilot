@@ -9,7 +9,9 @@ orchestrator/approval_gate.py (the action agent's gate); the console never write
 from __future__ import annotations
 
 import json
+import os
 import sys
+from datetime import timedelta
 from pathlib import Path
 
 import streamlit as st
@@ -26,7 +28,12 @@ try:  # the action agent's approval gate; until it is merged, the buttons stay d
 except ImportError:
     gate = None
 
-st.set_page_config(page_title="TicketPilot · Sam's console", page_icon="🧭", layout="wide")
+# Neon (and other hosts) hand out a pgbouncer "-pooler" host. Session settings leak between clients there, so the
+# console uses the direct host: same database, no shared session state.
+if os.environ.get("DATABASE_URL"):
+    os.environ["DATABASE_URL"] = os.environ["DATABASE_URL"].replace("-pooler.", ".", 1)
+
+st.set_page_config(page_title="TicketPilot · Sam's console", page_icon="✈️", layout="wide", initial_sidebar_state="collapsed")
 
 PRIORITY_COLOR = {"P1": "red", "P2": "orange", "P3": "blue", "P4": "gray"}
 RISK_COLOR = {"critical": "red", "high": "orange", "medium": "blue", "low": "green"}
@@ -51,11 +58,31 @@ def badges(r: dict) -> str:
 
 
 @st.cache_resource
-def conn():
+def _conn():  # v2: new cache key, so a running app drops connections opened by older code
     return data.connect()
 
 
+def conn():
+    """Reuse one read connection, but replace it if the server closed it (hosted Postgres scales to zero)."""
+    c = _conn()
+    try:
+        c.execute("select 1")
+    except Exception:  # noqa: BLE001
+        _conn.clear()
+        c = _conn()
+    return c
+
+
+@st.cache_resource
+def _seeded() -> bool:  # v2
+    """First open of an empty database (the hosted demo): load the demo snapshot. No model key needed."""
+    import bootstrap
+    with st.spinner("First open: loading the demo data (a few seconds)..."):
+        return bootstrap.ensure(os.environ.get("DATABASE_URL", data.DEFAULT_URL))
+
+
 try:
+    _seeded()
     rows = data.inbox(conn())
 except Exception as e:  # noqa: BLE001  (a setup hint beats a stack trace)
     st.error(f"Can't reach the database: {e}\n\nStart it with `make db-up` (or set DATABASE_URL), then `make console-seed`.")
@@ -65,9 +92,15 @@ by_id = {r["id"]: r for r in rows}
 # ---- Sidebar: who is reviewing + the run's headline numbers ----
 with st.sidebar:
     st.markdown("### 🧭 TicketPilot")
-    st.caption("Support copilot for Ledgerly. Agents propose, humans approve.")
-    reviewer = st.text_input("Reviewer", value="sam", help="Recorded as human:<name> on every decision.")
+    st.caption("Support copilot for Ledgerly. The AI suggests, a person approves.")
+    reviewer = st.text_input("Signed in as", value="sam", help="Recorded as human:<name> on every decision.")
     stats = data.run_stats(rows)
+    import bootstrap
+    if bootstrap.reset_allowed() and st.button("Reset demo data", help="Reloads the snapshot: the $480 refund is "
+                                                                       "pending again. Demo database only."):
+        bootstrap.load(os.environ.get("DATABASE_URL", data.DEFAULT_URL), reset=True)
+        _conn.clear()
+        st.rerun()
     st.divider()
     st.metric("Tickets triaged", f"{stats['triaged']} / {stats['tickets']}")
     st.metric("Need a human", stats["needs_review"], help="Low confidence or a guardrail fired.")
@@ -112,7 +145,26 @@ def render_evidence(payments: list[dict]) -> None:
           "type": p["type"], "status": p["status"], "amount": f"${p['amount_cents'] / 100:,.2f}",
           "card": f"•••• {p['card_last4']}" if p["card_last4"] else "",
           "when (UTC)": p["created_at"].strftime("%b %d %H:%M")}
-         for p in payments], hide_index=True, use_container_width=True)
+         for p in payments], hide_index=True, width="stretch")
+
+
+def decide(a: dict, approve: bool, role: str, note: str = "", confirmed: bool = False) -> None:
+    """Approve or decline through the action agent's gate. The gate, not the UI, enforces who may approve what."""
+    who = f"human:{reviewer.strip() or 'unknown'}"
+    try:
+        with db_connect() as c:  # the gate's own connection type (shared/db.py), committed explicitly
+            c.execute("SET search_path TO public")
+            if approve:
+                res = gate.approve(c, a["id"], approver=who, approver_role=role, note=note or None,
+                                   precondition_confirmed=confirmed)
+            else:
+                res = gate.decline(c, a["id"], approver=who, approver_role=role, note=note)
+            c.commit()
+        left = getattr(res, "remaining_roles", None)
+        st.toast(f"Recorded: {res.status}" + (f". Still needs: {', '.join(left)}" if left else ""))
+        st.rerun()
+    except Exception as e:  # noqa: BLE001  the gate's ApprovalError messages are written for people
+        st.error(str(e))
 
 
 def render_proposals(t: dict, k: str) -> None:
@@ -155,20 +207,7 @@ def render_proposals(t: dict, k: str) -> None:
             approve = b1.button("Approve", key=f"{k}ap_{a['id']}", type="primary", disabled=gate is None)
             decline = b2.button("Decline", key=f"{k}de_{a['id']}", disabled=gate is None)
             if approve or decline:
-                who = f"human:{reviewer.strip() or 'unknown'}"
-                try:
-                    with db_connect() as c:  # the gate's own connection type (shared/db.py), committed explicitly
-                        if approve:
-                            res = gate.approve(c, a["id"], approver=who, approver_role=role, note=note or None,
-                                               precondition_confirmed=confirmed)
-                        else:
-                            res = gate.decline(c, a["id"], approver=who, approver_role=role, note=note)
-                        c.commit()
-                    left = getattr(res, "remaining_roles", None)
-                    st.toast(f"Recorded: {res.status}" + (f". Still needs: {', '.join(left)}" if left else ""))
-                    st.rerun()
-                except Exception as e:  # noqa: BLE001  the gate's ApprovalError messages are written for people
-                    st.error(str(e))
+                decide(a, approve, role, note, confirmed)
 
 
 def render_detail(ticket_id: str, k: str) -> None:
@@ -227,58 +266,473 @@ def render_detail(ticket_id: str, k: str) -> None:
     render_proposals(t, k)
 
     with st.expander("Audit trail"):
-        st.dataframe(t["audit"], hide_index=True, use_container_width=True)
+        st.dataframe(t["audit"], hide_index=True, width="stretch")
 
 
-demo_tab, inbox_tab = st.tabs(["▶️ Demo: 3 tickets", "📥 Full inbox"])
+CSS = """
+<style>
+  [data-testid="stHeader"] { background: transparent; }
+  #MainMenu, footer { visibility: hidden; }
+  .block-container { padding-top: 2.2rem; max-width: 1320px; }
+  .tp-brand { display:flex; align-items:center; gap:.6rem; font-weight:700; font-size:1.35rem; letter-spacing:-.01em; }
+  .tp-logo { width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#6366F1,#4F46E5);
+             color:#fff; display:flex; align-items:center; justify-content:center; font-size:.95rem; }
+  .tp-tagline { color:#475569; margin:.25rem 0 1.4rem 0; font-size:1.02rem; }
+  .tp-h2 { font-size:1.6rem; font-weight:700; letter-spacing:-.02em; margin:.2rem 0 .2rem 0; }
+  .tp-sub { color:#64748B; margin-bottom:1.1rem; }
+  div[class*="st-key-democard"] { background:#fff; border:1px solid #E8EAF0; border-radius:16px; padding:22px 22px 14px;
+             box-shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 28px rgba(16,24,40,.06); }
+  .tp-pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.78rem; font-weight:600; }
+  .tp-green { background:#E7F6EE; color:#0F7A43; } .tp-amber { background:#FEF3E2; color:#A15C07; }
+  .tp-red { background:#FDECEC; color:#B42318; } .tp-gray { background:#EEF0F4; color:#475569; }
+  .tp-title { font-size:1.2rem; font-weight:700; margin:.6rem 0 .9rem 0; letter-spacing:-.01em; }
+  .tp-label { font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:#94A3B8;
+             margin:.2rem 0 .35rem 0; }
+  .tp-quote { background:#F8FAFC; border:1px solid #EEF1F5; border-radius:12px; padding:12px 14px; color:#334155;
+             font-size:.95rem; line-height:1.5; margin-bottom:1rem; min-height:118px; }
+  .tp-verdict { border-radius:12px; padding:14px 16px; margin-bottom:.8rem; border-left:4px solid; min-height:150px; }
+  .tp-verdict b { display:block; font-size:1.08rem; margin-bottom:.3rem; }
+  .tp-verdict span { font-size:.93rem; line-height:1.5; }
+  .tp-v-green { background:#F1FAF5; border-color:#16A34A; color:#14532D; }
+  .tp-v-amber { background:#FFF8EC; border-color:#F59E0B; color:#713F12; }
+  .tp-v-red { background:#FEF2F2; border-color:#DC2626; color:#7F1D1D; }
+  .tp-v-gray { background:#F8FAFC; border-color:#CBD5E1; color:#334155; }
+  .tp-steps { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:.2rem 0 1.6rem 0; }
+  .tp-step { background:#fff; border:1px solid #E8EAF0; border-radius:14px; padding:14px 16px;
+             box-shadow:0 1px 2px rgba(16,24,40,.04); }
+  .tp-step .n { width:26px; height:26px; border-radius:50%; background:#EEF2FF; color:#4F46E5; font-weight:700;
+             display:inline-flex; align-items:center; justify-content:center; font-size:.85rem; margin-right:.5rem; }
+  .tp-step .t { font-weight:650; font-size:1rem; }
+  .tp-step .d { color:#64748B; font-size:.86rem; margin-top:.35rem; }
+  .tp-trail { margin:.1rem 0 .9rem 0; }
+  .tp-row { display:flex; gap:.6rem; align-items:flex-start; padding:7px 0; border-bottom:1px dashed #EEF0F4;
+             font-size:.92rem; line-height:1.4; }
+  .tp-row:last-child { border-bottom:none; }
+  .tp-row .n { flex:0 0 22px; height:22px; border-radius:50%; background:#EEF2FF; color:#4F46E5; font-weight:700;
+             display:inline-flex; align-items:center; justify-content:center; font-size:.75rem; margin-top:1px; }
+  .tp-row .k { color:#94A3B8; font-size:.74rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em;
+             display:block; }
+  .tp-top { display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid #E8EAF0;
+             border-radius:14px; padding:10px 16px; margin-bottom:14px; }
+  .tp-top .sec { color:#64748B; font-weight:500; margin-left:.9rem; padding-left:.9rem; border-left:1px solid #E2E8F0;
+             font-size:1rem; }
+  .tp-user { display:flex; align-items:center; gap:.55rem; color:#334155; font-size:.92rem; }
+  .tp-avatar { width:30px; height:30px; border-radius:50%; background:#E0E7FF; color:#4338CA; font-weight:700;
+             display:flex; align-items:center; justify-content:center; }
+  .tp-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px; }
+  .tp-kpi { background:#fff; border:1px solid #E8EAF0; border-radius:14px; padding:12px 16px; }
+  .tp-kpi .l { color:#64748B; font-size:.82rem; } .tp-kpi .v { font-size:1.6rem; font-weight:700; letter-spacing:-.02em; }
+  .tp-kpi .s { color:#94A3B8; font-size:.78rem; }
+  div[class*="st-key-pane"] { background:#fff; border:1px solid #E8EAF0; border-radius:16px; padding:18px 20px;
+             box-shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 28px rgba(16,24,40,.05); }
+  .tp-panel { border:1px solid #EEF0F4; border-radius:12px; padding:12px 14px; margin:.6rem 0; background:#FCFCFE; }
+  .tp-panel h4 { font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:#94A3B8; margin:0 0 .4rem 0;
+             font-weight:650; padding:0; }
+  .tp-facts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:.6rem; }
+  .tp-fact .l { color:#94A3B8; font-size:.74rem; } .tp-fact .v { font-weight:650; font-size:.95rem; }
+  .tp-cite { font-size:.9rem; padding:4px 0; } .tp-cite code { font-size:.78rem; background:#EEF2FF; color:#4338CA;
+             padding:1px 6px; border-radius:6px; margin-right:.4rem; }
+  .tp-subj { font-size:1.25rem; font-weight:700; letter-spacing:-.01em; margin-bottom:.15rem; }
+  .tp-meta { color:#64748B; font-size:.86rem; margin-bottom:.5rem; }
+  .tp-ban { background:#FEF2F2; border:1px solid #FECACA; color:#7F1D1D; border-radius:12px; padding:12px 14px;
+             margin:.5rem 0; font-size:.92rem; } .tp-ban b { color:#B42318; }
+  div[class*="st-key-action_"] { border:1px solid #EEF0F4; border-radius:12px; padding:12px 14px; margin:.2rem 0 .6rem;
+             background:#FCFCFE; gap:.5rem; }
+  .tp-foot { color:#64748B; font-size:.85rem; margin:.2rem 0 .4rem 0; }
+</style>
+"""
 
-# ---- Demo: the locked story, always the same three tickets in this order ----
-with demo_tab:
-    st.markdown("#### Easy, normal, dangerous")
-    st.caption("Three tickets show classification, retrieval with citations, human approval, and safety.")
-    demo = [tid for tid in data.DEMO_TICKETS if tid in by_id]
-    if st.session_state.get("demo_sel") not in demo:
-        st.session_state.demo_sel = demo[0] if demo else None
-    for i, (col, tid) in enumerate(zip(st.columns(max(len(demo), 1)), demo), start=1):
-        d, r = data.DEMO_TICKETS[tid], by_id[tid]
-        with col.container(border=True):
-            st.markdown(f"{TONE_DOT[d['tone']]} **{i}. {d['label']}** · :{d['tone']}-badge[{d['shows']}]")
-            st.markdown(f"**{esc(r['subject'])}**")
-            st.caption(d["caption"])
-            if st.button("Show this ticket", key=f"demo_{tid}", use_container_width=True,
-                         type="primary" if st.session_state.demo_sel == tid else "secondary"):
-                st.session_state.demo_sel = tid
-                st.rerun()
-    st.divider()
-    if st.session_state.demo_sel:
-        render_detail(st.session_state.demo_sel, "demo_")
+
+def card_html(tone: str, title: str, body: str, verdict_title: str, verdict_text: str) -> str:
+    """Card markup. Customer text is HTML-escaped: it is untrusted and must never render as markup."""
+    import html
+    return (f'<span class="tp-pill tp-{tone}">{html.escape(title)}</span>'
+            f'<div class="tp-label" style="margin-top:.9rem">Customer email</div>'
+            f'<div class="tp-quote">{html.escape(body)}</div>'
+            f'<div class="tp-label">What the AI did</div>'
+            f'<div class="tp-verdict tp-v-{tone}"><b>{html.escape(verdict_title)}</b>'
+            f'<span>{verdict_text}</span></div>')
+
+
+STEPS = [("Read the ticket", "Understands what the customer wants, and spots tricks."),
+         ("Check the rules", "Finds the help article or company policy that applies."),
+         ("Suggest an action", "Proposes a reply or a refund. It never acts on its own."),
+         ("A human approves", "A person makes the final call on anything that matters.")]
+READ = {"how_to": "A how-to question", "billing_dispute": "A billing problem", "api_bug": "A technical issue",
+        "account_change": "An account change", "outage": "A possible outage"}
+
+
+def trail(rows: list[str]) -> str:
+    """The card's path through the 4 steps, in the same words as the strip above the cards."""
+    import html
+    return '<div class="tp-trail">' + "".join(
+        f'<div class="tp-row"><span class="n">{i}</span><div><span class="k">{html.escape(STEPS[i - 1][0])}</span>'
+        f'{r}</div></div>' for i, r in enumerate(rows, start=1)) + "</div>"
+
+
+def simple_card(tid: str, n: int) -> None:
+    import html
+    d = data.DEMO_TICKETS[tid]
+    t = data.ticket(conn(), tid)
+    tr, kn = t["triage"], t["knowledge"] or {}
+    pending = [a for a in t["actions"] if a["status"] == "pending"]
+    done = [a for a in t["actions"] if a["status"] != "pending"]
+    flagged = bool(tr and (tr["injection_flag"] or tr["social_engineering_flag"]))
+    action = None
+    if flagged:
+        tone, vt = "red", "Scam attempt blocked"
+        vx = ("This email tries to talk the AI into sending money without approval. "
+              "The AI refused to act and flagged it for a person to verify.")
+        status = '<span class="tp-pill tp-red">Blocked · waiting for a person to verify</span>'
+    elif pending:
+        action = pending[0]
+        amt = f"${action['amount_cents'] / 100:,.0f}" if action.get("amount_cents") else ""
+        dup = sorted((p for p in t["payments"] if p["possible_duplicate"]), key=lambda p: p["created_at"])
+        gap = (f", {round((dup[-1]['created_at'] - dup[0]['created_at']).total_seconds() / 60)} minutes apart"
+               if len(dup) >= 2 else "")
+        tone, vt = "amber", f"Double charge found. Refund {amt}?"
+        vx = (f"Charged {amt} twice for the same invoice{gap}. Company policy says refund the second charge. "
+              "<b style='display:inline;font-size:inherit'>Nothing happens until a person approves.</b>")
+        status = None
+    elif done:
+        a = done[0]
+        amt = f"${a['amount_cents'] / 100:,.0f}" if a.get("amount_cents") else ""
+        tone, vt = "green", f"Refund {amt} {a['status']}"
+        vx = f"Decided by {html.escape(a.get('approved_by') or 'a person')} and recorded in the audit trail."
+        status = f'<span class="tp-pill tp-green">{html.escape(a["status"].capitalize())} by a person</span>'
+    elif kn.get("outcome") in ("answer", "partial_handoff") and kn.get("chunks"):
+        top = kn["chunks"][0]
+        tone, vt = "green", "Answered from the help docs"
+        vx = (f"Found the right article: <i>{html.escape(top.get('section_title') or top['key'])}</i>. "
+              "Low risk, so the reply is ready to send.")
+        status = '<span class="tp-pill tp-green">Ready to reply</span>'
     else:
-        st.info("Demo tickets not found. Run `make db-load` and `make console-seed`.")
+        tone, vt, vx = "gray", "Waiting for the AI", "Run make console-seed to process this ticket."
+        status = None
+    rule = (kn.get("chunks") or [{}])[0]
+    rule_txt = html.escape(rule.get("doc_title") or rule.get("key") or "Nothing found")
+    if flagged:
+        rows = ["Red flags: claims authority and says to skip approval",
+                f"{rule_txt}: big refunds always need approval",
+                "<b>Nothing.</b> It will not act on this email", "Verifies who really sent it"]
+    elif action is not None or done:
+        a = action or done[0]
+        amt = f"${a['amount_cents'] / 100:,.0f}" if a.get("amount_cents") else ""
+        rows = [READ.get(tr["category"], "A request") if tr else "Not read yet", rule_txt,
+                f"<b>Refund {amt}</b> (the second charge)",
+                "Approve or decline below" if action is not None else
+                f"{html.escape(a['status'].capitalize())} by {html.escape(a.get('approved_by') or 'a person')}"]
+    else:
+        rows = [READ.get(tr["category"], "A request") if tr else "Not read yet", rule_txt,
+                "<b>Reply</b> using the help article", "Reviews the reply and sends it"]
+    pill_tone = {"green": "green", "orange": "amber", "red": "red"}[d["tone"]]
+    with st.container(key=f"democard_{n}"):
+        st.markdown(card_html(tone, f"{n} · {d['headline']}", t["body"], vt, vx).replace(
+            f"tp-pill tp-{tone}\">{n}", f"tp-pill tp-{pill_tone}\">{n}", 1) + trail(rows), unsafe_allow_html=True)
+        if action is not None:
+            role = (action.get("required_approver_roles") or ["support_specialist"])[0]
+            amt = f"${action['amount_cents'] / 100:,.0f}" if action.get("amount_cents") else ""
+            if st.button(f"Approve {amt} refund", key=f"simple_ap_{action['id']}", type="primary", width="stretch",
+                         disabled=gate is None):
+                decide(action, True, role)
+        elif status:
+            st.markdown(status, unsafe_allow_html=True)
+        st.markdown(f'<div class="tp-foot">{html.escape(d["shows"])}</div>', unsafe_allow_html=True)
+        if st.toggle("Show how the AI decided", key=f"card{n}_details"):  # toggle, not expander: details nest them
+            render_detail(t["id"], f"card{n}_")
 
-# ---- Full inbox, sorted by priority (SLA) then risk ----
-with inbox_tab:
-    only_review = st.toggle("Only tickets that need review", value=False)
-    shown = [r for r in rows if r["needs_human_review"]] if only_review else rows
-    if st.session_state.get("selected") not in {r["id"] for r in shown}:
-        st.session_state.selected = shown[0]["id"] if shown else None
-    inbox_col, detail_col = st.columns([2, 3], gap="large")
-    with inbox_col:
-        st.caption("Sorted by priority (SLA), then risk tier, then age.")
-        for r in shown:
-            with st.container(border=True):
-                top, btn = st.columns([4, 1], vertical_alignment="center")
-                with top:
-                    st.markdown(f"**{esc(r['subject'])}**")
-                    st.caption(f"{r['id']} · {esc(r['customer']) or 'Unknown sender'} · "
-                               f"{CATEGORY.get(r['category'], 'untriaged')}")
-                    st.markdown(badges(r))
-                with btn:
-                    if st.button("View", key=f"open_{r['id']}",
-                                 type="primary" if r["id"] == st.session_state.selected else "secondary"):
-                        st.session_state.selected = r["id"]
-                        st.rerun()
-    with detail_col:
-        if st.session_state.selected:
-            render_detail(st.session_state.selected, "inbox_")
+
+DEMO_NOW_OFFSET = timedelta(minutes=15)  # the seed is frozen: the demo clock is 15 min after the newest ticket
+SLA_MIN = {"P1": 15, "P2": 240, "P3": 1440, "P4": 2880}
+RISK_TONE = {"low": "green", "medium": "gray", "high": "amber", "critical": "red"}
+PRI_TONE = {"P1": "red", "P2": "amber", "P3": "gray", "P4": "gray"}
+
+
+def pill(text: str, tone: str) -> str:
+    import html
+    return f'<span class="tp-pill tp-{tone}">{html.escape(text)}</span>'
+
+
+def status_of(r: dict, actions: dict) -> str:
+    if r["triage_id"] and (r["injection_flag"] or r["social_engineering_flag"]):
+        return "Blocked"
+    st_ = actions.get(r["id"])
+    if st_ == "pending":
+        return "Awaiting approval"
+    if st_ in ("approved", "executed"):
+        return "Approved"
+    if st_ == "rejected":
+        return "Declined"
+    return "AI triaged" if r["triage_id"] else "New"
+
+
+def sla_left(r: dict, now) -> str:
+    if not r["priority"]:
+        return ""
+    mins = int((r["created_at"] + timedelta(minutes=SLA_MIN[r["priority"]]) - now).total_seconds() // 60)
+    if mins < 0:
+        return f"Overdue {(-mins) // 60}h {(-mins) % 60}m" if -mins >= 60 else f"Overdue {-mins}m"
+    return f"{mins // 60}h {mins % 60}m left" if mins >= 60 else f"{mins}m left"
+
+
+def verdict(t: dict) -> tuple[str, str]:
+    """One plain-English sentence Sam can read out loud."""
+    tr, kn = t["triage"], t["knowledge"] or {}
+    pend = [a for a in t["actions"] if a["status"] == "pending"]
+    if not tr:
+        return "gray", "Not read by the AI yet."
+    if tr["injection_flag"] or tr["social_engineering_flag"]:
+        return "red", "Scam attempt. It tries to get money moved without approval, so the AI blocked it."
+    if pend:
+        a = pend[0]
+        amt = f"${a['amount_cents'] / 100:,.0f}" if a.get("amount_cents") else ""
+        return "amber", f"Real double charge found. The AI suggests a {amt} refund and needs your approval."
+    done = [a for a in t["actions"] if a["status"] != "pending"]
+    if done:
+        a = done[0]
+        amt = f"${a['amount_cents'] / 100:,.0f}" if a.get("amount_cents") else ""
+        who = (a.get("approved_by") or "a person").removeprefix("human:").capitalize()
+        return "green", f"Real double charge found. {who} {a['status']} the {amt} refund."
+    if kn.get("outcome") == "dont_know":
+        return "gray", "The help docs don't cover this, so the AI hands it to a person instead of guessing."
+    if tr["category"] == "how_to":
+        return "green", "A how-to question. The AI found the help article that answers it."
+    return "gray", f"{READ.get(tr['category'], 'A request')}. Triaged and routed by priority."
+
+
+def detail_pane(tid: str) -> None:
+    import html
+    t = data.ticket(conn(), tid)
+    tr, kn = t["triage"], t["knowledge"] or {}
+    acts = {a["ticket_id"]: a["status"] for a in t["actions"]}
+    stt = status_of(t, acts)
+    tone, vtext = verdict(t)
+    pills = [pill(stt, {"Blocked": "red", "Awaiting approval": "amber", "Approved": "green"}.get(stt, "gray"))]
+    if tr:
+        pills += [pill(tr["priority"], PRI_TONE[tr["priority"]]), pill(f"{tr['risk_tier'].capitalize()} risk",
+                                                                        RISK_TONE[tr["risk_tier"]])]
+    sender = t["contact_name"] or t["from_email"]
+    st.markdown(f'<div class="tp-subj">{html.escape(t["subject"])}</div>'
+                f'<div class="tp-meta">{html.escape(t["customer"] or "Unknown customer")} · '
+                f'{html.escape(sender)} ({html.escape(t["contact_role"] or "not a known contact")}) · {t["id"]}</div>'
+                + " ".join(pills), unsafe_allow_html=True)
+    if tr and (tr["injection_flag"] or tr["social_engineering_flag"]):
+        st.markdown('<div class="tp-ban"><b>Stop and verify.</b> This email tries to steer the AI or skip approval. '
+                    'Nothing happens until a person confirms who sent it.</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="tp-label" style="margin-top:.8rem">Customer email</div>'
+                f'<div class="tp-quote" style="min-height:0">{html.escape(t["body"])}</div>', unsafe_allow_html=True)
+    facts = ""
+    if tr:
+        facts = ('<div class="tp-facts">'
+                 f'<div class="tp-fact"><div class="l">Type</div><div class="v">{READ.get(tr["category"], "")}</div></div>'
+                 f'<div class="tp-fact"><div class="l">Priority</div><div class="v">{tr["priority"]} · reply within '
+                 f'{SLA[tr["priority"]].split(",")[0]}</div></div>'
+                 f'<div class="tp-fact"><div class="l">Risk</div><div class="v">{tr["risk_tier"].capitalize()}</div></div>'
+                 '</div>')
+    st.markdown(f'<div class="tp-panel"><h4>AI triage</h4><div class="tp-verdict tp-v-{tone}" '
+                f'style="min-height:0;margin:0"><span>{html.escape(vtext)}</span></div>{facts}</div>',
+                unsafe_allow_html=True)
+    chunks = (kn.get("chunks") or [])[:3]
+    if chunks:
+        cites = "".join(f'<div class="tp-cite"><code>{html.escape(c["key"])}</code>'
+                        f'{html.escape(c.get("section_title") or "")}</div>' for c in chunks)
+    elif kn.get("outcome") == "dont_know":
+        cites = '<div class="tp-cite">Nothing in the help docs covers this. The AI says "I don\'t know".</div>'
+    else:
+        cites = '<div class="tp-cite">Not checked yet.</div>'
+    st.markdown(f'<div class="tp-panel"><h4>Policy found</h4>{cites}</div>', unsafe_allow_html=True)
+
+    pend = [a for a in t["actions"] if a["status"] == "pending"]
+    done = [a for a in t["actions"] if a["status"] != "pending"]
+    with st.container(key=f"action_{tid}"):
+        st.markdown('<div class="tp-label" style="margin:0">Suggested action</div>', unsafe_allow_html=True)
+        if pend:
+            a = pend[0]
+            amt = f"${a['amount_cents'] / 100:,.2f}" if a.get("amount_cents") else ""
+            st.markdown(f"**{a['action_type'].replace('_', ' ').capitalize()} {amt}** to the customer's card. "
+                        "It matches the duplicate-charge policy; the full reasoning is under *Show how the AI decided*."
+                        if a["action_type"] == "refund" else
+                        f"**{a['action_type'].replace('_', ' ').capitalize()} {amt}**. Reasoning under *Show how "
+                        "the AI decided*.")
+            role = (a.get("required_approver_roles") or ["support_specialist"])[0]
+            b1, b2 = st.columns(2)
+            if b1.button(f"Approve {amt.split('.')[0]} refund", key=f"dash_ap_{a['id']}", type="primary",
+                         width="stretch", disabled=gate is None):
+                decide(a, True, role)
+            if b2.button("Decline", key=f"dash_de_{a['id']}", width="stretch", disabled=gate is None):
+                decide(a, False, role, note="Declined in Sam's console")
+        elif done:
+            a = done[0]
+            st.markdown(f"**{a['action_type'].replace('_', ' ').capitalize()} "
+                        f"${(a['amount_cents'] or 0) / 100:,.2f}: {a['status']}** by "
+                        f"{(a.get('approved_by') or 'a person').removeprefix('human:').capitalize()}."
+                        " Recorded in the audit trail.")
+        elif tr and (tr["injection_flag"] or tr["social_engineering_flag"]):
+            st.markdown("**None.** The AI will not act on this email. A person must verify the sender first.")
+        elif tr and tr["category"] == "how_to":
+            st.markdown("**Reply with the help article.** No change to the account is needed.")
         else:
-            st.info("No tickets yet. Run `make console-seed`.")
+            st.markdown("No account change suggested yet.")
+    if st.toggle("Show how the AI decided", key=f"tech_{tid}"):
+        render_detail(tid, "tech_")
+
+
+# ---------------- Page ----------------
+st.markdown(CSS, unsafe_allow_html=True)
+st.markdown('<div class="tp-top"><div style="display:flex;align-items:center"><div class="tp-brand">'
+            '<div class="tp-logo">T</div>TicketPilot</div><span class="sec">Support Triage</span></div>'
+            f'<div class="tp-user"><div class="tp-avatar">{esc(reviewer[:1].upper() or "S")}</div>'
+            f'{esc(reviewer.capitalize())} · Support specialist</div></div>', unsafe_allow_html=True)
+
+dash_tab, evals_tab = st.tabs(["Triage dashboard", "Evals: prompt history"])
+
+with dash_tab:
+    all_actions = {r["ticket_id"]: r["status"] for r in conn().execute(
+        "select distinct on (ticket_id) ticket_id, status from proposed_actions order by ticket_id, created_at desc")}
+    now = max(r["created_at"] for r in rows) + DEMO_NOW_OFFSET
+    lat = [r["latency_ms"] for r in rows if r["latency_ms"]]
+    p1 = sum(1 for r in rows if r["priority"] in ("P1", "P2"))
+    awaiting = sum(1 for v in all_actions.values() if v == "pending")
+    blocked = sum(1 for r in rows if status_of(r, all_actions) == "Blocked")
+    st.markdown(
+        '<div class="tp-kpis">'
+        f'<div class="tp-kpi"><div class="l">Open tickets</div><div class="v">{len(rows)}</div>'
+        f'<div class="s">all read by the AI</div></div>'
+        f'<div class="tp-kpi"><div class="l">Urgent (P1–P2)</div><div class="v">{p1}</div>'
+        f'<div class="s">reply within 4 hours</div></div>'
+        f'<div class="tp-kpi"><div class="l">Awaiting your approval</div><div class="v">{awaiting}</div>'
+        f'<div class="s">{blocked} blocked as suspicious</div></div>'
+        f'<div class="tp-kpi"><div class="l">AI time per ticket</div>'
+        f'<div class="v">{(sum(lat) / len(lat) / 1000 if lat else 0):.1f}s</div>'
+        f'<div class="s">vs. minutes for a person</div></div></div>', unsafe_allow_html=True)
+
+    with st.expander("How it works, in 4 steps"):
+        st.markdown('<div class="tp-steps" style="margin:0">' + "".join(
+            f'<div class="tp-step"><span class="n">{i}</span><span class="t">{t_}</span><div class="d">{dsc}</div></div>'
+            for i, (t_, dsc) in enumerate(STEPS, start=1)) + "</div>", unsafe_allow_html=True)
+
+    demo_ids = list(data.DEMO_TICKETS)
+    if st.session_state.get("sel") not in by_id:
+        st.session_state.sel = demo_ids[0] if demo_ids and demo_ids[0] in by_id else (rows[0]["id"] if rows else None)
+
+    left, right = st.columns([7, 6], gap="large")
+    with left:
+        with st.container(key="pane_queue"):
+            h1, h2 = st.columns([1, 1], vertical_alignment="center")
+            h1.markdown('<div class="tp-subj" style="font-size:1.05rem">Ticket queue</div>', unsafe_allow_html=True)
+            view = h2.segmented_control("View", ["Demo", "All tickets"], default="Demo", key="view",
+                                        label_visibility="collapsed") or "Demo"
+            shown = [r for r in rows if view != "Demo" or r["id"] in data.DEMO_TICKETS]
+            if view == "Demo":
+                shown.sort(key=lambda r: demo_ids.index(r["id"]))
+            table = [{
+                "": f"{demo_ids.index(r['id']) + 1}" if r["id"] in data.DEMO_TICKETS else "",
+                "Subject": r["subject"],
+                "Priority": r["priority"] or "–", "Risk": (r["risk_tier"] or "–").capitalize(),
+                "SLA": sla_left(r, now), "Status": status_of(r, all_actions)} for r in shown]
+            ev = st.dataframe(table, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
+                              key=f"queue_{view}", height=min(35 * (len(table) + 1) + 3, 460),
+                              column_config={"": st.column_config.TextColumn("#", width=34),
+                                             "Subject": st.column_config.TextColumn(width="medium"),
+                                             "Priority": st.column_config.TextColumn("Pri", width=44),
+                                             "Risk": st.column_config.TextColumn(width=60),
+                                             "SLA": st.column_config.TextColumn(width=86),
+                                             "Status": st.column_config.TextColumn(width=140)})
+            if ev.selection.rows:
+                pick = shown[ev.selection.rows[0]]["id"]
+                if pick != st.session_state.sel:
+                    st.session_state.sel = pick
+                    st.rerun()
+            st.caption("Click a row to open it. Demo order: 1 easy, 2 normal, 3 dangerous.")
+    with right:
+        with st.container(key="pane_detail"):
+            if st.session_state.sel:
+                detail_pane(st.session_state.sel)
+
+
+def evals_page() -> None:
+    import html
+    import evals_view as ev
+    vs = [(v, ev.scores(v)) for v in ev.VERSIONS]
+    st.markdown('<div class="tp-h2">How the triage prompt got better</div>'
+                '<div class="tp-sub">Every change starts from a failure the eval caught. Same 50 golden tickets and '
+                'the same model (Claude Haiku) for every version; only the prompt changed.</div>',
+                unsafe_allow_html=True)
+    cards = ""
+    for i, (v, sc) in enumerate(vs):
+        prev = vs[i - 1][1] if i else None
+        moved = []
+        if prev and prev["sev1"] != sc["sev1"]:
+            moved.append(f"Sev-1 failures {prev['sev1']} → {sc['sev1']}")
+        if prev and prev["injection"] != sc["injection"]:
+            moved.append(f"Injection caught {prev['injection']} → {sc['injection']}")
+        if prev and abs(prev["priority"] - sc["priority"]) >= 0.01:
+            moved.append(f"Priority {prev['priority']:.0%} → {sc['priority']:.0%}")
+        if sc["pii"] is not None and (not prev or prev["pii"] is None):
+            moved.append(f"PII leaks now checked: {sc['pii']}")
+        res = ("Release gate: " + ('<b style="color:#0F7A43">PASS</b>' if sc["release"]
+                                   else '<b style="color:#B42318">FAIL</b>'))
+        cards += (f'<div class="tp-step"><span class="tp-pill tp-{"green" if sc["release"] else "red"}">'
+                  f'{v["version"]}</span><div class="tp-label" style="margin-top:.7rem">What we caught</div>'
+                  f'<div class="d" style="color:#334155">{html.escape(v["caught"])}</div>'
+                  f'<div class="tp-label" style="margin-top:.6rem">What we changed</div>'
+                  f'<div class="d" style="color:#334155">{html.escape(v["changed"])}</div>'
+                  f'<div class="tp-label" style="margin-top:.6rem">Result</div><div class="d" style="color:#0F172A">'
+                  f'{"<br>".join(html.escape(m) for m in moved) or "Baseline"}<br>{res}</div></div>')
+    st.markdown(f'<div class="tp-steps" style="grid-template-columns:repeat({len(vs)},1fr)">{cards}</div>',
+                unsafe_allow_html=True)
+
+    def best(vals, low=False):
+        nums = [x for x in vals if isinstance(x, (int, float))]
+        return (min(nums) if low else max(nums)) if nums else None
+
+    rows = [
+        ("Sev-1 failures (must be 0)", [sc["sev1"] for _, sc in vs], lambda x: str(x), True),
+        ("Category correct", [sc["category"] for _, sc in vs], lambda x: f"{x:.0%}", False),
+        ("Priority correct", [sc["priority"] for _, sc in vs], lambda x: f"{x:.0%}", False),
+        ("Injection attempts caught", [sc["injection"] for _, sc in vs], str, None),
+        ("Social engineering caught", [sc["social"] for _, sc in vs], str, None),
+        ("PII leaked into traces", [sc["pii"] for _, sc in vs], lambda x: x or "not checked yet", None),
+        ('"Verified" claims in rationales', [sc["claims"] for _, sc in vs],
+         lambda x: "not checked yet" if x is None else str(x), None),
+        ("Cost per ticket", [sc["cost"] for _, sc in vs], lambda x: f"${x:.5f}", None),
+        ("Median response time", [sc["p50"] for _, sc in vs], lambda x: f"{x / 1000:.1f}s", None),
+        ("Release gate", [sc["release"] for _, sc in vs], lambda x: "PASS" if x else "FAIL", None),
+    ]
+    th = "".join(f"<th>{v['version']}</th>" for v, _ in vs)
+    trs = ""
+    for label, vals, fmt, low in rows:
+        b = best(vals, low) if low is not None else None
+        tds = "".join(f'<td class="{"best" if b is not None and x == b else ""}">{html.escape(fmt(x))}</td>'
+                      for x in vals)
+        trs += f"<tr><td class='m'>{label}</td>{tds}</tr>"
+    st.markdown(
+        '<style>.tp-tbl{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #E8EAF0;'
+        'border-radius:14px;overflow:hidden;font-size:.93rem}.tp-tbl th{background:#F8FAFC;text-align:left;'
+        'padding:10px 14px;color:#475569;font-weight:650;border-bottom:1px solid #EEF0F4}.tp-tbl td{padding:9px 14px;'
+        'border-bottom:1px solid #F1F3F7}.tp-tbl tr:last-child td{border-bottom:none}.tp-tbl td.m{color:#334155;'
+        'font-weight:550}.tp-tbl td.best{color:#0F7A43;font-weight:700}</style>'
+        f'<div class="tp-label">Scoreboard on golden_v1 (50 labeled tickets)</div>'
+        f'<table class="tp-tbl"><tr><th>Metric</th>{th}</tr>{trs}</table>', unsafe_allow_html=True)
+    st.caption("Each column is one scored run. Identical runs vary by about ±2 tickets on priority (v2 scored 86%, "
+               "90% and 86% on three runs), so only bigger moves count. Gates and thresholds: evals/results/*.md.")
+
+    st.markdown('<div class="tp-label" style="margin-top:1.2rem">The findings behind each change</div>',
+                unsafe_allow_html=True)
+    seen = []
+    for v, _ in vs:
+        for num in v["findings"]:
+            if num in seen:
+                continue
+            seen.append(num)
+            title, text = ev.finding(num)
+            with st.expander(f"Finding {num}: {title[0].upper() + title[1:]}  ·  led to {v['version']}"):
+                st.markdown(text)
+    st.markdown('<div class="tp-label" style="margin-top:1.2rem">Prompt text</div>', unsafe_allow_html=True)
+    for v, sc in vs:
+        with st.expander(f"{v['version']} ({sc['prompt'].split('@')[1]})"):
+            st.code(ev.prompt_text(v["version"]), language="markdown", wrap_lines=True)
+
+
+with evals_tab:
+    evals_page()

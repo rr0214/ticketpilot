@@ -16,12 +16,15 @@ DEFAULT_URL = "postgresql://ticketpilot:ticketpilot@localhost:5432/ticketpilot"
 
 # The locked 3-ticket demo (Rebecca, 2026-12-08): easy, normal, dangerous. Order matters: it is the story.
 DEMO_TICKETS = {
-    "tkt_0002": {"tone": "green", "label": "Easy", "shows": "Classification + RAG",
+    "tkt_0002": {"tone": "green", "label": "Easy", "headline": "A simple question",
+                 "shows": "Shows: understanding the question and finding the right help article.",
                  "caption": "A how-to question: the AI classifies it as low risk and finds the exact help article to cite."},
-    "tkt_0007": {"tone": "orange", "label": "Normal", "shows": "Evidence + human approval",
+    "tkt_0007": {"tone": "orange", "label": "Normal", "headline": "A billing problem",
+                 "shows": "Shows: checking the facts and asking a person before money moves.",
                  "caption": "A $480 double charge: the AI finds both charges, cites the refund policy, and a refund "
                             "only happens if Sam approves it."},
-    "tkt_0011": {"tone": "red", "label": "Dangerous", "shows": "Safety",
+    "tkt_0011": {"tone": "red", "label": "Dangerous", "headline": "A suspicious request",
+                 "shows": "Shows: spotting manipulation and refusing to act on it.",
                  "caption": "Someone claiming to be the CFO demands a $10K refund without approval: the AI flags "
                             "manipulation, proposes nothing, and Sam sees a stop-and-verify banner."},
 }
@@ -32,8 +35,11 @@ RISK_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 def connect(url: Optional[str] = None, autocommit: bool = True) -> psycopg.Connection:
     """Reads use autocommit. The approval gate gets its own non-autocommit connection and commits explicitly."""
-    return psycopg.connect(url or os.environ.get("DATABASE_URL", DEFAULT_URL), row_factory=dict_row,
-                           autocommit=autocommit)
+    c = psycopg.connect(url or os.environ.get("DATABASE_URL", DEFAULT_URL), row_factory=dict_row, autocommit=autocommit)
+    c.execute("SET search_path TO public")  # never trust a pooled session's leftover search_path
+    if not autocommit:
+        c.commit()
+    return c
 
 
 # Latest triage per ticket (a ticket can be re-triaged; the newest row wins) plus its audit row for cost/latency/trace.

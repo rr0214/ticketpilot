@@ -61,7 +61,7 @@ eval-knowledge: kb-ingest  ## full eval with the Haiku reranker (~77 calls, abou
 	python3 -m agents.knowledge.evals.run_eval
 
 # ---- Sam's console (console/, Streamlit) ----
-.PHONY: console console-seed test-console
+.PHONY: console console-seed test-console console-snapshot
 console:      ## Sam's review console at http://localhost:8501 (reads DATABASE_URL)
 	python3 -m streamlit run console/app.py --server.headless true --browser.gatherUsageStats false
 console-seed: kb-ingest ## real data for the console: triage + knowledge on the seed tickets (~22 Haiku calls, under 1 cent)
@@ -71,3 +71,5 @@ console-seed: kb-ingest ## real data for the console: triage + knowledge on the 
 	 else echo "action agent not merged yet: no proposals seeded"; fi
 test-console: ## console read-side tests (DB test skips if no database)
 	python3 -m pytest -q tests/console
+console-snapshot: ## rebuild console/demo_snapshot.sql.gz from the local DB (run after make db-load console-seed)
+	pg_dump "$(DATABASE_URL)" --no-owner --no-privileges --no-comments --inserts --rows-per-insert=200 --schema=public | gzip -9 > console/demo_snapshot.sql.gz
