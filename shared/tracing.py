@@ -199,3 +199,12 @@ def record_llm_result(span: Span, *, usage, cost_usd: float, latency_ms: int, re
         span.set_attribute("gen_ai.response.finish_reasons", [stop_reason])
     if error:
         span.set_status(Status(StatusCode.ERROR, error))
+
+
+@contextmanager
+def step_span(name: str, observation_type: str = "span", **attrs) -> Iterator[Span]:
+    """A non-LLM step inside an agent (retrieval, embedding, a tool call). observation_type follows Langfuse's
+    types (span, retriever, embedding, tool) so the viewer renders it correctly; attrs become ticketpilot.*."""
+    with _start(name, {"langfuse.observation.type": observation_type,
+                       **{f"ticketpilot.{k}": v for k, v in attrs.items() if v is not None}}) as span:
+        yield span
