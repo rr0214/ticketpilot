@@ -9,6 +9,7 @@ orchestrator/approval_gate.py (the action agent's gate); the console never write
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -51,11 +52,31 @@ def badges(r: dict) -> str:
 
 
 @st.cache_resource
-def conn():
+def _conn():
     return data.connect()
 
 
+def conn():
+    """Reuse one read connection, but replace it if the server closed it (hosted Postgres scales to zero)."""
+    c = _conn()
+    try:
+        c.execute("select 1")
+    except Exception:  # noqa: BLE001
+        _conn.clear()
+        c = _conn()
+    return c
+
+
+@st.cache_resource
+def _seeded() -> bool:
+    """First open of an empty database (the hosted demo): load the demo snapshot. No model key needed."""
+    import bootstrap
+    with st.spinner("First open: loading the demo data (a few seconds)..."):
+        return bootstrap.ensure(os.environ.get("DATABASE_URL", data.DEFAULT_URL))
+
+
 try:
+    _seeded()
     rows = data.inbox(conn())
 except Exception as e:  # noqa: BLE001  (a setup hint beats a stack trace)
     st.error(f"Can't reach the database: {e}\n\nStart it with `make db-up` (or set DATABASE_URL), then `make console-seed`.")
@@ -68,6 +89,12 @@ with st.sidebar:
     st.caption("Support copilot for Ledgerly. Agents propose, humans approve.")
     reviewer = st.text_input("Reviewer", value="sam", help="Recorded as human:<name> on every decision.")
     stats = data.run_stats(rows)
+    import bootstrap
+    if bootstrap.reset_allowed() and st.button("Reset demo data", help="Reloads the snapshot: the $480 refund is "
+                                                                       "pending again. Demo database only."):
+        bootstrap.load(os.environ.get("DATABASE_URL", data.DEFAULT_URL), reset=True)
+        _conn.clear()
+        st.rerun()
     st.divider()
     st.metric("Tickets triaged", f"{stats['triaged']} / {stats['tickets']}")
     st.metric("Need a human", stats["needs_review"], help="Low confidence or a guardrail fired.")
@@ -112,7 +139,7 @@ def render_evidence(payments: list[dict]) -> None:
           "type": p["type"], "status": p["status"], "amount": f"${p['amount_cents'] / 100:,.2f}",
           "card": f"•••• {p['card_last4']}" if p["card_last4"] else "",
           "when (UTC)": p["created_at"].strftime("%b %d %H:%M")}
-         for p in payments], hide_index=True, use_container_width=True)
+         for p in payments], hide_index=True, width="stretch")
 
 
 def render_proposals(t: dict, k: str) -> None:
@@ -227,7 +254,7 @@ def render_detail(ticket_id: str, k: str) -> None:
     render_proposals(t, k)
 
     with st.expander("Audit trail"):
-        st.dataframe(t["audit"], hide_index=True, use_container_width=True)
+        st.dataframe(t["audit"], hide_index=True, width="stretch")
 
 
 demo_tab, inbox_tab = st.tabs(["▶️ Demo: 3 tickets", "📥 Full inbox"])
@@ -245,7 +272,7 @@ with demo_tab:
             st.markdown(f"{TONE_DOT[d['tone']]} **{i}. {d['label']}** · :{d['tone']}-badge[{d['shows']}]")
             st.markdown(f"**{esc(r['subject'])}**")
             st.caption(d["caption"])
-            if st.button("Show this ticket", key=f"demo_{tid}", use_container_width=True,
+            if st.button("Show this ticket", key=f"demo_{tid}", width="stretch",
                          type="primary" if st.session_state.demo_sel == tid else "secondary"):
                 st.session_state.demo_sel = tid
                 st.rerun()

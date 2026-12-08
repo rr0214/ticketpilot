@@ -2,4 +2,3 @@
 # Streamlit Community Cloud reads this file because it sits next to app.py.
 streamlit>=1.50
 psycopg[binary]>=3.2
-requests>=2.31
