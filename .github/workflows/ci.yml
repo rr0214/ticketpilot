@@ -31,3 +31,7 @@ jobs:
       - name: Tests
         run: make test
       # Add eval run on a schedule or label, since it costs model calls.
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Triage agent tests (no model calls)
+        run: make test-triage

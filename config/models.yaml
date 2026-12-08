@@ -1,12 +1,22 @@
-# Single place for model pins. Change here, re-run evals, log in docs/decision-log.md.
+# Single place for model pins. Change here, re-run evals, log in the decision log.
+# Prices are USD per 1M tokens (Claude API first-party, prompts <= 100K tokens), checked 2026-12-08.
 triage:
-  model: TBD_PIN_EXACT_VERSION
-  temperature: 0
+  model: claude-haiku-5-5
+  prompt_version: triage_v1
+  thinking: disabled        # classification does not need a reasoning pass; ~3x fewer output tokens, lower p95
+  effort: low               # Haiku 5.5 accepts thinking disabled only at effort high or below
+  max_tokens: 600
+  # No temperature: Claude Haiku 5.5 rejects non-default sampling params. Determinism comes from
+  # structured outputs (enum-constrained JSON) plus code guardrails, not from temperature 0.
+  review_below_confidence: 0.6
+  pricing_per_mtok:
+    input: 0.10
+    output: 0.50
+    cache_write_5m: 0.125
+    cache_read: 0.01
 draft:
   model: TBD_PIN_EXACT_VERSION
-  temperature: 0
 judge:
   model: TBD_DIFFERENT_FAMILY_THAN_APP
-  temperature: 0
 fallback:
   model: TBD

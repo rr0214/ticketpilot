@@ -29,3 +29,10 @@ test-db:      ## planted scenarios + trust-layer guarantees
 	psql "$(DATABASE_URL)" -q -f tests/db/test_schema_and_seed.sql
 kb:           ## validate the Ledgerly knowledge base (IDs, citations, use-case coverage)
 	python3 scripts/validate_kb.py
+
+# ---- Triage agent (agents/triage) ----
+.PHONY: test-triage eval-triage
+test-triage:  ## triage unit tests (no model calls; DB tests skip if no DATABASE_URL is reachable)
+	python3 -m pytest -q tests/triage
+eval-triage:  ## score triage on golden_v1 (about 50 Haiku calls, under 1 cent); exits 1 if a release gate fails
+	python3 -m agents.triage.evals.run_eval
