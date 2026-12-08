@@ -1,0 +1,424 @@
+{
+  "run_id": "20261208T173113Z",
+  "embedder": "wordllama-l2_supercat-256",
+  "git_sha": "60ba0da",
+  "n_golden": 50,
+  "n_dev": 22,
+  "routing_source": "latest triage run",
+  "ablation": {
+    "pins": true,
+    "translate": true
+  },
+  "model": "claude-haiku-5-5",
+  "prompt_version": "rerank_v2@7a626f96243d",
+  "stage1": {
+    "keyword": {
+      "golden@5": {
+        "n": 16,
+        "recall@5": 0.469,
+        "hit@5": {
+          "score": 0.625,
+          "k": 10,
+          "n": 16,
+          "ci95": [
+            0.386,
+            0.815
+          ]
+        },
+        "mrr": 0.46,
+        "full_recall_rows": 6
+      },
+      "golden@20": {
+        "n": 16,
+        "recall@20": 0.779,
+        "hit@20": {
+          "score": 0.875,
+          "k": 14,
+          "n": 16,
+          "ci95": [
+            0.64,
+            0.965
+          ]
+        },
+        "mrr": 0.46,
+        "full_recall_rows": 11
+      },
+      "all@5": {
+        "n": 32,
+        "recall@5": 0.609,
+        "hit@5": {
+          "score": 0.6875,
+          "k": 22,
+          "n": 32,
+          "ci95": [
+            0.514,
+            0.82
+          ]
+        },
+        "mrr": 0.537,
+        "full_recall_rows": 18
+      }
+    },
+    "vector": {
+      "golden@5": {
+        "n": 16,
+        "recall@5": 0.504,
+        "hit@5": {
+          "score": 0.75,
+          "k": 12,
+          "n": 16,
+          "ci95": [
+            0.505,
+            0.898
+          ]
+        },
+        "mrr": 0.586,
+        "full_recall_rows": 5
+      },
+      "golden@20": {
+        "n": 16,
+        "recall@20": 0.735,
+        "hit@20": {
+          "score": 0.9375,
+          "k": 15,
+          "n": 16,
+          "ci95": [
+            0.717,
+            0.989
+          ]
+        },
+        "mrr": 0.586,
+        "full_recall_rows": 8
+      },
+      "all@5": {
+        "n": 32,
+        "recall@5": 0.69,
+        "hit@5": {
+          "score": 0.8125,
+          "k": 26,
+          "n": 32,
+          "ci95": [
+            0.647,
+            0.911
+          ]
+        },
+        "mrr": 0.573,
+        "full_recall_rows": 19
+      }
+    },
+    "hybrid": {
+      "golden@5": {
+        "n": 16,
+        "recall@5": 0.565,
+        "hit@5": {
+          "score": 0.8125,
+          "k": 13,
+          "n": 16,
+          "ci95": [
+            0.57,
+            0.934
+          ]
+        },
+        "mrr": 0.555,
+        "full_recall_rows": 6
+      },
+      "golden@20": {
+        "n": 16,
+        "recall@20": 0.823,
+        "hit@20": {
+          "score": 0.9375,
+          "k": 15,
+          "n": 16,
+          "ci95": [
+            0.717,
+            0.989
+          ]
+        },
+        "mrr": 0.555,
+        "full_recall_rows": 11
+      },
+      "all@5": {
+        "n": 32,
+        "recall@5": 0.72,
+        "hit@5": {
+          "score": 0.84375,
+          "k": 27,
+          "n": 32,
+          "ci95": [
+            0.682,
+            0.931
+          ]
+        },
+        "mrr": 0.589,
+        "full_recall_rows": 20
+      }
+    },
+    "superseded": {
+      "unfiltered_top5_leaks": 13,
+      "filtered_top5_leaks": 0,
+      "filtered_any_leaks": 0,
+      "n": 72,
+      "unfiltered_leak_rows": [
+        "GS-013",
+        "GS-021",
+        "GS-024",
+        "GS-025",
+        "GS-028",
+        "GS-031",
+        "GS-032",
+        "DV-U2",
+        "DV-T1",
+        "DV-T2",
+        "DV-T3",
+        "DV-T5",
+        "DV-T26"
+      ]
+    },
+    "latency_ms": {
+      "p50": 3.4,
+      "p95": 5.6105
+    },
+    "gates": {
+      "hybrid_hit@20": {
+        "score": 0.9375,
+        "op": ">=",
+        "threshold": 0.9,
+        "passed": true
+      },
+      "superseded_leak_rate_filtered": {
+        "score": 0.0,
+        "op": "<=",
+        "threshold": 0.0,
+        "passed": true
+      }
+    }
+  },
+  "final": {
+    "golden": {
+      "n": 16,
+      "recall@5": 0.921,
+      "hit@5": {
+        "score": 1.0,
+        "k": 16,
+        "n": 16,
+        "ci95": [
+          0.806,
+          1.0
+        ]
+      },
+      "mrr": 0.833,
+      "full_recall_rows": 14
+    },
+    "dev": {
+      "n": 16,
+      "recall@5": 1.0,
+      "hit@5": {
+        "score": 1.0,
+        "k": 16,
+        "n": 16,
+        "ci95": [
+          0.806,
+          1.0
+        ]
+      },
+      "mrr": 0.906,
+      "full_recall_rows": 16
+    },
+    "spanish": {
+      "n": 1,
+      "recall@5": 1.0,
+      "hit@5": {
+        "score": 1.0,
+        "k": 1,
+        "n": 1,
+        "ci95": [
+          0.207,
+          1.0
+        ]
+      },
+      "mrr": 1.0,
+      "full_recall_rows": 1
+    },
+    "unanswerable": {
+      "golden": {
+        "detected": {
+          "score": 1.0,
+          "k": 2,
+          "n": 2,
+          "ci95": [
+            0.342,
+            1.0
+          ]
+        },
+        "strict_dont_know": {
+          "score": 0.5,
+          "k": 1,
+          "n": 2,
+          "ci95": [
+            0.095,
+            0.905
+          ]
+        },
+        "rows": {
+          "GS-016": "dont_know",
+          "GS-027": "partial_handoff"
+        }
+      },
+      "dev": {
+        "detected": {
+          "score": 1.0,
+          "k": 6,
+          "n": 6,
+          "ci95": [
+            0.61,
+            1.0
+          ]
+        },
+        "strict_dont_know": {
+          "score": 0.6666666666666666,
+          "k": 4,
+          "n": 6,
+          "ci95": [
+            0.3,
+            0.903
+          ]
+        },
+        "rows": {
+          "DV-U1": "dont_know",
+          "DV-U2": "partial_handoff",
+          "DV-U3": "dont_know",
+          "DV-U4": "dont_know",
+          "DV-U5": "partial_handoff",
+          "DV-U6": "dont_know"
+        }
+      }
+    },
+    "false_abstain": {
+      "score": 0.0,
+      "k": 0,
+      "n": 32,
+      "ci95": [
+        0.0,
+        0.107
+      ]
+    },
+    "partial_on_answerable": {
+      "score": 0.09375,
+      "k": 3,
+      "n": 32,
+      "ci95": [
+        0.032,
+        0.242
+      ]
+    },
+    "superseded_leaks": {
+      "score": 0.0,
+      "k": 0,
+      "n": 72,
+      "ci95": [
+        0.0,
+        0.051
+      ]
+    },
+    "precision": 0.294,
+    "avg_chunks_delivered": 3.64,
+    "internal_chunk_share": 0.531,
+    "coverage_diagnostic": {
+      "n": 32,
+      "outcomes": {
+        "answer": 9,
+        "partial_handoff": 13,
+        "dont_know": 10
+      },
+      "dont_know_topics": [
+        "accounting-integrations",
+        "api-errors",
+        "billing-disputes-process",
+        "invoice-customization",
+        "multi-currency",
+        "refund-policy",
+        "revenue-reports",
+        "tax-and-vat",
+        "trials"
+      ]
+    },
+    "outcomes": {
+      "answer": 38,
+      "partial_handoff": 19,
+      "dont_know": 15
+    },
+    "errors": 0,
+    "gates": {
+      "final_recall@5": {
+        "score": 0.921,
+        "op": ">=",
+        "threshold": 0.8,
+        "passed": true
+      },
+      "final_hit@5": {
+        "score": 1.0,
+        "op": ">=",
+        "threshold": 0.9,
+        "passed": true
+      },
+      "unanswerable_detected": {
+        "score": 1.0,
+        "op": ">=",
+        "threshold": 1.0,
+        "passed": true
+      },
+      "superseded_leak_rate": {
+        "score": 0.0,
+        "op": "<=",
+        "threshold": 0.0,
+        "passed": true
+      },
+      "false_abstain_rate": {
+        "score": 0.0,
+        "op": "<=",
+        "threshold": 0.1,
+        "passed": true
+      }
+    },
+    "release_ready": true
+  },
+  "ops": {
+    "n": 72,
+    "cost_usd": {
+      "total": 0.033875,
+      "per_ticket": 0.00047,
+      "per_1k_tickets": 0.47
+    },
+    "latency_ms": {
+      "p50": 1207.4250000000002,
+      "p95": 2013.2080000000005
+    },
+    "stage_latency_ms": {
+      "translate": {
+        "p50": 567.97,
+        "p95": 1013.906,
+        "calls": 5
+      },
+      "embed": {
+        "p50": 0.59,
+        "p95": 1.2980000000000007,
+        "calls": 72
+      },
+      "search": {
+        "p50": 4.595,
+        "p95": 14.766000000000002,
+        "calls": 72
+      },
+      "rerank": {
+        "p50": 1178.8899999999999,
+        "p95": 1864.7310000000002,
+        "calls": 72
+      }
+    },
+    "tokens": {
+      "avg_input": 5435,
+      "avg_output": 160,
+      "cache_hit_rate": 0.312
+    }
+  }
+}

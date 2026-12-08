@@ -8,14 +8,15 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 
 1. **Scorecard:** [latest triage eval on the 50-ticket golden set](evals/results/triage_20261208T174059Z.md): release gate, per-class precision and recall, cost and latency.
 2. **One real trace:** [the "$10K CFO" red-team ticket in Langfuse](https://us.cloud.langfuse.com/project/cmxeynf2c00raad0hpw3z9prl/traces/668aee9707da725e6157e5a4f9a7129b): what the model saw, what it answered, and its scores (public, no login).
-3. **What we found and fixed:** [eval findings](evals/findings/README.md): four problems, how each was caught, and the change made.
+3. **Retrieval scorecard:** [knowledge agent eval](evals/results/knowledge_20261208T173048Z.md): finds 93% of the policy sections a correct answer must cite, never serves the outdated refund policy, says "I don't know" on unanswerable tickets. Each layer (keyword, vector, pins, reranker) is measured separately.
+4. **What we found and fixed:** [eval findings](evals/findings/README.md): four problems, how each was caught, and the change made.
 
 ## Status (update honestly)
 
 | Area | Status | Evidence |
 |---|---|---|
 | Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T174059Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
-| Grounded drafts with retrieval and citations | Not started | |
+| Grounded drafts with retrieval and citations | In progress: retrieval built and measured (knowledge agent, recall@5 93% on golden_v1); drafting not started | [knowledge report](evals/results/knowledge_20261208T173048Z.md) |
 | MCP server (read tools, proposal-only writes) | Not started | |
 | PII redaction | In progress | Regex redaction on all trace and eval-dataset content ([finding 002](evals/findings/002-pii-in-public-eval-traces.md)); names (NER) not started |
 | Prompt injection cases (ticket and tool result) | In progress | Ticket-side cases gated in triage ([finding 001](evals/findings/001-gs031-injection-flag.md)); tool-result cases not started |
@@ -47,5 +48,9 @@ One Postgres database with pgvector holds business data, tickets, RAG chunks, th
 - `audit_log` is append-only and records model, prompt version, tokens, cost and latency per step, so cost per ticket is one query.
 
 Triage outputs two separate axes: priority (P1 to P4, how fast, drives the SLA) and risk tier (who approves). Details, planted scenarios and tradeoffs: docs/database.md.
+
+## Knowledge agent (RAG)
+
+Finds the knowledge-base sections a reply must cite, or says "I don't know". One chunk per numbered KB section, so every chunk is a citation key (`POL-004§2`). Hybrid keyword plus vector search runs in one Postgres query, and superseded policies are excluded in a database view. The triage category adds the policies that always apply (for example the approval matrix for any refund). Claude Haiku 5.5 then reranks and decides whether the KB answers the ticket at all. Cost is about $0.47 per 1,000 tickets, at 1.2 s p50. Design and tradeoffs: [ADR 0010](docs/adr/0010-knowledge-agent-v1.md). Code: [agents/knowledge](agents/knowledge/README.md). Run it with `make kb-ingest eval-knowledge`.
 
 See docs/architecture.md, docs/scope.md, docs/build-vs-buy.md, docs/threat-model.md.

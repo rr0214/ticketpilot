@@ -14,6 +14,39 @@ triage:
     output: 0.50
     cache_write_5m: 0.125
     cache_read: 0.01
+knowledge:
+  # Stage 1 (no LLM): hybrid keyword + vector search in one Postgres query, fused with reciprocal rank fusion.
+  embedding:
+    provider: wordllama        # wordllama (local, in the pip wheel, 256-dim, $0) | voyage (API, needs VOYAGE_API_KEY)
+    model: wordllama-l2_supercat-256
+    dimensions: 256            # must match doc_chunks.embedding; voyage-3.5 is called with output_dimension=256
+    voyage_model: voyage-3.5
+  candidates_per_arm: 20       # keyword top-N and vector top-N before fusion
+  rrf_k: 60                    # standard RRF constant; rank, not raw score, so the two arms need no calibration
+  rerank_candidates: 20        # fused candidates the reranker reads (~2K input tokens; output is what costs time)
+  # Governing policies that apply to every ticket of a category, whatever its wording. Their sections are added to
+  # the reranker's candidates (it still judges relevance), because a ticket never names the policy that governs it:
+  # "refund me $10K" never says "approval matrix". Category comes from the triage agent.
+  pinned_docs_by_category:
+    billing_dispute: [POL-010]       # approval matrix: every money movement
+    account_change: [POL-008]        # requester verification: every account change
+    outage: [RB-001, RB-002]         # incident severity + outage response
+    api_bug: [RB-001]                # is this an incident? (one merchant, every call failing)
+  translate_non_english: true  # non-English tickets get a one-line English search query (Haiku) before stage 1
+  translate_max_tokens: 200
+  # Stage 2: Haiku-class listwise reranker that is also the "I don't know" judge (structured outputs).
+  model: claude-haiku-5-5
+  prompt_version: rerank_v2   # v1 over-used "partial" for missing account facts (eval 20261208T172958Z)
+  thinking: disabled
+  effort: low
+  max_tokens: 900
+  min_relevance: 2             # 0-3 scale; a chunk below this never reaches drafting
+  max_chunks: 5                # ADR 0007: pass only the top 3 to 5 chunks to drafting
+  pricing_per_mtok:
+    input: 0.10
+    output: 0.50
+    cache_write_5m: 0.125
+    cache_read: 0.01
 draft:
   model: TBD_PIN_EXACT_VERSION
 judge:
