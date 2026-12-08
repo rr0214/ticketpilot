@@ -1,6 +1,6 @@
 # ADR 0008: Right-size the model per agent
 
-- Status: Accepted, decision-log row pending (stated in the source-of-truth Architecture and Cost sections)
+- Status: Accepted
 - Date: 2026-12-08
 
 ## Decision

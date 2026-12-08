@@ -6,7 +6,7 @@ The source of truth is the decision log in *TicketPilot: Source of Truth* (Googl
 
 Not to be confused with `docs/decision-log.md`, which records *measured* system changes (eval before and after on a frozen test set).
 
-Status values: **Accepted** (in the source-of-truth decision log), **Accepted, log row pending** (stated in the source-of-truth Architecture section, to be added to the decision log at the next doc sync), **Proposed**, **Superseded**.
+Status values: **Accepted** (in the source-of-truth decision log), **Proposed**, **Superseded**.
 
 | ADR | Decision | Status |
 |---|---|---|
@@ -16,9 +16,9 @@ Status values: **Accepted** (in the source-of-truth decision log), **Accepted, l
 | [0004](0004-agents-propose-humans-approve.md) | Agents propose, humans approve anything that moves money; gate lives in code | Accepted (2026-12-08) |
 | [0005](0005-postgres-pgvector.md) | One Postgres with pgvector on Supabase or Neon | Accepted (2026-12-08) |
 | [0006](0006-schema-trust-layer.md) | Schema with a trust layer (`proposed_actions`, `audit_log`) and eval tables | Accepted (2026-12-08) |
-| [0007](0007-hybrid-retrieval-cite-or-abstain.md) | Hybrid retrieval (BM25 plus embeddings, reranker), cite or say "I don't know" | Accepted, log row pending |
-| [0008](0008-right-sized-models.md) | Right-size the model per agent; prompt caching on policy docs | Accepted, log row pending |
-| [0009](0009-evals-as-release-gates.md) | Evals (golden set plus red-team set) are release gates | Accepted, log row pending |
+| [0007](0007-hybrid-retrieval-cite-or-abstain.md) | Hybrid retrieval (BM25 plus embeddings, reranker), cite or say "I don't know" | Accepted (2026-12-08) |
+| [0008](0008-right-sized-models.md) | Right-size the model per agent; prompt caching on policy docs | Accepted (2026-12-08) |
+| [0009](0009-evals-as-release-gates.md) | Evals (golden set plus red-team set) are release gates | Accepted (2026-12-08) |
 
 ## Open questions (not yet decided)
 

@@ -1,6 +1,6 @@
 # ADR 0007: Hybrid retrieval, cite or say "I don't know"
 
-- Status: Accepted, decision-log row pending (stated in the source-of-truth Architecture section)
+- Status: Accepted
 - Date: 2026-12-08
 - Supersedes: the earlier proposal of Postgres full-text search first, vectors only if needed
 

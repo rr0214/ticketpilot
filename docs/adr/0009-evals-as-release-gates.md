@@ -1,6 +1,6 @@
 # ADR 0009: Evals are release gates
 
-- Status: Accepted, decision-log row pending (stated in the source-of-truth "What it demonstrates" section)
+- Status: Accepted
 - Date: 2026-12-08
 
 ## Decision
