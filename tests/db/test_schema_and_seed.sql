@@ -139,12 +139,12 @@ end $$;
 insert into documents (slug, title, doc_type, content) values ('refund-policy', 'Refund policy', 'policy', 'x');
 insert into doc_chunks (document_id, chunk_index, content, embedding, embedding_model)
 select d.id, 0, 'Duplicate charges are refunded in full within 5 business days.',
-       (select array_agg(0.01)::vector(1024) from generate_series(1, 1024)), 'test'
+       (select array_agg(0.01)::vector(256) from generate_series(1, 256)), 'test'
 from documents d where d.slug = 'refund-policy';
 do $$ declare hit text; begin
   select content into hit from doc_chunks
   where tsv @@ websearch_to_tsquery('english', 'duplicate charge refund')
-  order by embedding <=> (select array_agg(0.01)::vector(1024) from generate_series(1, 1024))
+  order by embedding <=> (select array_agg(0.01)::vector(256) from generate_series(1, 256))
   limit 1;
   assert hit like 'Duplicate charges%', 'hybrid retrieval query returned nothing';
 end $$;
