@@ -18,7 +18,8 @@ SNAPSHOT = Path(__file__).with_name("demo_snapshot.sql.gz")
 
 def _sql() -> str:
     lines = [ln for ln in gzip.open(SNAPSHOT, "rt", encoding="utf-8").read().splitlines()
-             if not ln.startswith("\\")]  # psql meta-commands (\restrict) are not SQL
+             if not ln.startswith("\\")  # psql meta-commands (\restrict) are not SQL
+             and "set_config('search_path'" not in ln]  # never empty the session search_path (leaks via poolers)
     body = "\n".join(lines).replace("CREATE SCHEMA public;", "CREATE SCHEMA IF NOT EXISTS public;")
     return "CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;\n" + body
 
@@ -35,6 +36,7 @@ def load(url: str, reset: bool = False) -> None:
             if reset:
                 c.execute("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;")
             c.execute(_sql())  # no parameters, so psycopg sends it as one multi-statement simple query
+        c.execute("RESET ALL")
 
 
 def ensure(url: str | None = None) -> bool:

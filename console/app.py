@@ -27,6 +27,11 @@ try:  # the action agent's approval gate; until it is merged, the buttons stay d
 except ImportError:
     gate = None
 
+# Neon (and other hosts) hand out a pgbouncer "-pooler" host. Session settings leak between clients there, so the
+# console uses the direct host: same database, no shared session state.
+if os.environ.get("DATABASE_URL"):
+    os.environ["DATABASE_URL"] = os.environ["DATABASE_URL"].replace("-pooler.", ".", 1)
+
 st.set_page_config(page_title="TicketPilot · Sam's console", page_icon="🧭", layout="wide")
 
 PRIORITY_COLOR = {"P1": "red", "P2": "orange", "P3": "blue", "P4": "gray"}
