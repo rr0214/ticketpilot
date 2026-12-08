@@ -3,10 +3,27 @@ on: [pull_request]
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ticketpilot
+          POSTGRES_PASSWORD: ticketpilot
+          POSTGRES_DB: ticketpilot
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ticketpilot"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://ticketpilot:ticketpilot@localhost:5432/ticketpilot
     steps:
       - uses: actions/checkout@v4
       - name: Golden set unchanged
         run: make verify
+      - name: Seed is reproducible (generator output matches committed seed.sql)
+        run: python3 data/generation/seed_ledgerly.py && git diff --exit-code supabase/seed.sql
+      - name: Load schema and seed
+        run: make db-load
       - name: Tests
         run: make test
       # Add eval run on a schedule or label, since it costs model calls.
