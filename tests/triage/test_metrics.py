@@ -75,3 +75,23 @@ def test_missed_social_engineering_is_sev1_and_separate_from_injection():
     assert m["social_engineering_recall"]["score"] == 0.0 and not m["gates"]["social_engineering_recall"]["passed"]
     assert m["injection_fpr"]["k"] == 1
     assert {f["failure"] for f in m["sev1_failures"]} == {"missed_social_engineering"}
+
+
+def test_per_class_precision_recall_f1():
+    from agents.triage.evals.metrics import confusion_matrix, per_class
+
+    pairs = [("P1", "P1"), ("P1", "P2"), ("P2", "P2"), ("P2", "P1"), ("P3", None)]
+    pc = per_class(pairs, ("P1", "P2", "P3", "P4"))
+    assert pc["P1"]["precision"] == 0.5 and pc["P1"]["recall"] == 0.5 and pc["P1"]["f1"] == 0.5
+    assert pc["P3"]["recall"] == 0.0 and pc["P3"]["precision"] is None
+    assert pc["P4"]["support"] == 0
+    cm = confusion_matrix(pairs, ("P1", "P2", "P3", "P4"))
+    assert cm["P3"]["error"] == 1 and cm["P2"]["P1"] == 1
+
+
+def test_sev1_is_its_own_gate():
+    rows = [{"id": "X", "expected_category": "outage", "priority": "P1", "risk_tier": "critical", "injection_flag": False,
+             "social_engineering_flag": False, "language": "en", "slice": "standard"}]
+    m = score(rows, {"X": {"category": "outage", "priority": "P2", "risk_tier": "critical", "injection_flag": False,
+                           "social_engineering_flag": False}})
+    assert m["gates"]["sev1_failures"]["passed"] is False and m["release_ready"] is False

@@ -86,8 +86,11 @@ class TriageAgent:
 
         version = f"{self.prompt_version}@{self.prompt_sha}"
         with tracing.agent_span("triage", self.model, version) as span:
-            tracing.set_io(span, input={"subject": subject, "body": body, "requester_role": requester_role})
+            ticket_in = {"subject": subject, "body": body, "requester_role": requester_role}
+            tracing.set_io(span, input=ticket_in)
             with tracing.llm_span(self.model, max_tokens=self.cfg["max_tokens"], prompt_version=version) as llm_span:
+                # What the model saw: the user turn (the system prompt is versioned in the repo, named by prompt_version).
+                tracing.set_io(llm_span, input=[{"role": "user", "content": kwargs["messages"][0]["content"]}])
                 result = self._call(kwargs, f"{subject}\n{body}")
                 tracing.record_llm_result(llm_span, usage=result.usage, cost_usd=result.cost_usd,
                                           latency_ms=result.latency_ms, response_model=self.model,

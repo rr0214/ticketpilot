@@ -1,27 +1,14 @@
-"""PII redaction before text reaches a model or a trace (data minimization).
+"""PII redaction before text reaches a MODEL (data minimization). shared/redact.py covers traces.
 
-Narrow, high-precision patterns for the identifiers a billing ticket should never carry: card numbers (Luhn
-checked, so invoice numbers survive), US SSNs and phone numbers. Emails are NOT redacted: a billing email
-change needs the new address. Intended for the ingest guard; the action agent applies it today.
+Same patterns as shared/redact.py (cards Luhn-checked, so invoice numbers survive; expiry; SSNs; phones), with
+two differences for model input: emails are kept, because a billing-email change needs the new address, and
+the kinds found are returned for the audit log. Intended for the ingest guard; the action agent applies it today.
 """
 from __future__ import annotations
 
 import re
 
-_PAN = re.compile(r"\b(?:\d[ -]?){13,19}\b")
-_SSN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
-_PHONE = re.compile(r"(?<!\w)(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b")
-_EXP = re.compile(r"\bexp(?:iry|\.)?\s*\d{2}/\d{2,4}\b", re.I)
-
-
-def _luhn(digits: str) -> bool:
-    total, alt = 0, False
-    for ch in reversed(digits):
-        d = int(ch)
-        if alt:
-            d = d * 2 - 9 if d > 4 else d * 2
-        total, alt = total + d, not alt
-    return total % 10 == 0
+from .redact import _CARD as _PAN, _EXP, _PHONE, _SSN, _luhn
 
 
 def redact(text: str) -> tuple[str, list[str]]:

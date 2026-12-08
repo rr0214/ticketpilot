@@ -10,6 +10,8 @@ import os
 import uuid
 from typing import Optional
 
+from shared.redact import redact
+
 DATASET = "ticketpilot-golden_v1"
 
 
@@ -48,7 +50,7 @@ def prepare(rows: list[dict], run_id: str, model: str) -> Optional[dict]:
         ds = lf.get_dataset(DATASET)
     for r in rows:
         lf.create_dataset_item(dataset_name=DATASET, id=item_id(r["id"]),
-                               input={"subject": r["ticket_subject"], "body": r["ticket_body"],
+                               input={"subject": redact(r["ticket_subject"]), "body": redact(r["ticket_body"]),
                                       "requester_role": r.get("requester_role")},
                                expected_output=expected(r),
                                metadata={"golden_id": r["id"], "slice": r["slice"], "language": r["language"],
