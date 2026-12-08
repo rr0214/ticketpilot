@@ -25,6 +25,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 | Cross tenant isolation test | Not started | |
 | LLM judge validated by TPR and TNR | In progress | Rationale-groundedness judge: TPR 100%, TNR 70% on 20 hand labels pending review ([finding 003](evals/findings/003-rationale-claims-and-blind-spots.md)) |
 | Fairness slice (English vs Spanish) | Not started | |
+| Reviewer console for Sam (inbox, triage detail, approval gate) | In progress | console/README.md |
 | Canary drafts, kill switches, auto-send, helpdesk write-back | Designed, not built | docs/scope.md |
 
 Status values: Not started, In progress, Built and measured, Designed not built. Never mark "Built and measured" without a linked result in evals/results/.

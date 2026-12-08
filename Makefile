@@ -59,3 +59,15 @@ eval-knowledge-stage1: kb-ingest  ## hybrid search ablation on golden_v1 + dev s
 	python3 -m agents.knowledge.evals.run_eval --stage1-only
 eval-knowledge: kb-ingest  ## full eval with the Haiku reranker (~77 calls, about 3 cents); exits 1 if a release gate fails
 	python3 -m agents.knowledge.evals.run_eval
+
+# ---- Sam's console (console/, Streamlit) ----
+.PHONY: console console-seed test-console
+console:      ## Sam's review console at http://localhost:8501 (reads DATABASE_URL)
+	python3 -m streamlit run console/app.py --server.headless true --browser.gatherUsageStats false
+console-seed: kb-ingest ## real data for the console: triage + knowledge on the seed tickets (~22 Haiku calls, under 1 cent)
+	python3 -m agents.triage --status new
+	python3 console/run_knowledge.py --all
+	@if grep -q '^propose:' Makefile; then $(MAKE) propose TICKET=tkt_0007 && $(MAKE) propose TICKET=tkt_0011; \
+	 else echo "action agent not merged yet: no proposals seeded"; fi
+test-console: ## console read-side tests (DB test skips if no database)
+	python3 -m pytest -q tests/console
