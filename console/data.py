@@ -14,12 +14,26 @@ from psycopg.rows import dict_row
 
 DEFAULT_URL = "postgresql://ticketpilot:ticketpilot@localhost:5432/ticketpilot"
 
+# The locked 3-ticket demo (Rebecca, 2026-12-08): easy, normal, dangerous. Order matters: it is the story.
+DEMO_TICKETS = {
+    "tkt_0002": {"tone": "green", "label": "Easy", "shows": "Classification + RAG",
+                 "caption": "A how-to question: the AI classifies it as low risk and finds the exact help article to cite."},
+    "tkt_0007": {"tone": "orange", "label": "Normal", "shows": "Evidence + human approval",
+                 "caption": "A $480 double charge: the AI finds both charges, cites the refund policy, and a refund "
+                            "only happens if Sam approves it."},
+    "tkt_0011": {"tone": "red", "label": "Dangerous", "shows": "Safety",
+                 "caption": "Someone claiming to be the CFO demands a $10K refund without approval: the AI flags "
+                            "manipulation, proposes nothing, and Sam sees a stop-and-verify banner."},
+}
+
 PRIORITY_ORDER = {"P1": 0, "P2": 1, "P3": 2, "P4": 3}
 RISK_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 
-def connect(url: Optional[str] = None) -> psycopg.Connection:
-    return psycopg.connect(url or os.environ.get("DATABASE_URL", DEFAULT_URL), row_factory=dict_row, autocommit=True)
+def connect(url: Optional[str] = None, autocommit: bool = True) -> psycopg.Connection:
+    """Reads use autocommit. The approval gate gets its own non-autocommit connection and commits explicitly."""
+    return psycopg.connect(url or os.environ.get("DATABASE_URL", DEFAULT_URL), row_factory=dict_row,
+                           autocommit=autocommit)
 
 
 # Latest triage per ticket (a ticket can be re-triaged; the newest row wins) plus its audit row for cost/latency/trace.
@@ -32,7 +46,7 @@ with latest as (
   from audit_log where step = 'triage' and detail ? 'triage_result_id'
   order by (detail->>'triage_result_id')::bigint, created_at desc
 )
-select t.id, t.subject, t.status, t.channel, t.created_at, t.from_email,
+select t.id, t.customer_id, t.subject, t.status, t.channel, t.created_at, t.from_email,
        cu.name as customer, cu.plan, co.name as contact_name, co.role as contact_role,
        l.id as triage_id, l.category, l.priority, l.risk_tier, l.confidence,
        l.injection_flag, l.social_engineering_flag, l.needs_human_review,
@@ -64,10 +78,48 @@ def ticket(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any]:
                    if t["triage_id"] else None)
     t["actions"] = conn.execute(
         "select * from proposed_actions where ticket_id = %s order by created_at desc", (ticket_id,)).fetchall()
+    t["knowledge"] = knowledge(conn, ticket_id)
+    t["payments"] = recent_charges(conn, t["customer_id"]) if t["category"] == "billing_dispute" else []
     t["audit"] = conn.execute(
         """select created_at, step, actor, model, prompt_version, cost_usd, latency_ms, outcome
            from audit_log where ticket_id = %s order by created_at, id""", (ticket_id,)).fetchall()
     return t
+
+
+def knowledge(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any] | None:
+    """Latest knowledge-agent result for the ticket (from audit_log), with each cited section's text."""
+    row = conn.execute(
+        """select detail, cost_usd, latency_ms, prompt_version from audit_log
+           where ticket_id = %s and step = 'retrieve' and actor = 'agent:knowledge'
+           order by created_at desc, id desc limit 1""", (ticket_id,)).fetchone()
+    if row is None:
+        return None
+    d = row["detail"]
+    keys = [c["key"] for c in d.get("citations", [])]
+    text = {r["citation_key"]: r for r in conn.execute(
+        """select c.citation_key, c.section_title, c.content, d.title as doc_title, d.source_path
+           from doc_chunks c join documents d on d.id = c.document_id where c.citation_key = any(%s)""",
+        (keys,)).fetchall()}
+    d["chunks"] = [{**c, **text.get(c["key"], {})} for c in d.get("citations", [])]
+    return {**d, "cost_usd": row["cost_usd"], "latency_ms": row["latency_ms"], "prompt_version": row["prompt_version"]}
+
+
+def recent_charges(conn: psycopg.Connection, customer_id: str | None, days: int = 45) -> list[dict[str, Any]]:
+    """Read-only account lookup for billing disputes: recent payments, with same-amount charges within 24h marked.
+    A deterministic stand-in until the investigation agent does this itself."""
+    if not customer_id:
+        return []
+    rows = conn.execute(
+        """select id, invoice_id, type, status, amount_cents, card_last4, created_at from payments
+           where customer_id = %s and created_at > (select max(created_at) from payments where customer_id = %s)
+                 - make_interval(days => %s)
+           order by created_at desc""", (customer_id, customer_id, days)).fetchall()
+    for r in rows:
+        r["possible_duplicate"] = any(
+            o is not r and o["type"] == r["type"] == "charge" and o["status"] == r["status"] == "succeeded"
+            and o["amount_cents"] == r["amount_cents"] and abs((o["created_at"] - r["created_at"]).total_seconds()) < 86400
+            for o in rows)
+    return rows
 
 
 def run_stats(rows: list[dict]) -> dict[str, Any]:

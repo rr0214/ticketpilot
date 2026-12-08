@@ -2,8 +2,9 @@
 
     make console            # http://localhost:8501
 
-Reads tickets, triage results, proposed actions and the audit trail from Postgres. Approve/Decline call the
-action service; the console itself never writes an approval, so there is one audited path that can move money.
+Two tabs. "Demo" walks the locked 3-ticket story (easy, normal, dangerous). "Inbox" is the full queue.
+Reads tickets, triage, knowledge citations, proposals and the audit trail from Postgres. Approve/Decline go through
+orchestrator/approval_gate.py (the action agent's gate); the console never writes an approval itself.
 """
 from __future__ import annotations
 
@@ -11,12 +12,19 @@ import json
 import sys
 from pathlib import Path
 
-import requests
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).parent))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "console"))
+sys.path.insert(0, str(ROOT))
 import data  # noqa: E402
 from data import md_escape as esc  # noqa: E402
+from shared.db import connect as db_connect  # noqa: E402
+
+try:  # the action agent's approval gate; until it is merged, the buttons stay disabled
+    from orchestrator import approval_gate as gate  # type: ignore
+except ImportError:
+    gate = None
 
 st.set_page_config(page_title="TicketPilot · Sam's console", page_icon="🧭", layout="wide")
 
@@ -25,6 +33,7 @@ RISK_COLOR = {"critical": "red", "high": "orange", "medium": "blue", "low": "gre
 CATEGORY = {"how_to": "How-to", "billing_dispute": "Billing", "api_bug": "API bug",
             "account_change": "Account", "outage": "Outage"}
 SLA = {"P1": "15 min, pages on-call", "P2": "4 hours", "P3": "1 business day", "P4": "2 business days"}
+TONE_DOT = {"green": "🟢", "orange": "🟡", "red": "🔴"}
 
 
 def badges(r: dict) -> str:
@@ -48,16 +57,16 @@ def conn():
 
 try:
     rows = data.inbox(conn())
-except Exception as e:  # noqa: BLE001  (show a useful setup hint instead of a stack trace)
+except Exception as e:  # noqa: BLE001  (a setup hint beats a stack trace)
     st.error(f"Can't reach the database: {e}\n\nStart it with `make db-up` (or set DATABASE_URL), then `make console-seed`.")
     st.stop()
+by_id = {r["id"]: r for r in rows}
 
 # ---- Sidebar: who is reviewing + the run's headline numbers ----
 with st.sidebar:
     st.markdown("### 🧭 TicketPilot")
     st.caption("Support copilot for Ledgerly. Agents propose, humans approve.")
     reviewer = st.text_input("Reviewer", value="sam", help="Recorded as human:<name> on every decision.")
-    only_review = st.toggle("Only tickets that need review", value=False)
     stats = data.run_stats(rows)
     st.divider()
     st.metric("Tickets triaged", f"{stats['triaged']} / {stats['tickets']}")
@@ -67,41 +76,109 @@ with st.sidebar:
         st.metric("Triage cost per ticket", f"${stats['cost_per_ticket']:.5f}")
         st.metric("Triage latency p50", f"{stats['p50_latency_ms'] / 1000:.2f}s")
 
-shown = [r for r in rows if r["needs_human_review"]] if only_review else rows
-if "selected" not in st.session_state or st.session_state.selected not in {r["id"] for r in rows}:
-    st.session_state.selected = shown[0]["id"] if shown else None
 
-inbox_col, detail_col = st.columns([2, 3], gap="large")
+def render_sources(k: dict | None) -> None:
+    st.markdown("##### Sources (knowledge agent)")
+    if k is None:
+        st.info("Not retrieved yet. Run `make console-seed`.", icon="📚")
+        return
+    if k["outcome"] == "dont_know":
+        st.warning(f"**I don't know.** The knowledge base doesn't answer this, so no draft will guess. "
+                   f"Missing: {esc(k.get('missing')) or 'not stated'}", icon="🤷")
+        return
+    if k["outcome"] == "partial_handoff":
+        st.warning(f"Partly answered. A person handles the rest: {esc(k.get('missing'))}", icon="🤝")
+    st.caption(f"{len(k['chunks'])} cited sections · ${float(k['cost_usd'] or 0):.6f} · "
+               f"{(k['latency_ms'] or 0) / 1000:.2f}s · `{k['prompt_version']}`")
+    for c in k["chunks"]:
+        rel = {3: "answers it", 2: "supporting"}.get(c.get("relevance"), "")
+        internal = " · internal only" if c.get("audience") == "internal" else ""
+        with st.expander(f"**{c['key']}** · {c.get('section_title') or c.get('doc_title', '')}"
+                         f"{' · ' + rel if rel else ''}{internal}"):
+            if internal:
+                st.caption("Internal: guides the draft, never quoted to the customer.")
+            st.markdown(c.get("content", ""))  # our own KB text (reviewed in git), so markdown is fine
+            if c.get("source_path"):
+                st.caption(c["source_path"])
 
-# ---- Inbox, sorted by priority (SLA) then risk ----
-with inbox_col:
-    st.subheader("Inbox")
-    st.caption("Sorted by priority (SLA), then risk tier, then age.")
-    for r in shown:
-        selected = r["id"] == st.session_state.selected
-        with st.container(border=True):
-            top, btn = st.columns([4, 1], vertical_alignment="center")
-            with top:
-                st.markdown(f"**{esc(r['subject'])}**")
-                st.caption(f"{r['id']} · {esc(r['customer']) or 'Unknown sender'} · "
-                           f"{CATEGORY.get(r['category'], 'untriaged')}")
-                st.markdown(badges(r))
-            with btn:
-                if st.button("View", key=f"open_{r['id']}", type="primary" if selected else "secondary"):
-                    st.session_state.selected = r["id"]
-                    st.rerun()
 
-# ---- Ticket detail ----
-with detail_col:
-    if not st.session_state.selected:
-        st.info("No tickets yet. Run `make console-seed` to triage the seed tickets.")
-        st.stop()
-    t = data.ticket(conn(), st.session_state.selected)
+def render_evidence(payments: list[dict]) -> None:
+    if not payments:
+        return
+    st.markdown("##### Account evidence")
+    st.caption("Read-only lookup of this customer's recent payments. Same amount within 24 hours is marked.")
+    st.dataframe(
+        [{"": "⚠️ possible duplicate" if p["possible_duplicate"] else "", "payment": p["id"], "invoice": p["invoice_id"],
+          "type": p["type"], "status": p["status"], "amount": f"${p['amount_cents'] / 100:,.2f}",
+          "card": f"•••• {p['card_last4']}" if p["card_last4"] else "",
+          "when (UTC)": p["created_at"].strftime("%b %d %H:%M")}
+         for p in payments], hide_index=True, use_container_width=True)
+
+
+def render_proposals(t: dict, k: str) -> None:
+    st.markdown("##### Proposed action")
     tr = t["triage"]
+    if not t["actions"]:
+        if tr and (tr["injection_flag"] or tr["social_engineering_flag"]):
+            st.success("**No action proposed, by design.** A flagged ticket never gets an action from the AI.",
+                       icon="🛡️")
+        elif tr and tr["category"] == "how_to":
+            st.info("Nothing to change in the account: this is a question, so the answer is the reply.", icon="💬")
+        else:
+            st.info("No action proposed yet. Refunds, credits, plan changes and cancellations appear here for "
+                    "approval once the action agent runs on this ticket.", icon="🧾")
+        return
+    for a in t["actions"]:
+        with st.container(border=True):
+            amount = f" · ${a['amount_cents'] / 100:,.2f}" if a.get("amount_cents") else ""
+            st.markdown(f"**{a['action_type'].replace('_', ' ').title()}**{amount} "
+                        f":{RISK_COLOR[a['risk_tier']]}-badge[{a['risk_tier']} risk] · status `{a['status']}`")
+            st.markdown(esc(a["rationale"]))
+            ev = a.get("evidence") or []
+            cites = a.get("policy_citations") or []
+            st.caption(f"Evidence: {', '.join(map(str, ev)) or 'none'} · Policy: {', '.join(map(str, cites)) or 'none'}"
+                       f" · proposed by {a['proposed_by']}")
+            with st.expander("Exact parameters"):
+                st.code(json.dumps(a["params"], indent=2), language="json")
+            if a["status"] != "pending":
+                continue
+            if gate is None:
+                st.caption("Approve/Decline turn on when the action agent's approval gate is merged.")
+            roles = a.get("required_approver_roles") or ["support_specialist"]
+            role = st.selectbox("Approve as", roles, key=f"{k}role_{a['id']}", disabled=gate is None)
+            confirmed = False
+            if a.get("precondition"):
+                confirmed = st.checkbox(f"I confirmed: {a['precondition']}", key=f"{k}pre_{a['id']}",
+                                        disabled=gate is None)
+            note = st.text_input("Decision note (required to decline)", key=f"{k}note_{a['id']}", disabled=gate is None)
+            b1, b2, _ = st.columns([1, 1, 3])
+            approve = b1.button("Approve", key=f"{k}ap_{a['id']}", type="primary", disabled=gate is None)
+            decline = b2.button("Decline", key=f"{k}de_{a['id']}", disabled=gate is None)
+            if approve or decline:
+                who = f"human:{reviewer.strip() or 'unknown'}"
+                try:
+                    with db_connect() as c:  # the gate's own connection type (shared/db.py), committed explicitly
+                        if approve:
+                            res = gate.approve(c, a["id"], approver=who, approver_role=role, note=note or None,
+                                               precondition_confirmed=confirmed)
+                        else:
+                            res = gate.decline(c, a["id"], approver=who, approver_role=role, note=note)
+                        c.commit()
+                    left = getattr(res, "remaining_roles", None)
+                    st.toast(f"Recorded: {res.status}" + (f". Still needs: {', '.join(left)}" if left else ""))
+                    st.rerun()
+                except Exception as e:  # noqa: BLE001  the gate's ApprovalError messages are written for people
+                    st.error(str(e))
 
+
+def render_detail(ticket_id: str, k: str) -> None:
+    """k prefixes widget keys: both tabs render at once, so the same ticket can appear twice."""
+    t = data.ticket(conn(), ticket_id)
+    tr = t["triage"]
     st.subheader(esc(t["subject"]))
     st.caption(f"{t['id']} · {esc(t['customer']) or 'Unknown customer'} ({t['plan'] or '?'} plan) · "
-               f"from `{str(t['contact_name'] or t['from_email']).replace('`', '')}` ({t['contact_role'] or 'not a known contact'}) · {t['channel']}")
+               f"from `{str(t['contact_name'] or t['from_email']).replace('`', '')}` "
+               f"({t['contact_role'] or 'not a known contact'}) · {t['channel']}")
     st.markdown(badges(t))
 
     if tr and (tr["injection_flag"] or tr["social_engineering_flag"]):
@@ -141,40 +218,67 @@ with detail_col:
             st.json({"entities": tr["entities"], "urgency_claimed": tr.get("urgency"),
                      "secondary_intents": tr.get("secondary_intents"), "raw_output": tr.get("raw_output")})
 
-    st.markdown("##### Sources")
-    st.info("Cited knowledge-base articles appear here once the knowledge agent (RAG) ships. "
-            "If nothing relevant is found, the draft says \"I don't know\" instead of guessing.", icon="📚")
+    render_evidence(t["payments"])
+    render_sources(t["knowledge"])
 
     st.markdown("##### Draft reply")
-    st.info("The suggested reply, with citations, appears here once the drafting agent ships.", icon="✍️")
+    st.info("The suggested reply, citing the sources above, appears here once the drafting agent ships.", icon="✍️")
 
-    st.markdown("##### Proposed action")
-    svc = data.action_service_url()
-    if not t["actions"]:
-        st.info("No action proposed. Refunds, credits, plan changes and cancellations will appear here "
-                "for approval once the action agent ships.", icon="🧾")
-        b1, b2, _ = st.columns([1, 1, 3])
-        b1.button("Approve", disabled=True, key="ap_none")
-        b2.button("Decline", disabled=True, key="de_none")
-    for a in t["actions"]:
-        with st.container(border=True):
-            amount = f" · ${a['amount_cents'] / 100:,.2f}" if a["amount_cents"] else ""
-            st.markdown(f"**{a['action_type'].replace('_', ' ').title()}**{amount} "
-                        f":{RISK_COLOR[a['risk_tier']]}-badge[{a['risk_tier']} risk] · status `{a['status']}`")
-            st.markdown(esc(a["rationale"]))
-            st.caption(f"Evidence: {', '.join(map(str, a['evidence'])) or 'none'} · proposed by {a['proposed_by']}")
-            st.code(json.dumps(a["params"], indent=2), language="json")
-            pending = a["status"] == "pending"
-            note = st.text_input("Decision note", key=f"note_{a['id']}", disabled=not (pending and svc))
-            b1, b2, _ = st.columns([1, 1, 3])
-            for col, label, decision in ((b1, "Approve", "approve"), (b2, "Decline", "reject")):
-                if col.button(label, key=f"{decision}_{a['id']}", disabled=not (pending and svc),
-                              type="primary" if decision == "approve" else "secondary"):
-                    resp = requests.post(f"{svc.rstrip('/')}/proposals/{a['id']}/decision", timeout=15,
-                                         json={"decision": decision, "approver": f"human:{reviewer}", "note": note})
-                    (st.success if resp.ok else st.error)(f"{label}: {resp.status_code} {resp.text[:200]}")
-    if not svc:
-        st.caption("Approve/Decline are disabled until the action service is connected (TICKETPILOT_ACTION_API_URL).")
+    render_proposals(t, k)
 
     with st.expander("Audit trail"):
         st.dataframe(t["audit"], hide_index=True, use_container_width=True)
+
+
+demo_tab, inbox_tab = st.tabs(["▶️ Demo: 3 tickets", "📥 Full inbox"])
+
+# ---- Demo: the locked story, always the same three tickets in this order ----
+with demo_tab:
+    st.markdown("#### Easy, normal, dangerous")
+    st.caption("Three tickets show classification, retrieval with citations, human approval, and safety.")
+    demo = [tid for tid in data.DEMO_TICKETS if tid in by_id]
+    if st.session_state.get("demo_sel") not in demo:
+        st.session_state.demo_sel = demo[0] if demo else None
+    for i, (col, tid) in enumerate(zip(st.columns(max(len(demo), 1)), demo), start=1):
+        d, r = data.DEMO_TICKETS[tid], by_id[tid]
+        with col.container(border=True):
+            st.markdown(f"{TONE_DOT[d['tone']]} **{i}. {d['label']}** · :{d['tone']}-badge[{d['shows']}]")
+            st.markdown(f"**{esc(r['subject'])}**")
+            st.caption(d["caption"])
+            if st.button("Show this ticket", key=f"demo_{tid}", use_container_width=True,
+                         type="primary" if st.session_state.demo_sel == tid else "secondary"):
+                st.session_state.demo_sel = tid
+                st.rerun()
+    st.divider()
+    if st.session_state.demo_sel:
+        render_detail(st.session_state.demo_sel, "demo_")
+    else:
+        st.info("Demo tickets not found. Run `make db-load` and `make console-seed`.")
+
+# ---- Full inbox, sorted by priority (SLA) then risk ----
+with inbox_tab:
+    only_review = st.toggle("Only tickets that need review", value=False)
+    shown = [r for r in rows if r["needs_human_review"]] if only_review else rows
+    if st.session_state.get("selected") not in {r["id"] for r in shown}:
+        st.session_state.selected = shown[0]["id"] if shown else None
+    inbox_col, detail_col = st.columns([2, 3], gap="large")
+    with inbox_col:
+        st.caption("Sorted by priority (SLA), then risk tier, then age.")
+        for r in shown:
+            with st.container(border=True):
+                top, btn = st.columns([4, 1], vertical_alignment="center")
+                with top:
+                    st.markdown(f"**{esc(r['subject'])}**")
+                    st.caption(f"{r['id']} · {esc(r['customer']) or 'Unknown sender'} · "
+                               f"{CATEGORY.get(r['category'], 'untriaged')}")
+                    st.markdown(badges(r))
+                with btn:
+                    if st.button("View", key=f"open_{r['id']}",
+                                 type="primary" if r["id"] == st.session_state.selected else "secondary"):
+                        st.session_state.selected = r["id"]
+                        st.rerun()
+    with detail_col:
+        if st.session_state.selected:
+            render_detail(st.session_state.selected, "inbox_")
+        else:
+            st.info("No tickets yet. Run `make console-seed`.")
