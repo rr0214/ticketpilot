@@ -47,7 +47,11 @@ def run_live(rows: list[dict], model: str | None, concurrency: int, run_id: str)
         with tracing.ticket_span(None, name=f"triage eval {r['id']}", public=True, content=True, experiment=exp,
                                  tags=["eval", "golden_v1", r["slice"]], eval_run_id=run_id, golden_id=r["id"],
                                  dataset="golden_v1") as root:
+            tracing.set_io(root, input={"golden_id": r["id"], "subject": r["ticket_subject"], "body": r["ticket_body"],
+                                        "requester_role": r.get("requester_role")})
             res = agent.triage(r["ticket_subject"], r["ticket_body"], r.get("requester_role"))
+            tracing.set_io(root, output={"decision": res.decision.model_dump() if res.decision else None,
+                                         "expected": langfuse_sync.expected(r), "error": res.error})
             root_span_id = tracing.span_id(root)
         return {
             "id": r["id"],

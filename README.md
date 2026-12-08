@@ -8,7 +8,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 
 | Area | Status | Evidence |
 |---|---|---|
-| Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T172957Z_replay.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
+| Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T173236Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
 | Grounded drafts with retrieval and citations | Not started | |
 | MCP server (read tools, proposal-only writes) | Not started | |
 | PII redaction | Not started | |
