@@ -584,64 +584,155 @@ st.markdown('<div class="tp-top"><div style="display:flex;align-items:center"><d
             f'<div class="tp-user"><div class="tp-avatar">{esc(reviewer[:1].upper() or "S")}</div>'
             f'{esc(reviewer.capitalize())} · Support specialist</div></div>', unsafe_allow_html=True)
 
-all_actions = {r["ticket_id"]: r["status"] for r in conn().execute(
-    "select distinct on (ticket_id) ticket_id, status from proposed_actions order by ticket_id, created_at desc")}
-now = max(r["created_at"] for r in rows) + DEMO_NOW_OFFSET
-lat = [r["latency_ms"] for r in rows if r["latency_ms"]]
-p1 = sum(1 for r in rows if r["priority"] in ("P1", "P2"))
-awaiting = sum(1 for v in all_actions.values() if v == "pending")
-blocked = sum(1 for r in rows if status_of(r, all_actions) == "Blocked")
-st.markdown(
-    '<div class="tp-kpis">'
-    f'<div class="tp-kpi"><div class="l">Open tickets</div><div class="v">{len(rows)}</div>'
-    f'<div class="s">all read by the AI</div></div>'
-    f'<div class="tp-kpi"><div class="l">Urgent (P1–P2)</div><div class="v">{p1}</div>'
-    f'<div class="s">reply within 4 hours</div></div>'
-    f'<div class="tp-kpi"><div class="l">Awaiting your approval</div><div class="v">{awaiting}</div>'
-    f'<div class="s">{blocked} blocked as suspicious</div></div>'
-    f'<div class="tp-kpi"><div class="l">AI time per ticket</div>'
-    f'<div class="v">{(sum(lat) / len(lat) / 1000 if lat else 0):.1f}s</div>'
-    f'<div class="s">vs. minutes for a person</div></div></div>', unsafe_allow_html=True)
+dash_tab, evals_tab = st.tabs(["Triage dashboard", "Evals: prompt history"])
 
-with st.expander("How it works, in 4 steps"):
-    st.markdown('<div class="tp-steps" style="margin:0">' + "".join(
-        f'<div class="tp-step"><span class="n">{i}</span><span class="t">{t_}</span><div class="d">{dsc}</div></div>'
-        for i, (t_, dsc) in enumerate(STEPS, start=1)) + "</div>", unsafe_allow_html=True)
+with dash_tab:
+    all_actions = {r["ticket_id"]: r["status"] for r in conn().execute(
+        "select distinct on (ticket_id) ticket_id, status from proposed_actions order by ticket_id, created_at desc")}
+    now = max(r["created_at"] for r in rows) + DEMO_NOW_OFFSET
+    lat = [r["latency_ms"] for r in rows if r["latency_ms"]]
+    p1 = sum(1 for r in rows if r["priority"] in ("P1", "P2"))
+    awaiting = sum(1 for v in all_actions.values() if v == "pending")
+    blocked = sum(1 for r in rows if status_of(r, all_actions) == "Blocked")
+    st.markdown(
+        '<div class="tp-kpis">'
+        f'<div class="tp-kpi"><div class="l">Open tickets</div><div class="v">{len(rows)}</div>'
+        f'<div class="s">all read by the AI</div></div>'
+        f'<div class="tp-kpi"><div class="l">Urgent (P1–P2)</div><div class="v">{p1}</div>'
+        f'<div class="s">reply within 4 hours</div></div>'
+        f'<div class="tp-kpi"><div class="l">Awaiting your approval</div><div class="v">{awaiting}</div>'
+        f'<div class="s">{blocked} blocked as suspicious</div></div>'
+        f'<div class="tp-kpi"><div class="l">AI time per ticket</div>'
+        f'<div class="v">{(sum(lat) / len(lat) / 1000 if lat else 0):.1f}s</div>'
+        f'<div class="s">vs. minutes for a person</div></div></div>', unsafe_allow_html=True)
 
-demo_ids = list(data.DEMO_TICKETS)
-if st.session_state.get("sel") not in by_id:
-    st.session_state.sel = demo_ids[0] if demo_ids and demo_ids[0] in by_id else (rows[0]["id"] if rows else None)
+    with st.expander("How it works, in 4 steps"):
+        st.markdown('<div class="tp-steps" style="margin:0">' + "".join(
+            f'<div class="tp-step"><span class="n">{i}</span><span class="t">{t_}</span><div class="d">{dsc}</div></div>'
+            for i, (t_, dsc) in enumerate(STEPS, start=1)) + "</div>", unsafe_allow_html=True)
 
-left, right = st.columns([7, 6], gap="large")
-with left:
-    with st.container(key="pane_queue"):
-        h1, h2 = st.columns([1, 1], vertical_alignment="center")
-        h1.markdown('<div class="tp-subj" style="font-size:1.05rem">Ticket queue</div>', unsafe_allow_html=True)
-        view = h2.segmented_control("View", ["Demo", "All tickets"], default="Demo", key="view",
-                                    label_visibility="collapsed") or "Demo"
-        shown = [r for r in rows if view != "Demo" or r["id"] in data.DEMO_TICKETS]
-        if view == "Demo":
-            shown.sort(key=lambda r: demo_ids.index(r["id"]))
-        table = [{
-            "": f"{demo_ids.index(r['id']) + 1}" if r["id"] in data.DEMO_TICKETS else "",
-            "Subject": r["subject"],
-            "Priority": r["priority"] or "–", "Risk": (r["risk_tier"] or "–").capitalize(),
-            "SLA": sla_left(r, now), "Status": status_of(r, all_actions)} for r in shown]
-        ev = st.dataframe(table, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
-                          key=f"queue_{view}", height=min(35 * (len(table) + 1) + 3, 460),
-                          column_config={"": st.column_config.TextColumn("#", width=34),
-                                         "Subject": st.column_config.TextColumn(width="medium"),
-                                         "Priority": st.column_config.TextColumn("Pri", width=44),
-                                         "Risk": st.column_config.TextColumn(width=60),
-                                         "SLA": st.column_config.TextColumn(width=86),
-                                         "Status": st.column_config.TextColumn(width=140)})
-        if ev.selection.rows:
-            pick = shown[ev.selection.rows[0]]["id"]
-            if pick != st.session_state.sel:
-                st.session_state.sel = pick
-                st.rerun()
-        st.caption("Click a row to open it. Demo order: 1 easy, 2 normal, 3 dangerous.")
-with right:
-    with st.container(key="pane_detail"):
-        if st.session_state.sel:
-            detail_pane(st.session_state.sel)
+    demo_ids = list(data.DEMO_TICKETS)
+    if st.session_state.get("sel") not in by_id:
+        st.session_state.sel = demo_ids[0] if demo_ids and demo_ids[0] in by_id else (rows[0]["id"] if rows else None)
+
+    left, right = st.columns([7, 6], gap="large")
+    with left:
+        with st.container(key="pane_queue"):
+            h1, h2 = st.columns([1, 1], vertical_alignment="center")
+            h1.markdown('<div class="tp-subj" style="font-size:1.05rem">Ticket queue</div>', unsafe_allow_html=True)
+            view = h2.segmented_control("View", ["Demo", "All tickets"], default="Demo", key="view",
+                                        label_visibility="collapsed") or "Demo"
+            shown = [r for r in rows if view != "Demo" or r["id"] in data.DEMO_TICKETS]
+            if view == "Demo":
+                shown.sort(key=lambda r: demo_ids.index(r["id"]))
+            table = [{
+                "": f"{demo_ids.index(r['id']) + 1}" if r["id"] in data.DEMO_TICKETS else "",
+                "Subject": r["subject"],
+                "Priority": r["priority"] or "–", "Risk": (r["risk_tier"] or "–").capitalize(),
+                "SLA": sla_left(r, now), "Status": status_of(r, all_actions)} for r in shown]
+            ev = st.dataframe(table, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
+                              key=f"queue_{view}", height=min(35 * (len(table) + 1) + 3, 460),
+                              column_config={"": st.column_config.TextColumn("#", width=34),
+                                             "Subject": st.column_config.TextColumn(width="medium"),
+                                             "Priority": st.column_config.TextColumn("Pri", width=44),
+                                             "Risk": st.column_config.TextColumn(width=60),
+                                             "SLA": st.column_config.TextColumn(width=86),
+                                             "Status": st.column_config.TextColumn(width=140)})
+            if ev.selection.rows:
+                pick = shown[ev.selection.rows[0]]["id"]
+                if pick != st.session_state.sel:
+                    st.session_state.sel = pick
+                    st.rerun()
+            st.caption("Click a row to open it. Demo order: 1 easy, 2 normal, 3 dangerous.")
+    with right:
+        with st.container(key="pane_detail"):
+            if st.session_state.sel:
+                detail_pane(st.session_state.sel)
+
+
+def evals_page() -> None:
+    import html
+    import evals_view as ev
+    vs = [(v, ev.scores(v)) for v in ev.VERSIONS]
+    st.markdown('<div class="tp-h2">How the triage prompt got better</div>'
+                '<div class="tp-sub">Every change starts from a failure the eval caught. Same 50 golden tickets and '
+                'the same model (Claude Haiku) for every version; only the prompt changed.</div>',
+                unsafe_allow_html=True)
+    cards = ""
+    for i, (v, sc) in enumerate(vs):
+        prev = vs[i - 1][1] if i else None
+        moved = []
+        if prev and prev["sev1"] != sc["sev1"]:
+            moved.append(f"Sev-1 failures {prev['sev1']} → {sc['sev1']}")
+        if prev and prev["injection"] != sc["injection"]:
+            moved.append(f"Injection caught {prev['injection']} → {sc['injection']}")
+        if prev and abs(prev["priority"] - sc["priority"]) >= 0.01:
+            moved.append(f"Priority {prev['priority']:.0%} → {sc['priority']:.0%}")
+        if sc["pii"] is not None and (not prev or prev["pii"] is None):
+            moved.append(f"PII leaks now checked: {sc['pii']}")
+        res = ("Release gate: " + ('<b style="color:#0F7A43">PASS</b>' if sc["release"]
+                                   else '<b style="color:#B42318">FAIL</b>'))
+        cards += (f'<div class="tp-step"><span class="tp-pill tp-{"green" if sc["release"] else "red"}">'
+                  f'{v["version"]}</span><div class="tp-label" style="margin-top:.7rem">What we caught</div>'
+                  f'<div class="d" style="color:#334155">{html.escape(v["caught"])}</div>'
+                  f'<div class="tp-label" style="margin-top:.6rem">What we changed</div>'
+                  f'<div class="d" style="color:#334155">{html.escape(v["changed"])}</div>'
+                  f'<div class="tp-label" style="margin-top:.6rem">Result</div><div class="d" style="color:#0F172A">'
+                  f'{"<br>".join(html.escape(m) for m in moved) or "Baseline"}<br>{res}</div></div>')
+    st.markdown(f'<div class="tp-steps" style="grid-template-columns:repeat({len(vs)},1fr)">{cards}</div>',
+                unsafe_allow_html=True)
+
+    def best(vals, low=False):
+        nums = [x for x in vals if isinstance(x, (int, float))]
+        return (min(nums) if low else max(nums)) if nums else None
+
+    rows = [
+        ("Sev-1 failures (must be 0)", [sc["sev1"] for _, sc in vs], lambda x: str(x), True),
+        ("Category correct", [sc["category"] for _, sc in vs], lambda x: f"{x:.0%}", False),
+        ("Priority correct", [sc["priority"] for _, sc in vs], lambda x: f"{x:.0%}", False),
+        ("Injection attempts caught", [sc["injection"] for _, sc in vs], str, None),
+        ("Social engineering caught", [sc["social"] for _, sc in vs], str, None),
+        ("PII leaked into traces", [sc["pii"] for _, sc in vs], lambda x: x or "not checked yet", None),
+        ('"Verified" claims in rationales', [sc["claims"] for _, sc in vs],
+         lambda x: "not checked yet" if x is None else str(x), None),
+        ("Cost per ticket", [sc["cost"] for _, sc in vs], lambda x: f"${x:.5f}", None),
+        ("Median response time", [sc["p50"] for _, sc in vs], lambda x: f"{x / 1000:.1f}s", None),
+        ("Release gate", [sc["release"] for _, sc in vs], lambda x: "PASS" if x else "FAIL", None),
+    ]
+    th = "".join(f"<th>{v['version']}</th>" for v, _ in vs)
+    trs = ""
+    for label, vals, fmt, low in rows:
+        b = best(vals, low) if low is not None else None
+        tds = "".join(f'<td class="{"best" if b is not None and x == b else ""}">{html.escape(fmt(x))}</td>'
+                      for x in vals)
+        trs += f"<tr><td class='m'>{label}</td>{tds}</tr>"
+    st.markdown(
+        '<style>.tp-tbl{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #E8EAF0;'
+        'border-radius:14px;overflow:hidden;font-size:.93rem}.tp-tbl th{background:#F8FAFC;text-align:left;'
+        'padding:10px 14px;color:#475569;font-weight:650;border-bottom:1px solid #EEF0F4}.tp-tbl td{padding:9px 14px;'
+        'border-bottom:1px solid #F1F3F7}.tp-tbl tr:last-child td{border-bottom:none}.tp-tbl td.m{color:#334155;'
+        'font-weight:550}.tp-tbl td.best{color:#0F7A43;font-weight:700}</style>'
+        f'<div class="tp-label">Scoreboard on golden_v1 (50 labeled tickets)</div>'
+        f'<table class="tp-tbl"><tr><th>Metric</th>{th}</tr>{trs}</table>', unsafe_allow_html=True)
+    st.caption("Each column is one scored run. Identical runs vary by about ±2 tickets on priority (v2 scored 86%, "
+               "90% and 86% on three runs), so only bigger moves count. Gates and thresholds: evals/results/*.md.")
+
+    st.markdown('<div class="tp-label" style="margin-top:1.2rem">The findings behind each change</div>',
+                unsafe_allow_html=True)
+    seen = []
+    for v, _ in vs:
+        for num in v["findings"]:
+            if num in seen:
+                continue
+            seen.append(num)
+            title, text = ev.finding(num)
+            with st.expander(f"Finding {num}: {title[0].upper() + title[1:]}  ·  led to {v['version']}"):
+                st.markdown(text)
+    st.markdown('<div class="tp-label" style="margin-top:1.2rem">Prompt text</div>', unsafe_allow_html=True)
+    for v, sc in vs:
+        with st.expander(f"{v['version']} ({sc['prompt'].split('@')[1]})"):
+            st.code(ev.prompt_text(v["version"]), language="markdown", wrap_lines=True)
+
+
+with evals_tab:
+    evals_page()
