@@ -99,11 +99,16 @@ def run_live(rows: list[dict], drafter: str, concurrency: int, run_id: str) -> l
             "cost_usd": run.cost_usd, "tokens": run.tokens(), "latency_ms": run.latency_ms, "trace_id": run.trace_id,
         }
 
-    first = one(rows[0])  # warm the prompt caches (triage prompt, action policy pack) before the parallel burst
+    # Warm both prompt caches (triage prompt, ~10K-token action policy pack) with one billing ticket before the
+    # parallel burst. Otherwise 6 concurrent Sonnet calls each pay a cache write (~$0.043 instead of ~$0.006),
+    # which measures cold starts, not steady-state cost. Ordering uses the label only; scoring never does.
+    w = next(i for i, r in enumerate(rows) if r["expected_category"] == "billing_dispute")
+    first = one(rows[w])
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        rest = list(pool.map(one, rows[1:]))
+        rest = list(pool.map(one, rows[:w] + rows[w + 1:]))
     tracing.shutdown()
-    return [first, *rest]
+    out = {r["id"]: r for r in [first, *rest]}
+    return [out[r["id"]] for r in rows]
 
 
 # ------------------------------------------------------------------------------------------------ score

@@ -49,9 +49,12 @@ def save(conn: psycopg.Connection, run: PipelineRun) -> int:
                      prompt_version=f"{dr.prompt_version}@{dr.prompt_sha}", usage=dr.usage, cost_usd=dr.cost_usd,
                      latency_ms=dr.latency_ms,
                      outcome="error" if dr.error else ("blocked" if getattr(dr, "blocked", False) else "ok"),
-                     detail={"mode": dr.draft.mode if dr.draft else None, "error": dr.error,
-                             "citations": list(dr.draft.citations) if dr.draft else [], "trace_id": dr.trace_id,
-                             "checks_failed": list(getattr(dr.draft, "checks_failed", []) or []) if dr.draft else []})
+                     # Same detail shape the drafting agent's own console reader expects (agreed 2026-12-09).
+                     detail={"draft": dr.draft.model_dump() if dr.draft is not None else None,
+                             "blocked": getattr(dr, "blocked", False),
+                             "skipped_reason": getattr(dr, "skipped_reason", None),
+                             "model_called": getattr(dr, "model_called", True), "trace_id": dr.trace_id,
+                             "error": dr.error})
         steps = sorted((s.as_dict() for s in run.steps), key=lambda s: STEP_ORDER.get(s["step"], 9))
         tok = run.tokens()
         log_step(conn, ticket_id=t.ticket_id, step="route", actor="system:orchestrator", model=None,
