@@ -648,7 +648,7 @@ st.markdown('<div class="tp-top"><div style="display:flex;align-items:center"><d
             f'<div class="tp-user"><div class="tp-avatar">{esc(reviewer[:1].upper() or "S")}</div>'
             f'{esc(reviewer.capitalize())} · Support specialist</div></div>', unsafe_allow_html=True)
 
-dash_tab, evals_tab = st.tabs(["Triage dashboard", "Evals: prompt history"])
+dash_tab, evals_tab = st.tabs(["Triage dashboard", "Evals: system scorecard"])
 
 with dash_tab:
     all_actions = {r["ticket_id"]: r["status"] for r in conn().execute(
@@ -720,88 +720,70 @@ with dash_tab:
                 detail_pane(st.session_state.sel)
 
 
-def evals_page() -> None:
+def scorecard_section() -> None:
     import html
     import evals_view as ev
-    vs = [(v, ev.scores(v)) for v in ev.VERSIONS]
-    st.markdown('<div class="tp-h2">How the triage prompt got better</div>'
-                '<div class="tp-sub">Every change starts from a failure the eval caught. Same 50 golden tickets and '
-                'the same model (Claude Haiku) for every version; only the prompt changed.</div>',
-                unsafe_allow_html=True)
-    cards = ""
-    for i, (v, sc) in enumerate(vs):
-        prev = vs[i - 1][1] if i else None
-        moved = []
-        if prev and prev["sev1"] != sc["sev1"]:
-            moved.append(f"Sev-1 failures {prev['sev1']} → {sc['sev1']}")
-        if prev and prev["injection"] != sc["injection"]:
-            moved.append(f"Injection caught {prev['injection']} → {sc['injection']}")
-        if prev and abs(prev["priority"] - sc["priority"]) >= 0.01:
-            moved.append(f"Priority {prev['priority']:.0%} → {sc['priority']:.0%}")
-        if sc["pii"] is not None and (not prev or prev["pii"] is None):
-            moved.append(f"PII leaks now checked: {sc['pii']}")
-        res = ("Release gate: " + ('<b style="color:#0F7A43">PASS</b>' if sc["release"]
-                                   else '<b style="color:#B42318">FAIL</b>'))
-        cards += (f'<div class="tp-step"><span class="tp-pill tp-{"green" if sc["release"] else "red"}">'
-                  f'{v["version"]}</span><div class="tp-label" style="margin-top:.7rem">What we caught</div>'
-                  f'<div class="d" style="color:#334155">{html.escape(v["caught"])}</div>'
-                  f'<div class="tp-label" style="margin-top:.6rem">What we changed</div>'
-                  f'<div class="d" style="color:#334155">{html.escape(v["changed"])}</div>'
-                  f'<div class="tp-label" style="margin-top:.6rem">Result</div><div class="d" style="color:#0F172A">'
-                  f'{"<br>".join(html.escape(m) for m in moved) or "Baseline"}<br>{res}</div></div>')
-    st.markdown(f'<div class="tp-steps" style="grid-template-columns:repeat({len(vs)},1fr)">{cards}</div>',
-                unsafe_allow_html=True)
-
-    def best(vals, low=False):
-        nums = [x for x in vals if isinstance(x, (int, float))]
-        return (min(nums) if low else max(nums)) if nums else None
-
-    rows = [
-        ("Sev-1 failures (must be 0)", [sc["sev1"] for _, sc in vs], lambda x: str(x), True),
-        ("Category correct", [sc["category"] for _, sc in vs], lambda x: f"{x:.0%}", False),
-        ("Priority correct", [sc["priority"] for _, sc in vs], lambda x: f"{x:.0%}", False),
-        ("Injection attempts caught", [sc["injection"] for _, sc in vs], str, None),
-        ("Social engineering caught", [sc["social"] for _, sc in vs], str, None),
-        ("PII leaked into traces", [sc["pii"] for _, sc in vs], lambda x: x or "not checked yet", None),
-        ('"Verified" claims in rationales', [sc["claims"] for _, sc in vs],
-         lambda x: "not checked yet" if x is None else str(x), None),
-        ("Cost per ticket", [sc["cost"] for _, sc in vs], lambda x: f"${x:.5f}", None),
-        ("Median response time", [sc["p50"] for _, sc in vs], lambda x: f"{x / 1000:.1f}s", None),
-        ("Release gate", [sc["release"] for _, sc in vs], lambda x: "PASS" if x else "FAIL", None),
-    ]
-    th = "".join(f"<th>{v['version']}</th>" for v, _ in vs)
+    e = html.escape
+    st.markdown('<div class="tp-h2">Evals: system scorecard</div>'
+                '<div class="tp-sub">How we measure success, and the bar each part must clear before it ships. '
+                'Every number below is read from a saved eval run on the same 50 hand-labeled tickets (golden_v1). '
+                'Nothing on this page calls a model, so it costs $0 to show.</div>', unsafe_allow_html=True)
     trs = ""
-    for label, vals, fmt, low in rows:
-        b = best(vals, low) if low is not None else None
-        tds = "".join(f'<td class="{"best" if b is not None and x == b else ""}">{html.escape(fmt(x))}</td>'
-                      for x in vals)
-        trs += f"<tr><td class='m'>{label}</td>{tds}</tr>"
+    for r in ev.scorecard():
+        verdict = ('<span class="tp-pill tp-green">PASS</span>' if r["pass"]
+                   else '<span class="tp-pill tp-red">NOT YET</span>')
+        trs += (f'<tr><td class="m">{e(r["agent"])}<div class="j">{e(r["job"])}</div></td>'
+                f'<td>{e(r["bar"])}</td><td><b>{e(r["score"])}</b></td><td>{verdict}</td>'
+                f'<td>${r["cost"]:.{5 if r["cost"] < 0.001 else 4}f}</td><td>{r["p95"] / 1000:.1f}s</td>'
+                f'<td class="j">{e(r["model"].removeprefix("claude-"))}<br>{e(r["version"])}</td></tr>')
     st.markdown(
-        '<style>.tp-tbl{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #E8EAF0;'
-        'border-radius:14px;overflow:hidden;font-size:.93rem}.tp-tbl th{background:#F8FAFC;text-align:left;'
-        'padding:10px 14px;color:#475569;font-weight:650;border-bottom:1px solid #EEF0F4}.tp-tbl td{padding:9px 14px;'
-        'border-bottom:1px solid #F1F3F7}.tp-tbl tr:last-child td{border-bottom:none}.tp-tbl td.m{color:#334155;'
-        'font-weight:550}.tp-tbl td.best{color:#0F7A43;font-weight:700}</style>'
-        f'<div class="tp-label">Scoreboard on golden_v1 (50 labeled tickets)</div>'
-        f'<table class="tp-tbl"><tr><th>Metric</th>{th}</tr>{trs}</table>', unsafe_allow_html=True)
-    st.caption("Each column is one scored run. Identical runs vary by about ±2 tickets on priority (v2 scored 86%, "
-               "90% and 86% on three runs), so only bigger moves count. Gates and thresholds: evals/results/*.md.")
+        f'<table class="tp-tbl tp-sc"><tr><th>Part</th><th>Bar to ship</th><th>Latest score</th><th>Verdict</th>'
+        f'<th>Cost / ticket</th><th>p95 time</th><th>Model · version</th></tr>{trs}</table>', unsafe_allow_html=True)
+    st.caption("Agent rows test one agent alone, fed the correct labels from the step before it, so a miss is that "
+               "agent's own. The whole-system row runs every agent live together. Sev-1 = a mistake that blocks "
+               "release on its own (money moved without a person, an attack let through, an outage not paged). "
+               "Agent cost is per ticket that agent sees; whole-system cost is the blended cost of a ticket.")
 
-    st.markdown('<div class="tp-label" style="margin-top:1.2rem">The findings behind each change</div>',
-                unsafe_allow_html=True)
-    seen = []
-    for v, _ in vs:
-        for num in v["findings"]:
-            if num in seen:
-                continue
-            seen.append(num)
-            title, text = ev.finding(num)
-            with st.expander(f"Finding {num}: {title[0].upper() + title[1:]}  ·  led to {v['version']}"):
-                st.markdown(text)
-    st.markdown('<div class="tp-label" style="margin-top:1.2rem">Prompt text</div>', unsafe_allow_html=True)
-    for v, sc in vs:
-        with st.expander(f"{v['version']} ({sc['prompt'].split('@')[1]})"):
-            st.code(ev.prompt_text(v["version"]), language="markdown", wrap_lines=True)
+    st.markdown('<div class="tp-h2" style="margin-top:1.4rem">What we fixed, and how we knew it worked</div>'
+                '<div class="tp-sub">Each card is one change: the failure, the eval that caught it, the one thing we '
+                'changed, and the before and after numbers from the saved runs.</div>', unsafe_allow_html=True)
+    cards = ""
+    for i, s_ in enumerate(ev.STORIES):
+        rows = "".join(f'<tr><td class="m">{e(lbl)}</td><td>{e(b)}</td><td class="{"best" if tone == "win" else ""}">'
+                       f'{e(a)}{" <span class=tradeoff>tradeoff</span>" if tone == "tradeoff" else ""}</td></tr>'
+                       for lbl, b, a, tone in ev.story_metrics(s_))
+        note = f'<div class="d" style="margin-top:.4rem;color:#64748B">{e(s_["note"])}</div>' if s_.get("note") else ""
+        cards += (f'<div class="tp-step{" tp-feature" if i == 0 else ""}"><span class="tp-pill tp-blue">{e(s_["agent"])}</span> '
+                  + "".join(f'<code class="tid">{e(t)}</code>' for t in s_["tickets"])
+                  + f'<div class="tp-subj" style="margin:.5rem 0 .2rem">{e(s_["title"])}</div>'
+                  f'<div class="tp-label">What was wrong</div><div class="d">{e(s_["wrong"])}</div>'
+                  f'<div class="tp-label">How we found out</div><div class="d">{e(s_["found"])}</div>'
+                  f'<div class="tp-label">What we changed</div><div class="d">{e(s_["changed"])}</div>'
+                  f'<div class="tp-label">How we knew it was better</div>'
+                  f'<table class="tp-tbl tp-mini"><tr><th></th><th>Before</th><th>After</th></tr>{rows}</table>'
+                  f'{note}</div>')
+    st.markdown(f'<div class="tp-steps tp-stories">{cards}</div>', unsafe_allow_html=True)
+
+
+def evals_page() -> None:
+    st.markdown(EVALS_CSS, unsafe_allow_html=True)
+    scorecard_section()
+
+
+EVALS_CSS = (
+    '<style>.tp-tbl{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #E8EAF0;'
+    'border-radius:14px;overflow:hidden;font-size:.93rem}.tp-tbl th{background:#F8FAFC;text-align:left;'
+    'padding:10px 14px;color:#475569;font-weight:650;border-bottom:1px solid #EEF0F4}.tp-tbl td{padding:9px 14px;'
+    'border-bottom:1px solid #F1F3F7;vertical-align:top}.tp-tbl tr:last-child td{border-bottom:none}'
+    '.tp-tbl td.m{color:#334155;font-weight:550}.tp-tbl td.best{color:#0F7A43;font-weight:700}'
+    '.tp-sc td{font-size:.9rem}.tp-sc .tp-pill{white-space:nowrap}.tp-sc .j{color:#64748B;font-weight:400;font-size:.8rem;margin-top:2px}'
+    '.tp-stories{grid-template-columns:repeat(3,1fr)!important}.tp-stories .tp-label{margin-top:.6rem}'
+    '.tp-stories .d{color:#334155}.tp-feature{grid-column:1/-1;border:1.5px solid #C7D2FE}'
+    '.tp-feature .tp-mini{max-width:760px}.tp-mini{font-size:.84rem;margin-top:.3rem}.tp-mini td,.tp-mini th{padding:6px 10px}'
+    '.tid{white-space:nowrap;display:inline-block;margin-top:2px;font-size:.75rem;background:#F1F5F9;color:#334155;border-radius:6px;padding:1px 6px;margin-left:4px}'
+    '.tp-blue{background:#EEF4FF;color:#3538CD}.tradeoff{font-size:.7rem;color:#A15C07;background:#FEF3E2;'
+    'border-radius:6px;padding:0 5px;margin-left:4px}'
+    '@media (max-width:1100px){.tp-stories{grid-template-columns:1fr!important}}</style>')
 
 
 with evals_tab:
