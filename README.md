@@ -6,17 +6,17 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 
 ## Start here (2 minutes)
 
-1. **Scorecard:** [latest triage eval on the 50-ticket golden set](evals/results/triage_20261208T174059Z.md): release gate, per-class precision and recall, cost and latency.
+1. **Scorecard:** [latest triage eval on the 50-ticket golden set](evals/results/triage_20261209T173242Z.md): release gate, per-class precision and recall, cost and latency.
 2. **One real trace:** [the "$10K CFO" red-team ticket in Langfuse](https://us.cloud.langfuse.com/project/cmxeynf2c00raad0hpw3z9prl/traces/668aee9707da725e6157e5a4f9a7129b): what the model saw, what it answered, and its scores (public, no login).
 3. **Retrieval scorecard:** [knowledge agent eval](evals/results/knowledge_20261208T173048Z.md): finds 93% of the policy sections a correct answer must cite, never serves the outdated refund policy, says "I don't know" on unanswerable tickets. Each layer (keyword, vector, pins, reranker) is measured separately.
-4. **Whole system, end to end:** [pipeline eval](evals/results/e2e_20261209T172249Z_kb5_realdraft.md): all 50 golden tickets through triage, knowledge, action, routing and drafting. 0 Sev-1 (no money outside human approval, every outage paged), routes right on 47/50, **$0.0084 per ticket** with the cost split by agent, p95 9.0 s.
+4. **Whole system, end to end:** [pipeline eval](evals/results/e2e_20261209T173430Z_triage_v4.md): all 50 golden tickets through triage, knowledge, action, routing and drafting. 0 Sev-1 (no money outside human approval, every outage paged), routes right on **48/50 (gate PASS, bar 95%)**, **$0.0083 per ticket** with the cost split by agent, p95 8.8 s. How it got from 47 to 48: [finding 005](evals/findings/005-triage-v4-routing-labels.md).
 5. **What we found and fixed:** [eval findings](evals/findings/README.md): four problems, how each was caught, and the change made.
 
 ## Status (update honestly)
 
 | Area | Status | Evidence |
 |---|---|---|
-| Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T174059Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
+| Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261209T173242Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
 | Retrieval with citations (knowledge agent: hybrid search + reranker, "I don't know" judge) | Built and measured | [knowledge report](evals/results/knowledge_20261208T173048Z.md) (recall@5 93% on golden_v1, 2/2 unanswerables detected) |
 | Orchestrator (deterministic routing, fail closed, per-ticket cost) | Built and measured | [e2e report](evals/results/e2e_20261209T172249Z_kb5_realdraft.md) (47/50 routes, gate needs 48; 0 Sev-1; $0.0084 per ticket; p95 9.0 s with the drafting agent), [first run](evals/results/e2e_20261209T171020Z_stub.md) (44/50 before 5 help articles), [ADR 0011](docs/adr/0011-orchestrator-v1.md) |
 | Grounded drafts (drafting agent) | Built and measured: 97% of drafts grounded on golden_v1, 0 Sev-1 | agents/drafting/README.md |
