@@ -65,8 +65,28 @@ knowledge:
     output: 0.50
     cache_write_5m: 0.125
     cache_read: 0.01
-draft:
-  model: TBD_PIN_EXACT_VERSION
+drafting:
+  # Writes the customer reply from the knowledge agent's cited chunks (agents/drafting). ADR 0008 bake-off on the
+  # 34-ticket dev set, same prompt (draft_v2) and code checks, judged by judge_draft_v2:
+  #   Haiku 5.5 thinking off   79% of drafts grounded, p95 2.7 s, $0.0004/draft  -> fails the 95% gate
+  #   Haiku 5.5 adaptive/low   90% grounded, p95 7.9 s                            -> fails, and slower
+  #   Sonnet 5.5 adaptive/low  96% and 96% grounded (2 runs), p95 3.4-4.9 s, ~$0.006/draft -> passes (pinned)
+  # Haiku's misses were reasoning errors, not style: "your renewal is more than 14 days old" with no date in the
+  # ticket (DV-06), a support-only rule applied to the merchant (DV-T9, DV-T20), an invented workaround (DV-T10).
+  model: claude-sonnet-5-5
+  prompt_version: draft_v2    # v2: no-new-facts list, no review talk without a proposal, 40-110 words (v1: 64% grounded on Haiku)
+  thinking: adaptive          # Sonnet 5.5 rejects "disabled"; between_tools (off) scored 100% once but cost more output
+  effort: low
+  max_tokens: 4000            # thinking plus ~300 output tokens
+  pricing_per_mtok:
+    input: 2.00
+    output: 10.00
+    cache_write_5m: 2.50
+    cache_read: 0.10
+  compare_pricing_per_mtok:   # only for --model bake-offs
+    claude-haiku-5-5: {input: 0.10, output: 0.50, cache_write_5m: 0.125, cache_read: 0.01}
+  compare_settings:           # Haiku 5.5's cheapest mode
+    claude-haiku-5-5: {thinking: disabled, effort: low, max_tokens: 1500}
 judge:
   # Rationale-groundedness judge (agents/triage/evals/judge.py). Claude Sonnet 5.5 is a temporary exception to
   # "judge from a different model family" (Rebecca, 2026-12-08): validated against hand labels; swap when a

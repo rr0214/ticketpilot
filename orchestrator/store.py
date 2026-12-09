@@ -55,6 +55,19 @@ def save(conn: psycopg.Connection, run: PipelineRun) -> int:
                              "skipped_reason": getattr(dr, "skipped_reason", None),
                              "model_called": getattr(dr, "model_called", True), "trace_id": dr.trace_id,
                              "error": dr.error})
+        else:
+            # No drafting call: still record why, so Sam's draft panel says "verify the sender" instead of "not drafted".
+            d = getattr(run.triage, "decision", None)
+            why = ("flagged by triage: prompt injection or social engineering"
+                   if d is not None and (d.injection_flag or d.social_engineering_flag)
+                   else f"{run.failed_step} failed: a person writes this reply" if run.failed_step
+                   else "outage: on-call answers the customer" if run.route == "page_oncall"
+                   else f"route {run.route}: a person writes this reply")
+            log_step(conn, ticket_id=t.ticket_id, step="draft", actor="agent:drafting", model=None,
+                     prompt_version=None, usage=Usage(), cost_usd=0.0, latency_ms=0,
+                     outcome="blocked" if why.startswith("flagged") else "escalated",
+                     detail={"draft": None, "blocked": False, "skipped_reason": why, "model_called": False,
+                             "trace_id": run.trace_id, "error": None})
         steps = sorted((s.as_dict() for s in run.steps), key=lambda s: STEP_ORDER.get(s["step"], 9))
         tok = run.tokens()
         log_step(conn, ticket_id=t.ticket_id, step="route", actor="system:orchestrator", model=None,

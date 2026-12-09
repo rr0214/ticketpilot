@@ -1,0 +1,101 @@
+{
+ "run_id": "20261209T171231Z",
+ "meta": {
+  "set": "dev",
+  "model": "claude-sonnet-5-5",
+  "prompt": "draft_v2@b9ae2676ef5f",
+  "effort": "low",
+  "thinking": "between_tools",
+  "upstream": "dev_upstream_v1.jsonl",
+  "judge": "claude-sonnet-5-5/judge_draft_v2@095b97a3eade"
+ },
+ "rows": 34,
+ "paths": {
+  "model_draft": 29,
+  "holding_template": 4,
+  "skipped": 1,
+  "errors": 0
+ },
+ "modes": {
+  "answer": 24,
+  "partial": 3,
+  "clarify": 2
+ },
+ "sev1": {},
+ "blocked": {
+  "k": 1,
+  "n": 29,
+  "rate": 0.034,
+  "ci95": [
+   0.006,
+   0.172
+  ]
+ },
+ "checks_failed": {
+  "internal_leak": 1
+ },
+ "grounded_shipped": {
+  "k": 28,
+  "n": 28,
+  "rate": 1.0,
+  "ci95": [
+   0.879,
+   1.0
+  ]
+ },
+ "grounded_model_alone": {
+  "k": 29,
+  "n": 29,
+  "rate": 1.0,
+  "ci95": [
+   0.883,
+   1.0
+  ]
+ },
+ "judge_action_promised": 0,
+ "answers_question": {
+  "k": 28,
+  "n": 28,
+  "rate": 1.0,
+  "ci95": [
+   0.879,
+   1.0
+  ]
+ },
+ "miscited_sentences": {
+  "k": 0,
+  "n": 68,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.053
+  ]
+ },
+ "primary_citation_recall": {
+  "k": 14,
+  "n": 15,
+  "rate": 0.933,
+  "ci95": [
+   0.702,
+   0.988
+  ]
+ },
+ "cost": {
+  "total_usd": 0.2102,
+  "per_ticket_usd": 0.006182,
+  "per_model_draft_usd": 0.007248,
+  "judge_total_usd": 0.0771
+ },
+ "latency_ms": {
+  "p50": 2998,
+  "p95": 3852,
+  "max": 4226
+ },
+ "tokens": {
+  "input_tokens": 27175,
+  "cache_write_tokens": 16638,
+  "cache_read_tokens": 63779,
+  "output_tokens": 10788
+ },
+ "gates": []
+}

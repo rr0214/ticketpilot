@@ -43,6 +43,13 @@ def test_refund_run_persists_everything_in_one_go(conn):
     assert pa == "pending"
 
 
+def test_flagged_ticket_records_why_there_is_no_draft(conn):
+    save(conn, _run(FakeTriage(decision("billing_dispute", "P2", "high", inj=True, se=True))))
+    d = conn.execute("select outcome, detail from audit_log where ticket_id='tkt_0007' and step='draft' "
+                     "order by id desc limit 1").fetchone()
+    assert d[0] == "blocked" and d[1]["draft"] is None and "flagged" in d[1]["skipped_reason"]
+
+
 def test_failed_triage_is_still_recorded(conn):
     rid = save(conn, _run(FakeTriage(error="stop_reason=refusal")))
     r = conn.execute("select route, failed_step from pipeline_runs where id=%s", (rid,)).fetchone()
