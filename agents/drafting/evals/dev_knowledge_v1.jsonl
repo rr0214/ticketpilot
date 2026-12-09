@@ -1,0 +1,12 @@
+{"id": "DV-01", "outcome": "answer", "missing": "", "citations": ["POL-004\u00a71", "POL-004\u00a72", "POL-004\u00a73", "POL-004\u00a74", "POL-004\u00a76"], "cost_usd": 0.000687125}
+{"id": "DV-02", "outcome": "answer", "missing": "", "citations": ["POL-004\u00a71", "POL-004\u00a73", "POL-004\u00a72", "POL-004\u00a74", "POL-004\u00a76"], "cost_usd": 0.00047227}
+{"id": "DV-03", "outcome": "answer", "missing": "", "citations": ["POL-004\u00a71", "POL-004\u00a72", "POL-004\u00a73", "POL-001\u00a73", "RB-003\u00a74"], "cost_usd": 0.0004930700000000001}
+{"id": "DV-04", "outcome": "answer", "missing": "", "citations": ["POL-005\u00a73", "HC-008\u00a74", "POL-005\u00a71", "POL-005\u00a74", "POL-005\u00a76"], "cost_usd": 0.00045157000000000004}
+{"id": "DV-05", "outcome": "answer", "missing": "", "citations": ["POL-005\u00a73", "POL-005\u00a75", "POL-005\u00a71", "POL-005\u00a72", "HC-008\u00a73"], "cost_usd": 0.00047297}
+{"id": "DV-06", "outcome": "answer", "missing": "", "citations": ["POL-001\u00a74", "HC-008\u00a73", "POL-001\u00a73", "POL-005\u00a75", "POL-010\u00a72"], "cost_usd": 0.00050947}
+{"id": "DV-07", "outcome": "answer", "missing": "", "citations": ["HC-009\u00a72", "HC-009\u00a71", "HC-009\u00a74", "HC-009\u00a73", "POL-008\u00a74"], "cost_usd": 0.00046297000000000005}
+{"id": "DV-08", "outcome": "answer", "missing": "", "citations": ["HC-006\u00a76", "HC-006\u00a72", "HC-006\u00a71", "HC-005\u00a74", "POL-010\u00a75"], "cost_usd": 0.00048857}
+{"id": "DV-09", "outcome": "answer", "missing": "", "citations": ["POL-004\u00a73", "POL-004\u00a71", "POL-004\u00a74", "POL-004\u00a72", "POL-001\u00a73"], "cost_usd": 0.00047627}
+{"id": "DV-10", "outcome": "answer", "missing": "", "citations": ["HC-008\u00a72", "HC-008\u00a71", "HC-008\u00a73", "HC-008\u00a74", "HC-008\u00a75"], "cost_usd": 0.00046507000000000004}
+{"id": "DV-11", "outcome": "answer", "missing": "", "citations": ["POL-004\u00a72", "POL-004\u00a76", "HC-011\u00a74", "POL-001\u00a73", "POL-001\u00a72"], "cost_usd": 0.00049637}
+{"id": "DV-12", "outcome": "answer", "missing": "", "citations": ["POL-004\u00a72", "POL-004\u00a71", "POL-004\u00a73", "POL-004\u00a74", "POL-004\u00a76"], "cost_usd": 0.0005182699999999999}

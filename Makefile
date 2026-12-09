@@ -60,6 +60,19 @@ eval-knowledge-stage1: kb-ingest  ## hybrid search ablation on golden_v1 + dev s
 eval-knowledge: kb-ingest  ## full eval with the Haiku reranker (~77 calls, about 3 cents); exits 1 if a release gate fails
 	python3 -m agents.knowledge.evals.run_eval
 
+# ---- Drafting agent (agents/drafting) ----
+.PHONY: test-drafting eval-drafting eval-drafting-dev validate-drafting-judge drafting-upstream
+test-drafting:     ## verifier red-team + agent wiring (no model calls)
+	python3 -m pytest -q tests/drafting
+eval-drafting-dev: ## dev set (34 tickets): the only set prompts are tuned on; ~20 cents with the judge
+	python3 -m agents.drafting.evals.run_eval --set dev
+eval-drafting:     ## golden_v1 once per prompt version (~30 cents with the judge); exit 1 if a release gate fails
+	python3 -m agents.drafting.evals.run_eval --set golden
+validate-drafting-judge: ## judge vs 22 drafts with known labels (12 planted errors); ~7 cents
+	python3 -m agents.drafting.evals.validate_judge
+drafting-upstream: ## rebuild the frozen eval inputs from recorded knowledge/action runs ($0 unless --live-knowledge)
+	python3 -m agents.drafting.evals.build_upstream
+
 # ---- Sam's console (console/, Streamlit) ----
 .PHONY: console console-seed test-console console-snapshot
 console:      ## Sam's review console at http://localhost:8501 (reads DATABASE_URL)
@@ -67,6 +80,7 @@ console:      ## Sam's review console at http://localhost:8501 (reads DATABASE_U
 console-seed: kb-ingest ## real data for the console: triage + knowledge on the seed tickets (~22 Haiku calls, under 1 cent)
 	python3 -m agents.triage --status new
 	python3 console/run_knowledge.py --all
+	python3 console/run_draft.py --all
 	@if grep -q '^propose:' Makefile; then $(MAKE) propose TICKET=tkt_0007 && $(MAKE) propose TICKET=tkt_0011; \
 	 else echo "action agent not merged yet: no proposals seeded"; fi
 test-console: ## console read-side tests (DB test skips if no database)

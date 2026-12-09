@@ -85,6 +85,7 @@ def ticket(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any]:
     t["actions"] = conn.execute(
         "select * from proposed_actions where ticket_id = %s order by created_at desc", (ticket_id,)).fetchall()
     t["knowledge"] = knowledge(conn, ticket_id)
+    t["draft"] = draft(conn, ticket_id)
     t["payments"] = recent_charges(conn, t["customer_id"]) if t["category"] == "billing_dispute" else []
     t["audit"] = conn.execute(
         """select created_at, step, actor, model, prompt_version, cost_usd, latency_ms, outcome
@@ -108,6 +109,17 @@ def knowledge(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any] | None
         (keys,)).fetchall()}
     d["chunks"] = [{**c, **text.get(c["key"], {})} for c in d.get("citations", [])]
     return {**d, "cost_usd": row["cost_usd"], "latency_ms": row["latency_ms"], "prompt_version": row["prompt_version"]}
+
+
+def draft(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any] | None:
+    """Latest drafting-agent result for the ticket (audit_log step 'draft'): the draft, or why there is none."""
+    row = conn.execute(
+        """select detail, cost_usd, latency_ms, prompt_version, outcome from audit_log
+           where ticket_id = %s and step = 'draft' order by created_at desc, id desc limit 1""", (ticket_id,)).fetchone()
+    if row is None:
+        return None
+    return {**row["detail"], "cost_usd": row["cost_usd"], "latency_ms": row["latency_ms"],
+            "prompt_version": row["prompt_version"], "outcome": row["outcome"]}
 
 
 def recent_charges(conn: psycopg.Connection, customer_id: str | None, days: int = 45) -> list[dict[str, Any]]:
