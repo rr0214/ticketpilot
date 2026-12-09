@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 import anthropic
+import pydantic
 
 from shared import llm, tracing
 from shared.llm import Usage
@@ -118,6 +119,9 @@ class TriageAgent:
         except anthropic.APIError as e:  # SDK already retried 429/5xx; surface the failure, never guess labels
             return TriageResult(None, None, self.model, self.prompt_version, self.prompt_sha,
                                 int((time.perf_counter() - t0) * 1000), error=f"{type(e).__name__}: {e}")
+        except pydantic.ValidationError as e:  # SDK could not parse the JSON (seen once in 12 dev runs, 2026-12-09): fail closed
+            return TriageResult(None, None, self.model, self.prompt_version, self.prompt_sha,
+                                int((time.perf_counter() - t0) * 1000), error=f"unparseable_output: {e.error_count()} error(s)")
         latency_ms = int((time.perf_counter() - t0) * 1000)
 
         usage = Usage.from_response(resp)

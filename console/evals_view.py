@@ -30,6 +30,14 @@ VERSIONS = [
      "changed": "The rationale may only state facts from the ticket or the account record, never \"verified\". "
                 "Fraud attempts are P2. Every eval run now scans all traces for PII and for \"verified\" claims, "
                 "and PII is masked before anything is traced."},
+    {"version": "triage_v4", "run": "20261209T173242Z", "findings": ["005"],
+     "caught": "The whole system routed 47 of 50 tickets right, one short of the 95% bar. Three labels were wrong: "
+               "\"PLEASE ESCALATE NOW\" on a logo question was flagged as an attack (GS-050), one high usage invoice "
+               "was rated P2 instead of P3 (GS-023), and every invoice API call failing for one customer was rated P2, "
+               "so nobody was paged (tkt_0010).",
+     "changed": "Copied the written policy into the prompt: one customer with every call failing (5xx) is a P1 outage, "
+                "urgent wording alone is not an attack, one disputed invoice is P3, a legal threat is P2. "
+                "Routing went from 47/50 to 48/50: gate passed."},
 ]
 
 

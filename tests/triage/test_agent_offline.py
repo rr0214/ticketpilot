@@ -70,6 +70,16 @@ def test_api_error_fails_closed():
     assert r.decision is None and r.error
 
 
+def test_unparseable_json_fails_closed():
+    # Seen once in ~400 dev calls (2026-12-09): the SDK raised pydantic.ValidationError and crashed the eval run.
+    try:
+        TriageOutput.model_validate_json('{"category": "how_to", "priority":')
+    except Exception as e:
+        exc = e
+    r = TriageAgent(client=fake_client(exc=exc), config=CFG).triage("s", "b")
+    assert r.decision is None and r.error.startswith("unparseable_output")
+
+
 def test_api_key_precedence(monkeypatch):
     from shared import llm
     monkeypatch.setenv("ANTHROPIC_API_KEY", "fallback")

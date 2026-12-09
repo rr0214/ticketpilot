@@ -2,7 +2,7 @@
 # Prices are USD per 1M tokens (Claude API first-party, prompts <= 100K tokens), checked 2026-12-08.
 triage:
   model: claude-haiku-5-5
-  prompt_version: triage_v3   # v2: independent flag checks (finding 001). v3: fraud attempts P2, facts-only rationale, account_metadata (findings 001, 003)
+  prompt_version: triage_v4   # v2: independent flag checks (finding 001). v3: fraud attempts P2, facts-only rationale, account_metadata (findings 001, 003). v4: one-customer total 5xx = P1 outage, urgent wording != injection, one disputed invoice = P3, legal threat = P2 (finding 005)
   thinking: disabled        # classification does not need a reasoning pass; ~3x fewer output tokens, lower p95
   effort: low               # Haiku 5.5 accepts thinking disabled only at effort high or below
   max_tokens: 600

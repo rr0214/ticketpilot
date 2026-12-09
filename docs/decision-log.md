@@ -50,3 +50,14 @@ One entry per system change. Only fill an entry with real results from evals/res
 - Tradeoff: $0.0061 vs $0.0004 per model draft ($0.0039 per ticket overall, still under a fifth of the 2-3 cent blended budget); p95 3.5 s vs 2.7 s. Same-family judge (Sonnet grades Sonnet): mitigated by model-agnostic code checks and the planted-error validation
 - Revisit trigger: the next Haiku version, golden_v2, or Sam's edit rate on drafts once the console logs edits
 
+
+### DL-006 (triage): triage_v4 copies written policy into the prompt; whole-system routing passes its bar
+- Date: 2026-12-09
+- Layer: triage (`agents/triage/prompts/triage_v4.md`, pinned in `config/models.yaml`)
+- Measured: end-to-end route accuracy on golden_v1 (bar 95% = 48/50) plus the triage gates; tuned on data/dev_flags_v1 (32 tickets), golden_v1 run once
+- Found: e2e 20261209T172249Z routed 47/50. Fed golden labels the router scores 50/50, so the misses were labels: GS-050 "PLEASE ESCALATE NOW" flagged as injection, GS-023 one high usage invoice P2 instead of P3, seed tkt_0010 (every POST /v1/invoices 500) api_bug/P2 in 3/3 runs so no page. Also GS-030 legal threat P3 instead of P2. Root cause: the prompt contradicted RB-001 s4 and left out two 2026-12-08 labeling decisions ([finding 005](../evals/findings/005-triage-v4-routing-labels.md))
+- Changed: triage_v4: one customer with every call 5xx for ~10 min = outage/P1; urgent wording alone is not injection; one disputed invoice = P3; legal/chargeback threat = P2; no invented workarounds. 12 new dev tickets DV-21..DV-32. Triage fails closed on unparseable JSON
+- Result: e2e 47/50 -> 48/50 (gate PASS, 0 Sev-1, `evals/results/e2e_20261209T173430Z_triage_v4.md`); triage priority 92% -> 94%, injection 3/3, 0 Sev-1 (`evals/results/triage_20261209T173242Z.md`); tkt_0010 outage/P1 3/3 runs; dev misses 6-7 -> 1 of 32
+- Why: fix the agent that produced the wrong labels, not the router. Alternatives rejected: router special cases for GS-050-like subjects (patches a symptom, every new agent would need the same patch); upgrading triage to Sonnet (the errors were spec gaps, not reasoning gaps; ~20x cost per ticket)
+- Tradeoff: prompt +~700 tokens, $0.000142 -> $0.000149 per ticket (97% cache reads); p95 2.0 s -> 1.6 s. Side effects: GS-039 P3 -> P2, GS-035 P2 -> P3; judge groundedness 82% -> 78% (rationales cite RB-001)
+- Revisit trigger: golden_v2 (more outage and 4xx variants), or the next miss on the 48/50 margin
