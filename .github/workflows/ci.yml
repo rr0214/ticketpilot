@@ -37,5 +37,7 @@ jobs:
         run: make test-triage
       - name: Action agent tests (no model calls)
         run: make test-action
+      - name: Orchestrator tests, routing table vs golden_v1 and fail-closed guarantees (no model calls)
+        run: make test-orchestrator
       - name: Knowledge agent tests and hybrid-search gate (no model calls)
         run: make test-knowledge && make eval-knowledge-stage1

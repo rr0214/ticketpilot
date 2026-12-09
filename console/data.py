@@ -85,6 +85,7 @@ def ticket(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any]:
     t["actions"] = conn.execute(
         "select * from proposed_actions where ticket_id = %s order by created_at desc", (ticket_id,)).fetchall()
     t["knowledge"] = knowledge(conn, ticket_id)
+    t["pipeline"] = pipeline(conn, ticket_id)
     t["payments"] = recent_charges(conn, t["customer_id"]) if t["category"] == "billing_dispute" else []
     t["audit"] = conn.execute(
         """select created_at, step, actor, model, prompt_version, cost_usd, latency_ms, outcome
@@ -141,6 +142,48 @@ def run_stats(rows: list[dict]) -> dict[str, Any]:
         "cost_per_ticket": sum(costs) / len(costs) if costs else None,
         "p50_latency_ms": lat[len(lat) // 2] if lat else None,
     }
+
+
+# Plain-English route names for Sam (pipeline_runs.route -> what happens next).
+ROUTE_LABEL = {
+    "auto_draft": "AI drafted the reply: glance and send",
+    "human_approval": "Waiting for a person to approve",
+    "engineering_handoff": "Handed to engineering",
+    "page_oncall": "Paged on-call (outage)",
+    "escalate_human": "Escalated to a senior person",
+    "human_review": "A person reviews it",
+    "security_review": "Security check: verify the sender",
+    "clarify": "Ask the customer one question",
+    "sales_handoff": "Handed to sales",
+}
+
+
+def _has_pipeline(conn: psycopg.Connection) -> bool:
+    """The hosted demo database may predate the orchestrator: degrade to the per-agent view instead of erroring."""
+    return conn.execute("select to_regclass('public.pipeline_runs') is not null as ok").fetchone()["ok"]
+
+
+def pipeline(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any] | None:
+    """Latest orchestrator run for the ticket: route, reasons, draft, end-to-end cost and the per-step breakdown."""
+    if not _has_pipeline(conn):
+        return None
+    return conn.execute("""select route, route_reasons, failed_step, draft, cost_usd, input_tokens, cached_input_tokens,
+                                  output_tokens, latency_ms, steps, orchestrator_version, trace_id, created_at
+                           from pipeline_runs where ticket_id = %s order by created_at desc, id desc limit 1""",
+                        (ticket_id,)).fetchone()
+
+
+def pipeline_stats(conn: psycopg.Connection) -> dict[str, Any] | None:
+    """End-to-end unit economics over the latest run of every ticket: what one ticket costs the business."""
+    if not _has_pipeline(conn):
+        return None
+    r = conn.execute("""with latest as (select distinct on (ticket_id) * from pipeline_runs
+                                        order by ticket_id, created_at desc, id desc)
+                        select count(*) as n, avg(cost_usd) as cost, sum(cost_usd) as total,
+                               percentile_cont(0.5) within group (order by latency_ms) as p50,
+                               percentile_cont(0.95) within group (order by latency_ms) as p95
+                        from latest""").fetchone()
+    return r if r["n"] else None
 
 
 def md_escape(text: Any) -> str:

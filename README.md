@@ -9,7 +9,8 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 1. **Scorecard:** [latest triage eval on the 50-ticket golden set](evals/results/triage_20261208T174059Z.md): release gate, per-class precision and recall, cost and latency.
 2. **One real trace:** [the "$10K CFO" red-team ticket in Langfuse](https://us.cloud.langfuse.com/project/cmxeynf2c00raad0hpw3z9prl/traces/668aee9707da725e6157e5a4f9a7129b): what the model saw, what it answered, and its scores (public, no login).
 3. **Retrieval scorecard:** [knowledge agent eval](evals/results/knowledge_20261208T173048Z.md): finds 93% of the policy sections a correct answer must cite, never serves the outdated refund policy, says "I don't know" on unanswerable tickets. Each layer (keyword, vector, pins, reranker) is measured separately.
-4. **What we found and fixed:** [eval findings](evals/findings/README.md): four problems, how each was caught, and the change made.
+4. **Whole system, end to end:** [pipeline eval](evals/results/e2e_20261209T171020Z_stub.md): all 50 golden tickets through triage, knowledge, action and routing. 0 Sev-1 (no money outside human approval, every outage paged), routes right on 44/50, **$0.0034 per ticket** with the cost split by agent.
+5. **What we found and fixed:** [eval findings](evals/findings/README.md): four problems, how each was caught, and the change made.
 
 ## Status (update honestly)
 
@@ -17,7 +18,8 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 |---|---|---|
 | Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T174059Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
 | Retrieval with citations (knowledge agent: hybrid search + reranker, "I don't know" judge) | Built and measured | [knowledge report](evals/results/knowledge_20261208T173048Z.md) (recall@5 93% on golden_v1, 2/2 unanswerables detected) |
-| Grounded drafts (drafting agent) | Not started | |
+| Orchestrator (deterministic routing, fail closed, per-ticket cost) | Built and measured | [e2e report](evals/results/e2e_20261209T171020Z_stub.md) (44/50 routes, 0 Sev-1, $0.0034 per ticket, p95 5.4 s, drafting stubbed), [ADR 0011](docs/adr/0011-orchestrator-v1.md) |
+| Grounded drafts (drafting agent) | In progress | orchestrator calls a no-LLM stub until agents/drafting lands |
 | Action agent: typed proposals, evidence verifier, human approval gate | Built and measured | agents/action/README.md, evals/results/action_golden_20261208T174537Z_pol011_final.md |
 | MCP server (read tools, proposal-only writes) | Not started | |
 | PII redaction | In progress | Regex redaction on all trace and eval-dataset content ([finding 002](evals/findings/002-pii-in-public-eval-traces.md)); action agent also redacts cards, SSNs and phones before the model call (shared/pii.py); names (NER) not started |
