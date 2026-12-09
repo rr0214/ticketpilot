@@ -8,7 +8,7 @@
 | Prompt | `prompts/draft_v2.md` (~1.2K tokens, prompt-cached) |
 | Input | `schema.DraftRequest`: ticket (untrusted, PII-redacted), triage labels, up to 5 cited chunks, coverage (answer / partial / don't know), pending proposals |
 | Output | `schema.Draft`: mode (answer, partial, clarify, holding), customer-facing `body` with no doc keys, per-sentence `citations`, `human_note` for Sam, `checks_failed` |
-| Called by | the orchestrator: `DraftingAgent().draft(req) -> DraftResult` (never raises; `error` set and `draft=None` on API failure). Demo stand-in: `console/run_draft.py` writes audit_log step `draft` |
+| Called by | the orchestrator: `DraftingAgent().draft(req) -> DraftResult` (never raises; `error` set and `draft=None` on API failure). The orchestrator writes audit_log step `draft` (orchestrator/store.py) |
 
 ## How a ticket flows
 
@@ -81,7 +81,7 @@ make eval-drafting              # golden_v1, once per prompt version; exit 1 if 
 make validate-drafting-judge    # judge vs 22 known labels, ~7 cents
 python -m agents.drafting.evals.run_eval --set dev --model claude-haiku-5-5 --tag haiku   # bake-off
 python -m agents.drafting.evals.run_eval --set golden --replay <run>.jsonl               # re-check saved drafts
-python3 console/run_draft.py --all   # drafts for Sam's console (audit_log step 'draft')
+make console-seed   # whole pipeline incl. drafts for Sam's console (audit_log step 'draft')
 ```
 
 ## Not built yet

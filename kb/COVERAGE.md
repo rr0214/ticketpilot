@@ -19,6 +19,10 @@ Every one of the 10 TicketPilot use cases has at least one **primary** source (t
 | 9 | Webhooks stopped after switch to annual; 40 invoices wrong | Medium (showcase) | KI-001§3, KI-001§4, KI-001§5, TS-002§2, TS-002§4 | TS-002§5, TS-002§6, API-001§4, API-001§5, API-005§3, API-005§5, API-006§2, TS-001§2, TS-003§2, HC-006§5, RB-004§3 |
 | 10 | API returns 500s on invoice calls: outage escalation | Critical | RB-001§1, RB-001§4, RB-002§2 | RB-001§2, RB-001§5, TS-004§1, TS-004§2, API-002§3, RB-002§3, POL-003§5 |
 
+## 1b. How-to topics added for golden_v1 (2026-12-09)
+
+golden_v1 labeled five how-to tickets answerable that no doc covered, so the knowledge agent correctly said "I don't know" and they went to a person instead of an AI draft. Added: HC-015 customer tax IDs and reverse charge (GS-006), HC-016 invoice branding (GS-007; GS-050 asks the same), HC-017 multiple currencies (GS-012), HC-018 free trials (GS-014), HC-019 accounting integrations (GS-018). They describe merchant product features, not Ledgerly's own billing (POL-011 covers VAT on Ledgerly's invoices). HC-017 deliberately says nothing about payouts: a payouts section made the crypto-payout question (GS-016, intentionally unanswerable) look partly answered.
+
 ## 2. Deliberate traps (for groundedness and policy-faithfulness evals)
 
 Each trap has a wrong answer that a careless retriever or drafter will produce, and the right answer with its citation.

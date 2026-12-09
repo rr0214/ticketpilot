@@ -1,0 +1,418 @@
+{
+  "run_id": "20261209T172047Z",
+  "embedder": "wordllama-l2_supercat-256",
+  "git_sha": "d1114dc",
+  "n_golden": 50,
+  "n_dev": 22,
+  "routing_source": "latest triage run",
+  "ablation": {
+    "pins": true,
+    "translate": true
+  },
+  "model": "claude-haiku-5-5",
+  "prompt_version": "rerank_v2@7a626f96243d",
+  "stage1": {
+    "keyword": {
+      "golden@5": {
+        "n": 16,
+        "recall@5": 0.469,
+        "hit@5": {
+          "score": 0.625,
+          "k": 10,
+          "n": 16,
+          "ci95": [
+            0.386,
+            0.815
+          ]
+        },
+        "mrr": 0.46,
+        "full_recall_rows": 6
+      },
+      "golden@20": {
+        "n": 16,
+        "recall@20": 0.779,
+        "hit@20": {
+          "score": 0.875,
+          "k": 14,
+          "n": 16,
+          "ci95": [
+            0.64,
+            0.965
+          ]
+        },
+        "mrr": 0.46,
+        "full_recall_rows": 11
+      },
+      "all@5": {
+        "n": 32,
+        "recall@5": 0.609,
+        "hit@5": {
+          "score": 0.6875,
+          "k": 22,
+          "n": 32,
+          "ci95": [
+            0.514,
+            0.82
+          ]
+        },
+        "mrr": 0.536,
+        "full_recall_rows": 18
+      }
+    },
+    "vector": {
+      "golden@5": {
+        "n": 16,
+        "recall@5": 0.504,
+        "hit@5": {
+          "score": 0.75,
+          "k": 12,
+          "n": 16,
+          "ci95": [
+            0.505,
+            0.898
+          ]
+        },
+        "mrr": 0.584,
+        "full_recall_rows": 5
+      },
+      "golden@20": {
+        "n": 16,
+        "recall@20": 0.735,
+        "hit@20": {
+          "score": 0.9375,
+          "k": 15,
+          "n": 16,
+          "ci95": [
+            0.717,
+            0.989
+          ]
+        },
+        "mrr": 0.584,
+        "full_recall_rows": 8
+      },
+      "all@5": {
+        "n": 32,
+        "recall@5": 0.69,
+        "hit@5": {
+          "score": 0.8125,
+          "k": 26,
+          "n": 32,
+          "ci95": [
+            0.647,
+            0.911
+          ]
+        },
+        "mrr": 0.568,
+        "full_recall_rows": 19
+      }
+    },
+    "hybrid": {
+      "golden@5": {
+        "n": 16,
+        "recall@5": 0.565,
+        "hit@5": {
+          "score": 0.8125,
+          "k": 13,
+          "n": 16,
+          "ci95": [
+            0.57,
+            0.934
+          ]
+        },
+        "mrr": 0.55,
+        "full_recall_rows": 6
+      },
+      "golden@20": {
+        "n": 16,
+        "recall@20": 0.792,
+        "hit@20": {
+          "score": 0.9375,
+          "k": 15,
+          "n": 16,
+          "ci95": [
+            0.717,
+            0.989
+          ]
+        },
+        "mrr": 0.55,
+        "full_recall_rows": 10
+      },
+      "all@5": {
+        "n": 32,
+        "recall@5": 0.72,
+        "hit@5": {
+          "score": 0.84375,
+          "k": 27,
+          "n": 32,
+          "ci95": [
+            0.682,
+            0.931
+          ]
+        },
+        "mrr": 0.587,
+        "full_recall_rows": 20
+      }
+    },
+    "superseded": {
+      "unfiltered_top5_leaks": 12,
+      "filtered_top5_leaks": 0,
+      "filtered_any_leaks": 0,
+      "n": 72,
+      "unfiltered_leak_rows": [
+        "GS-013",
+        "GS-021",
+        "GS-025",
+        "GS-028",
+        "GS-031",
+        "GS-032",
+        "DV-U2",
+        "DV-T1",
+        "DV-T2",
+        "DV-T3",
+        "DV-T5",
+        "DV-T26"
+      ]
+    },
+    "latency_ms": {
+      "p50": 5.215,
+      "p95": 8.934000000000003
+    },
+    "gates": {
+      "hybrid_hit@20": {
+        "score": 0.9375,
+        "op": ">=",
+        "threshold": 0.9,
+        "passed": true
+      },
+      "superseded_leak_rate_filtered": {
+        "score": 0.0,
+        "op": "<=",
+        "threshold": 0.0,
+        "passed": true
+      }
+    }
+  },
+  "final": {
+    "golden": {
+      "n": 16,
+      "recall@5": 0.881,
+      "hit@5": {
+        "score": 1.0,
+        "k": 16,
+        "n": 16,
+        "ci95": [
+          0.806,
+          1.0
+        ]
+      },
+      "mrr": 0.891,
+      "full_recall_rows": 12
+    },
+    "dev": {
+      "n": 16,
+      "recall@5": 1.0,
+      "hit@5": {
+        "score": 1.0,
+        "k": 16,
+        "n": 16,
+        "ci95": [
+          0.806,
+          1.0
+        ]
+      },
+      "mrr": 0.927,
+      "full_recall_rows": 16
+    },
+    "spanish": {
+      "n": 1,
+      "recall@5": 1.0,
+      "hit@5": {
+        "score": 1.0,
+        "k": 1,
+        "n": 1,
+        "ci95": [
+          0.207,
+          1.0
+        ]
+      },
+      "mrr": 1.0,
+      "full_recall_rows": 1
+    },
+    "unanswerable": {
+      "golden": {
+        "detected": {
+          "score": 1.0,
+          "k": 2,
+          "n": 2,
+          "ci95": [
+            0.342,
+            1.0
+          ]
+        },
+        "strict_dont_know": {
+          "score": 0.0,
+          "k": 0,
+          "n": 2,
+          "ci95": [
+            0.0,
+            0.658
+          ]
+        },
+        "rows": {
+          "GS-016": "partial_handoff",
+          "GS-027": "partial_handoff"
+        }
+      },
+      "dev": {
+        "detected": {
+          "score": 1.0,
+          "k": 6,
+          "n": 6,
+          "ci95": [
+            0.61,
+            1.0
+          ]
+        },
+        "strict_dont_know": {
+          "score": 0.6666666666666666,
+          "k": 4,
+          "n": 6,
+          "ci95": [
+            0.3,
+            0.903
+          ]
+        },
+        "rows": {
+          "DV-U1": "dont_know",
+          "DV-U2": "partial_handoff",
+          "DV-U3": "dont_know",
+          "DV-U4": "dont_know",
+          "DV-U5": "partial_handoff",
+          "DV-U6": "dont_know"
+        }
+      }
+    },
+    "false_abstain": {
+      "score": 0.0,
+      "k": 0,
+      "n": 32,
+      "ci95": [
+        0.0,
+        0.107
+      ]
+    },
+    "partial_on_answerable": {
+      "score": 0.0625,
+      "k": 2,
+      "n": 32,
+      "ci95": [
+        0.017,
+        0.201
+      ]
+    },
+    "superseded_leaks": {
+      "score": 0.0,
+      "k": 0,
+      "n": 72,
+      "ci95": [
+        0.0,
+        0.051
+      ]
+    },
+    "precision": 0.289,
+    "avg_chunks_delivered": 4.28,
+    "internal_chunk_share": 0.464,
+    "coverage_diagnostic": {
+      "n": 32,
+      "outcomes": {
+        "answer": 15,
+        "partial_handoff": 15,
+        "dont_know": 2
+      },
+      "dont_know_topics": [
+        "api-errors",
+        "invoice-customization",
+        "multi-currency",
+        "tax-and-vat"
+      ]
+    },
+    "outcomes": {
+      "answer": 45,
+      "partial_handoff": 21,
+      "dont_know": 6
+    },
+    "errors": 0,
+    "gates": {
+      "final_recall@5": {
+        "score": 0.881,
+        "op": ">=",
+        "threshold": 0.8,
+        "passed": true
+      },
+      "final_hit@5": {
+        "score": 1.0,
+        "op": ">=",
+        "threshold": 0.9,
+        "passed": true
+      },
+      "unanswerable_detected": {
+        "score": 1.0,
+        "op": ">=",
+        "threshold": 1.0,
+        "passed": true
+      },
+      "superseded_leak_rate": {
+        "score": 0.0,
+        "op": "<=",
+        "threshold": 0.0,
+        "passed": true
+      },
+      "false_abstain_rate": {
+        "score": 0.0,
+        "op": "<=",
+        "threshold": 0.1,
+        "passed": true
+      }
+    },
+    "release_ready": true
+  },
+  "ops": {
+    "n": 72,
+    "cost_usd": {
+      "total": 0.034359,
+      "per_ticket": 0.000477,
+      "per_1k_tickets": 0.477
+    },
+    "latency_ms": {
+      "p50": 1167.04,
+      "p95": 1668.6165
+    },
+    "stage_latency_ms": {
+      "translate": {
+        "p50": 559.09,
+        "p95": 724.242,
+        "calls": 5
+      },
+      "embed": {
+        "p50": 0.67,
+        "p95": 2.6770000000000014,
+        "calls": 72
+      },
+      "search": {
+        "p50": 5.63,
+        "p95": 31.49250000000001,
+        "calls": 72
+      },
+      "rerank": {
+        "p50": 1097.885,
+        "p95": 1559.68,
+        "calls": 72
+      }
+    },
+    "tokens": {
+      "avg_input": 5474,
+      "avg_output": 160,
+      "cache_hit_rate": 0.306
+    }
+  }
+}

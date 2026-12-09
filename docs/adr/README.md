@@ -20,6 +20,7 @@ Status values: **Accepted** (in the source-of-truth decision log), **Proposed**,
 | [0008](0008-right-sized-models.md) | Right-size the model per agent; prompt caching on policy docs | Accepted (2026-12-08) |
 | [0009](0009-evals-as-release-gates.md) | Evals (golden set plus red-team set) are release gates | Accepted (2026-12-08) |
 | [0010](0010-knowledge-agent-v1.md) | Knowledge agent v1: section chunks, local embedder, hybrid + category pins, Haiku reranker that also abstains | Accepted (2026-12-08) |
+| [0011](0011-orchestrator-v1.md) | Orchestrator v1: ordered rule table in code, plan step before any money model, knowledge and action in parallel, fail closed | Proposed (2026-12-09) |
 
 ## Open questions (not yet decided)
 
@@ -30,4 +31,4 @@ Carried over from the earlier architecture proposal. Each becomes an ADR only on
 - **Eval tooling:** Promptfoo as the CI gate with Phoenix for error analysis (leaned toward earlier), versus a single tool.
 - **Tracing:** OpenTelemetry (OpenInference conventions) with Phoenix or Langfuse as the backend. `audit_log` (ADR 0006) already covers the audit trail either way.
 - **Prompts as versioned files:** prompt files in the repo, with every trace and eval result recording the prompt hash.
-- **App service:** Python (FastAPI) service for the orchestrator.
+- **App service:** Python (FastAPI) service for the orchestrator. (Today the orchestrator is a Python module and CLI, `python -m orchestrator`; ADR 0011.)

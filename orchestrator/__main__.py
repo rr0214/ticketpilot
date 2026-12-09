@@ -1,0 +1,58 @@
+"""Run the whole pipeline on tickets from the database and persist everything.
+
+    python -m orchestrator --ticket tkt_0007          # one ticket
+    python -m orchestrator --status new               # every new ticket (what console-seed runs)
+    python -m orchestrator --ticket tkt_0007 --dry-run   # no writes (proposals are not saved)
+    python -m orchestrator --status new --drafter stub   # force the no-LLM drafting stub
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+from shared import db, tracing
+
+from .pipeline import Orchestrator, TicketIn
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--ticket")
+    g.add_argument("--status")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--drafter", choices=("auto", "stub", "real"), default="auto")
+    a = ap.parse_args()
+
+    tracing.init_tracing("ticketpilot-orchestrator")
+    conn = db.connect()
+    from agents.action.evidence import PostgresLedger
+    ledger = PostgresLedger(conn)
+    orch = Orchestrator.default(ledger=lambda t: ledger.pack(t.ticket_id), drafter=a.drafter)
+    # Requester role comes from our contacts table (trusted), never from the ticket text.
+    sql = """select t.id, t.subject, t.body, coalesce(c.role, 'unknown'), t.customer_id
+             from tickets t left join contacts c on c.id = t.contact_id where {} order by t.id"""
+    rows = conn.execute(sql.format("t.id = %s") if a.ticket else sql.format("t.status = %s"),
+                        (a.ticket or a.status,)).fetchall()
+    conn.commit()
+    if not rows:
+        print("no matching tickets", file=sys.stderr)
+        return 2
+    from .store import save
+    total = 0.0
+    for tid, subject, body, role, customer in rows:
+        with tracing.ticket_span(tid, name="pipeline"):
+            run = orch.run(TicketIn(tid, subject, body, role, customer))
+        total += run.cost_usd
+        steps = " ".join(f"{s.step}=${s.cost_usd:.5f}/{s.latency_ms}ms" for s in run.steps)
+        print(f"{tid}  {run.route:19} ${run.cost_usd:.5f} {run.latency_ms}ms  [{steps}]  {'; '.join(run.route_reasons)}")
+        if not a.dry_run:
+            save(conn, run)
+            conn.commit()
+    print(f"{len(rows)} tickets, ${total:.5f} total, ${total / len(rows):.5f} per ticket", file=sys.stderr)
+    tracing.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

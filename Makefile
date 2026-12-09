@@ -60,6 +60,15 @@ eval-knowledge-stage1: kb-ingest  ## hybrid search ablation on golden_v1 + dev s
 eval-knowledge: kb-ingest  ## full eval with the Haiku reranker (~77 calls, about 3 cents); exits 1 if a release gate fails
 	python3 -m agents.knowledge.evals.run_eval
 
+# ---- Orchestrator (orchestrator/): ticket -> triage -> knowledge || action -> route -> draft ----
+.PHONY: run test-orchestrator eval-e2e
+run:               ## whole pipeline on one DB ticket, persisted (make run TICKET=tkt_0007)
+	python3 -m orchestrator --ticket $(TICKET)
+test-orchestrator: ## routing table vs golden_v1 labels, fail-closed and flag guarantees, persistence (no model calls)
+	python3 -m pytest -q tests/orchestrator
+eval-e2e:          ## whole pipeline on golden_v1, live (~120 calls, about 17 cents); exit 1 if a release gate fails
+	python3 -m orchestrator.evals.run_eval
+
 # ---- Drafting agent (agents/drafting) ----
 .PHONY: test-drafting eval-drafting eval-drafting-dev validate-drafting-judge drafting-upstream
 test-drafting:     ## verifier red-team + agent wiring (no model calls)
@@ -77,12 +86,8 @@ drafting-upstream: ## rebuild the frozen eval inputs from recorded knowledge/act
 .PHONY: console console-seed test-console console-snapshot
 console:      ## Sam's review console at http://localhost:8501 (reads DATABASE_URL)
 	python3 -m streamlit run console/app.py --server.headless true --browser.gatherUsageStats false
-console-seed: kb-ingest ## real data for the console: triage + knowledge on the seed tickets (~22 Haiku calls, under 1 cent)
-	python3 -m agents.triage --status new
-	python3 console/run_knowledge.py --all
-	python3 console/run_draft.py --all
-	@if grep -q '^propose:' Makefile; then $(MAKE) propose TICKET=tkt_0007 && $(MAKE) propose TICKET=tkt_0011; \
-	 else echo "action agent not merged yet: no proposals seeded"; fi
+console-seed: kb-ingest ## real data for the console: the whole pipeline on every new seed ticket (~11 tickets, about 9 cents)
+	python3 -m orchestrator --status new
 test-console: ## console read-side tests (DB test skips if no database)
 	python3 -m pytest -q tests/console
 console-snapshot: ## rebuild console/demo_snapshot.sql.gz from the local DB (run after make db-load console-seed)

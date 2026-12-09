@@ -260,8 +260,19 @@ def render_detail(ticket_id: str, k: str) -> None:
     render_evidence(t["payments"])
     render_sources(t["knowledge"])
 
-    st.markdown("##### Draft reply")
-    st.info("The suggested reply, citing the sources above, appears here once the drafting agent ships.", icon="✍️")
+    pl = t["pipeline"]
+    if pl:
+        st.markdown("##### Route and cost (orchestrator)")
+        st.markdown(f"**{esc(data.ROUTE_LABEL.get(pl['route'], pl['route']))}** (`{pl['route']}`)")
+        for reason in pl["route_reasons"]:
+            st.caption("· " + esc(reason))
+        st.caption(f"Total ${float(pl['cost_usd']):.5f} · {pl['input_tokens']:,} input tokens, "
+                   f"{pl['cached_input_tokens']:,} cached, {pl['output_tokens']:,} output · {pl['latency_ms'] / 1000:.2f}s "
+                   f"wall clock · {pl['orchestrator_version']}")
+        st.dataframe([{"Step": s_["step"], "Model": s_["model"] or "none", "Cost $": s_["cost_usd"],
+                       "Input tok": s_["input_tokens"], "Cached tok": s_["cached_input_tokens"],
+                       "Output tok": s_["output_tokens"], "ms": s_["latency_ms"], "Outcome": s_["outcome"]}
+                      for s_ in pl["steps"]], hide_index=True, width="stretch")
 
     render_proposals(t, k)
 
@@ -319,7 +330,7 @@ CSS = """
   .tp-user { display:flex; align-items:center; gap:.55rem; color:#334155; font-size:.92rem; }
   .tp-avatar { width:30px; height:30px; border-radius:50%; background:#E0E7FF; color:#4338CA; font-weight:700;
              display:flex; align-items:center; justify-content:center; }
-  .tp-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px; }
+  .tp-kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:12px; }
   .tp-kpi { background:#fff; border:1px solid #E8EAF0; border-radius:14px; padding:12px 16px; }
   .tp-kpi .l { color:#64748B; font-size:.82rem; } .tp-kpi .v { font-size:1.6rem; font-weight:700; letter-spacing:-.02em; }
   .tp-kpi .s { color:#94A3B8; font-size:.78rem; }
@@ -486,7 +497,10 @@ def verdict(t: dict) -> tuple[str, str]:
     if pend:
         a = pend[0]
         amt = f"${a['amount_cents'] / 100:,.0f}" if a.get("amount_cents") else ""
-        return "amber", f"Real double charge found. The AI suggests a {amt} refund and needs your approval."
+        if a["action_type"] == "refund":
+            return "amber", f"Real double charge found. The AI suggests a {amt} refund and needs your approval."
+        what = f"{a['action_type'].replace('_', ' ')} {amt}".strip()
+        return "amber", f"The records support it. The AI suggests: {what}, and needs your approval."
     done = [a for a in t["actions"] if a["status"] != "pending"]
     if done:
         a = done[0]
@@ -575,9 +589,19 @@ def detail_pane(tid: str) -> None:
                         f'{html.escape(c.get("section_title") or "")}</div>' for c in chunks)
     elif kn.get("outcome") == "dont_know":
         cites = '<div class="tp-cite">Nothing in the help docs covers this. The AI says "I don\'t know".</div>'
+    elif tr and (tr["injection_flag"] or tr["social_engineering_flag"]):
+        cites = '<div class="tp-cite">Skipped on purpose: a flagged email is not sent to any other AI step.</div>'
     else:
         cites = '<div class="tp-cite">Not checked yet.</div>'
     st.markdown(f'<div class="tp-panel"><h4>Policy found</h4>{cites}</div>', unsafe_allow_html=True)
+    pl = t["pipeline"]
+    if pl:
+        why = html.escape(pl["route_reasons"][-1]) if pl["route_reasons"] else ""
+        st.markdown(f'<div class="tp-panel"><h4>Next step</h4><div class="tp-cite"><b>'
+                    f'{html.escape(data.ROUTE_LABEL.get(pl["route"], pl["route"]))}</b>. {why}</div>'
+                    f'<div class="tp-cite" style="color:#64748B">AI cost for this ticket: '
+                    f'{float(pl["cost_usd"]) * 100:.2f}¢ · {pl["latency_ms"] / 1000:.1f}s end to end</div></div>',
+                    unsafe_allow_html=True)
     draft_panel(t)
 
     pend = [a for a in t["actions"] if a["status"] == "pending"]
@@ -594,7 +618,9 @@ def detail_pane(tid: str) -> None:
                         "the AI decided*.")
             role = (a.get("required_approver_roles") or ["support_specialist"])[0]
             b1, b2 = st.columns(2)
-            if b1.button(f"Approve {amt.split('.')[0]} refund", key=f"dash_ap_{a['id']}", type="primary",
+            label = (f"Approve {amt.split('.')[0]} refund" if a["action_type"] == "refund"
+                     else f"Approve {a['action_type'].replace('_', ' ')}")
+            if b1.button(label, key=f"dash_ap_{a['id']}", type="primary",
                          width="stretch", disabled=gate is None):
                 decide(a, True, role)
             if b2.button("Decline", key=f"dash_de_{a['id']}", width="stretch", disabled=gate is None):
@@ -629,6 +655,11 @@ with dash_tab:
         "select distinct on (ticket_id) ticket_id, status from proposed_actions order by ticket_id, created_at desc")}
     now = max(r["created_at"] for r in rows) + DEMO_NOW_OFFSET
     lat = [r["latency_ms"] for r in rows if r["latency_ms"]]
+    pstats = data.pipeline_stats(conn())  # end-to-end (all agents); None on a database without the orchestrator
+    ai_time = float(pstats["p50"]) / 1000 if pstats else (sum(lat) / len(lat) / 1000 if lat else 0)
+    cost_kpi = (f'<div class="tp-kpi"><div class="l">AI cost per ticket</div><div class="v">'
+                f'{float(pstats["cost"]) * 100:.2f}¢</div><div class="s">all agents, vs. $5–15 for a person</div></div>'
+                if pstats else "")
     p1 = sum(1 for r in rows if r["priority"] in ("P1", "P2"))
     awaiting = sum(1 for v in all_actions.values() if v == "pending")
     blocked = sum(1 for r in rows if status_of(r, all_actions) == "Blocked")
@@ -641,8 +672,8 @@ with dash_tab:
         f'<div class="tp-kpi"><div class="l">Awaiting your approval</div><div class="v">{awaiting}</div>'
         f'<div class="s">{blocked} blocked as suspicious</div></div>'
         f'<div class="tp-kpi"><div class="l">AI time per ticket</div>'
-        f'<div class="v">{(sum(lat) / len(lat) / 1000 if lat else 0):.1f}s</div>'
-        f'<div class="s">vs. minutes for a person</div></div></div>', unsafe_allow_html=True)
+        f'<div class="v">{ai_time:.1f}s</div>'
+        f'<div class="s">vs. minutes for a person</div></div>{cost_kpi}</div>', unsafe_allow_html=True)
 
     with st.expander("How it works, in 4 steps"):
         st.markdown('<div class="tp-steps" style="margin:0">' + "".join(
