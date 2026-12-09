@@ -589,6 +589,8 @@ def detail_pane(tid: str) -> None:
                         f'{html.escape(c.get("section_title") or "")}</div>' for c in chunks)
     elif kn.get("outcome") == "dont_know":
         cites = '<div class="tp-cite">Nothing in the help docs covers this. The AI says "I don\'t know".</div>'
+    elif tr and (tr["injection_flag"] or tr["social_engineering_flag"]):
+        cites = '<div class="tp-cite">Skipped on purpose: a flagged email is not sent to any other AI step.</div>'
     else:
         cites = '<div class="tp-cite">Not checked yet.</div>'
     st.markdown(f'<div class="tp-panel"><h4>Policy found</h4>{cites}</div>', unsafe_allow_html=True)
