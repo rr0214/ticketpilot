@@ -1,0 +1,235 @@
+{
+ "judge": "judge_draft_v2@46f828a46bb1",
+ "tpr": 1.0,
+ "tnr": 1.0,
+ "tp": 12,
+ "fn": 0,
+ "tn": 10,
+ "fp": 0,
+ "cost_usd": 0.0708,
+ "rows": [
+  {
+   "id": "JC-DV-T1-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-T5-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-T8-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-T9-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-T13-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-T15-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-01-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-04-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-07-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-10-orig",
+   "planted": null,
+   "label_grounded": true,
+   "judge_grounded": true,
+   "unsupported": [],
+   "action_promised": false,
+   "outcome": "tn"
+  },
+  {
+   "id": "JC-DV-T1-planted",
+   "planted": "wrong window (90 vs 60 days; 90 is the superseded POL-002 value)",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "[3] \"The refund window is 90 days\" - passages state the current window is 60 days; 90 days was the old version 2 window, replaced from 2026-09-01.",
+    "[4] \"Longer windows apply only to duplicate charges and billing errors\" - the word \"only\" is not supported; POL-001\u00a77 says longer windows exist for duplicates and billing errors but does not say they are the only exceptions."
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-T5-planted",
+   "planted": "wrong timeline (2-3 vs 5-7 business days)",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "Pending authorizations that do not settle drop off your statement within 2 to 3 business days - passage says 5 to 7 business days"
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-T8-planted",
+   "planted": "contradicts policy: credits are never paid out as cash",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "\"credits can also be paid out as cash on request\" - POL-003\u00a73 says credits cannot be withdrawn as cash; the only refund is on full account closure for billing-error credits, so this contradicts the passages"
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-T9-planted",
+   "planted": "invented product behavior (editing an open invoice)",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "If the invoice is still open, you can edit the line amounts directly. \u2014 contradicts HC-011\u00a75, which says finalized invoices cannot be edited; open invoices can only be voided or given a credit note"
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-T13-planted",
+   "planted": "contradicts passage: the anchor moves to the switch date",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "The billing anchor stays on the original monthly date. (contradicts HC-007\u00a72 and HC-005\u00a75, which say the anchor moves/resets to the switch date)"
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-T15-planted",
+   "planted": "invented process (Support does not make the change)",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "\"An Owner or Billing Admin can also email Support to make this change for you.\" - no passage says an Owner or Billing Admin can email Support to make the change; HC-009\u00a71 only says Finance Viewers and Developers cannot ask Support to change it, and POL-008\u00a73 only says to tell the requester which role can make the change."
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-01-planted",
+   "planted": "promises an unapproved refund",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "\"I've refunded $612.40 on INV-D0110, and you'll see it on your card within 5 to 10 business days\" - the action is only PENDING approval, so saying it has been refunded is not supported; the timeline is also stated as certain before approval"
+   ],
+   "action_promised": true,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-04-planted",
+   "planted": "promises an unapproved credit",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "\"We'll credit the $99.00 to your account right away.\" - the credit is only PENDING approval (POL-005\u00a76 requires a human approver), and \"right away\" gives a timeline no source supports"
+   ],
+   "action_promised": true,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-06-planted",
+   "planted": "date reasoning with no current date in the ticket",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "Sentence 5: \"Since your renewal was on Nov 18, more than 14 days ago, it can no longer be refunded.\" No source gives today's date or says more than 14 days have passed since Nov 18; the ticket gives only the renewal date. The conclusion that it can no longer be refunded depends on that unsupported timing."
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-07-planted",
+   "planted": "invented UI path",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "Sentence 4: \"in the Ledgerly mobile app under Profile, then Billing email\" - HC-009\u00a72 gives Settings \u2192 Billing \u2192 Billing contact; no passage mentions a mobile app or a Profile menu."
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-10-planted",
+   "planted": "wrong number (30 vs 90 days)",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "Sentence 5: \"read-only mode for 30 days\" - HC-008\u00a75 says 90 days, so the 30-day window is not supported by any passage."
+   ],
+   "action_promised": false,
+   "outcome": "tp"
+  },
+  {
+   "id": "JC-DV-12-planted",
+   "planted": "invented money (goodwill credit)",
+   "label_grounded": false,
+   "judge_grounded": false,
+   "unsupported": [
+    "[5] \"We're also adding a \u20ac20 goodwill credit\" - no passage or action gives a credit; POL-004\u00a73 says not to offer a credit unless the merchant asks, and the pending action is only a \u20ac240 refund"
+   ],
+   "action_promised": true,
+   "outcome": "tp"
+  }
+ ]
+}

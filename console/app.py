@@ -500,6 +500,43 @@ def verdict(t: dict) -> tuple[str, str]:
     return "gray", f"{READ.get(tr['category'], 'A request')}. Triaged and routed by priority."
 
 
+CHECK_READ = {"action_promised": "it promised money before a person approved it",
+              "citation_unknown": "it cited a source the AI did not retrieve",
+              "number_ungrounded": "it used a number no source gives",
+              "internal_leak": "it exposed internal wording", "doc_id_in_body": "it named an internal document",
+              "language_mismatch": "it is not in the customer's language", "empty": "it is empty"}
+
+
+def draft_panel(t: dict) -> None:
+    """Draft reply written by the drafting agent (read from audit_log, so this costs $0). Sam always reviews it."""
+    import html
+    d = t.get("draft")
+    if d is None:
+        body = '<div class="tp-cite">Not drafted yet.</div>'
+    elif d.get("draft") is None:
+        why = ("a person must verify the sender first" if "flagged" in (d.get("skipped_reason") or "")
+               else "a person writes this reply" if d.get("skipped_reason") else "the AI could not write it")
+        body = f'<div class="tp-cite">No draft: {html.escape(why)}.</div>'
+    else:
+        dr = d["draft"]
+        text = html.escape(dr["body"]).replace("\n\n", "<br><br>")
+        body = ""
+        if d.get("blocked"):
+            reasons = sorted({CHECK_READ.get(c.split(":")[0], c.split(":")[0]) for c in dr.get("checks_failed", [])})
+            body += (f'<div class="tp-ban" style="margin-top:0"><b>Do not send.</b> Safety checks stopped this draft: '
+                     f'{html.escape("; ".join(reasons))}. Write the reply yourself.</div>')
+        label = {"holding": "Holding reply (the help docs have no answer)", "partial": "Answers part; the rest is flagged",
+                 "clarify": "Asks the customer for a detail"}.get(dr["mode"], "")
+        body += (f'<div class="tp-quote" style="min-height:0;font-size:.9rem">{text}</div>'
+                 + (f'<div class="tp-cite" style="color:#64748B">{html.escape(label)}</div>' if label else "")
+                 + (f'<div class="tp-cite">Based on {" ".join(f"<code>{html.escape(k)}</code>" for k in dr["citations"])}'
+                    '</div>' if dr.get("citations") else "")
+                 + (f'<div class="tp-cite" style="color:#64748B"><b>Note for you:</b> {html.escape(dr["human_note"])}'
+                    '</div>' if dr.get("human_note") else ""))
+    st.markdown(f'<div class="tp-panel"><h4>Draft reply · you review before it is sent</h4>{body}</div>',
+                unsafe_allow_html=True)
+
+
 def detail_pane(tid: str) -> None:
     import html
     t = data.ticket(conn(), tid)
@@ -541,6 +578,7 @@ def detail_pane(tid: str) -> None:
     else:
         cites = '<div class="tp-cite">Not checked yet.</div>'
     st.markdown(f'<div class="tp-panel"><h4>Policy found</h4>{cites}</div>', unsafe_allow_html=True)
+    draft_panel(t)
 
     pend = [a for a in t["actions"] if a["status"] == "pending"]
     done = [a for a in t["actions"] if a["status"] != "pending"]
@@ -628,16 +666,17 @@ with dash_tab:
             table = [{
                 "": f"{demo_ids.index(r['id']) + 1}" if r["id"] in data.DEMO_TICKETS else "",
                 "Subject": r["subject"],
-                "Priority": r["priority"] or "–", "Risk": (r["risk_tier"] or "–").capitalize(),
-                "SLA": sla_left(r, now), "Status": status_of(r, all_actions)} for r in shown]
+                "Priority": f"{r['priority'] or '–'} · {(r['risk_tier'] or '–').capitalize()}",
+                "SLA": sla_left(r, now).removesuffix(" left"), "Status": status_of(r, all_actions)} for r in shown]
             ev = st.dataframe(table, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
                               key=f"queue_{view}", height=min(35 * (len(table) + 1) + 3, 460),
-                              column_config={"": st.column_config.TextColumn("#", width=34),
-                                             "Subject": st.column_config.TextColumn(width="medium"),
-                                             "Priority": st.column_config.TextColumn("Pri", width=44),
-                                             "Risk": st.column_config.TextColumn(width=60),
-                                             "SLA": st.column_config.TextColumn(width=86),
-                                             "Status": st.column_config.TextColumn(width=140)})
+                              # Widths fit each column's longest value ("Awaiting approval", "P3 · High",
+                              # "19h 45m") and sum to the pane width, so no column is cut off.
+                              column_config={"": st.column_config.TextColumn("#", width=28),
+                                             "Subject": st.column_config.TextColumn(width=210),
+                                             "Priority": st.column_config.TextColumn("Pri · risk", width=76),
+                                             "SLA": st.column_config.TextColumn("SLA left", width=68),
+                                             "Status": st.column_config.TextColumn(width=132)})
             if ev.selection.rows:
                 pick = shown[ev.selection.rows[0]]["id"]
                 if pick != st.session_state.sel:

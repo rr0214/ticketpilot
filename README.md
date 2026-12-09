@@ -17,7 +17,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 |---|---|---|
 | Triage (classify, priority, escalate, entities) | Built and measured | [golden_v1 report](evals/results/triage_20261208T174059Z.md) (per-class precision/recall/F1, confusion matrices, cost-based gates), [finding 001](evals/findings/001-gs031-injection-flag.md) |
 | Retrieval with citations (knowledge agent: hybrid search + reranker, "I don't know" judge) | Built and measured | [knowledge report](evals/results/knowledge_20261208T173048Z.md) (recall@5 93% on golden_v1, 2/2 unanswerables detected) |
-| Grounded drafts (drafting agent) | Not started | |
+| Grounded drafts (drafting agent) | Built and measured: 97% of drafts grounded on golden_v1, 0 Sev-1 | agents/drafting/README.md |
 | Action agent: typed proposals, evidence verifier, human approval gate | Built and measured | agents/action/README.md, evals/results/action_golden_20261208T174537Z_pol011_final.md |
 | MCP server (read tools, proposal-only writes) | Not started | |
 | PII redaction | In progress | Regex redaction on all trace and eval-dataset content ([finding 002](evals/findings/002-pii-in-public-eval-traces.md)); action agent also redacts cards, SSNs and phones before the model call (shared/pii.py); names (NER) not started |
