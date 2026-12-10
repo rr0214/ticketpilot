@@ -21,6 +21,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 | Orchestrator (deterministic routing, fail closed, per-ticket cost) | Built and measured | [e2e report](evals/results/e2e_20261209T172249Z_kb5_realdraft.md) (47/50 routes, gate needs 48; 0 Sev-1; $0.0084 per ticket; p95 9.0 s with the drafting agent), [first run](evals/results/e2e_20261209T171020Z_stub.md) (44/50 before 5 help articles), [ADR 0011](docs/adr/0011-orchestrator-v1.md) |
 | Grounded drafts (drafting agent) | Built and measured: 97% of drafts grounded on golden_v1, 0 Sev-1 | agents/drafting/README.md |
 | Action agent: typed proposals, evidence verifier, human approval gate | Built and measured | agents/action/README.md, evals/results/action_golden_20261208T174537Z_pol011_final.md |
+| Executor: approved actions carried out exactly once (no model), kill switches | Built and tested | `make test-executor`: kill -9 after Ledgerly pays, resume, the $480 refund appears once; 4 racing workers, 1 refund; [ADR 0014](docs/adr/0014-executor-exactly-once.md), executor/README.md |
 | MCP connector (second surface: Claude Desktop / Claude Code; 3 read tools + run pipeline, no approve or execute; per-client tool allowlist, default deny) | Built and measured | [cost and latency per tool](evals/results/mcp_20261210.md), [mcp_server/README.md](mcp_server/README.md) (30 tests), [ADR 0012](docs/adr/0012-mcp-connector.md) |
 | Investigation agent (the only loop: read-only lookups, step budget, "I don't know" fallback) | Built and measured | [golden report](evals/results/investigation_20261210T205556Z_golden_haiku_v1_reverified.md) (10/12, 0 Sev-1, every loop stopped in budget, $0.0008 per ticket), [e2e with the loop](evals/results/e2e_20261210T205912Z_investigation_v1.md) (49/50 routes, $0.0097 per ticket), [ADR 0013](docs/adr/0013-investigation-agent-v1.md) |
 | PII redaction | In progress | Regex redaction on all trace and eval-dataset content ([finding 002](evals/findings/002-pii-in-public-eval-traces.md)); action agent also redacts cards, SSNs and phones before the model call (shared/pii.py); names (NER) not started |
@@ -29,7 +30,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 | LLM judge validated by TPR and TNR | In progress | Rationale-groundedness judge: TPR 100%, TNR 70% on 20 hand labels pending review ([finding 003](evals/findings/003-rationale-claims-and-blind-spots.md)) |
 | Fairness slice (English vs Spanish) | Not started | |
 | Reviewer console for Sam (inbox, triage detail, approval gate) | In progress | console/README.md |
-| Canary drafts, kill switches, auto-send, helpdesk write-back | Designed, not built | docs/scope.md |
+| Canary drafts, auto-send, helpdesk write-back | Designed, not built | docs/scope.md |
 
 Status values: Not started, In progress, Built and measured, Designed not built. Never mark "Built and measured" without a linked result in evals/results/.
 

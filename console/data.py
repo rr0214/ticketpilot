@@ -211,3 +211,40 @@ def langfuse_trace_url(trace_id: Optional[str]) -> Optional[str]:
     if not (trace_id and host and project):
         return None
     return f"{host}/project/{project}/traces/{trace_id}"
+
+
+# ---- Executor (executor/): exactly-once execution of approved actions, kill switches ----
+def has_executor(conn: psycopg.Connection) -> bool:
+    """The hosted demo database may predate the executor migration: hide the panel instead of erroring."""
+    return conn.execute("select to_regclass('public.action_executions') is not null as ok").fetchone()["ok"]
+
+
+def execution(conn: psycopg.Connection, action_id: int) -> dict[str, Any] | None:
+    """The executor's record for one proposal plus the ledger row it produced (the refund at Ledgerly)."""
+    if not has_executor(conn):
+        return None
+    return conn.execute(
+        """select e.status, e.attempts, e.provider_ref, e.replayed, e.last_error, e.started_at, e.finished_at,
+                  e.idempotency_key, e.lease_until, (e.status = 'in_progress' and e.lease_until < now()) as stalled,
+                  p.amount_cents as ledger_amount_cents, p.refunded_payment_id as ledger_charge, p.created_at as ledger_at
+             from action_executions e left join payments p on p.id = e.provider_ref
+            where e.proposed_action_id = %s""", (action_id,)).fetchone()
+
+
+def kill_switches(conn: psycopg.Connection) -> list[dict[str, Any]]:
+    if not has_executor(conn):
+        return []
+    return conn.execute("select scope, engaged, reason, changed_by, changed_at from kill_switches "
+                        "order by scope = 'global' desc, scope").fetchall()
+
+
+def blocked_by(conn: psycopg.Connection, action_type: str) -> dict[str, Any] | None:
+    if not has_executor(conn):
+        return None
+    return conn.execute("""select scope, reason, changed_by from kill_switches
+                           where engaged and scope in ('global', %s) order by scope = 'global' desc limit 1""",
+                        (f"action:{action_type}",)).fetchone()
+
+
+EXECUTABLE = {"refund"}  # action types the executor has a handler for; others are carried out by a person
+

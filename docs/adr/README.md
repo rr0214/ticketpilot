@@ -23,6 +23,7 @@ Status values: **Accepted** (in the source-of-truth decision log), **Proposed**,
 | [0011](0011-orchestrator-v1.md) | Orchestrator v1: ordered rule table in code, plan step before any money model, knowledge and action in parallel, fail closed | Proposed (2026-12-09) |
 | [0012](0012-mcp-connector.md) | MCP connector: second surface with 3 read tools + run pipeline, no approve or execute; per-client tool allowlist, default deny, every call audited | Proposed (2026-12-10) |
 | [0013](0013-investigation-agent-v1.md) | Investigation agent v1: the only loop, 7 read-only lookups bound to the sender, 6-lookup and 5-cent limits ending in "I don't know", code-checked findings, Haiku | Proposed (2026-12-10) |
+| [0014](0014-executor-exactly-once.md) | Executor v1: plain code carries out approved actions exactly once (write-ahead claim, idempotency key, lease), kill switches | Proposed (2026-12-10) |
 
 ## Open questions (not yet decided)
 

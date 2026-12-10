@@ -45,6 +45,8 @@ jobs:
         run: make test-knowledge && make eval-knowledge-stage1
       - name: SxS eval mechanics (no model calls)
         run: make test-sxs
+      - name: Executor exactly-once (kill -9 mid-run, resume, one refund), kill switches (no model calls)
+        run: make test-executor
       - name: MCP connector tests, tool permissions and outbound guardrails (no model calls)
         run: make test-mcp
       - name: golden_v2 invariants, generator checks, per-family scorer (no model calls)
