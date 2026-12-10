@@ -8,7 +8,7 @@ import evals_view as ev  # noqa: E402
 
 def test_scorecard_rows_load_from_committed_runs():
     rows = ev.scorecard()
-    assert [r["agent"] for r in rows] == ["Triage", "Knowledge (RAG)", "Action", "Drafting", "Whole system"]
+    assert [r["agent"] for r in rows] == ["Triage", "Knowledge (RAG)", "Action", "Drafting", "Investigation", "Whole system"]
     for r in rows:
         assert r["score"] and r["cost"] > 0 and r["p95"] > 0 and isinstance(r["pass"], bool)
 

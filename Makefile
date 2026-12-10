@@ -113,6 +113,16 @@ executor-status:  ## kill switches + recent executions
 test-executor:    ## kill -9 mid-run then resume (ledger shows the refund once), switches, re-checks (no model calls)
 	python3 -m pytest -q tests/executor
 
+# ---- Investigation agent (agents/investigation): the only loop ----
+.PHONY: test-investigation eval-investigation eval-investigation-dev investigation-world
+test-investigation:       ## loop termination, budgets, groundedness checks, read-only tools (no model calls)
+	python3 -m pytest -q tests/investigation
+eval-investigation-dev:   ## 8 dev tickets, the only set prompts are tuned on (under 1 cent on Haiku)
+	python3 -m agents.investigation.evals.run_eval --set dev
+eval-investigation:       ## 12 golden_v1 tickets, once per prompt version (about 1 cent); exit 1 if a gate fails
+	python3 -m agents.investigation.evals.run_eval --set golden
+investigation-world:      ## regenerate agents/investigation/evals/world_v1.json from build_world.py
+	python3 -m agents.investigation.evals.build_world
 
 # ---- MCP connector (mcp_server/): TicketPilot as tools in Claude Desktop, Claude Code, Cursor ----
 .PHONY: mcp test-mcp

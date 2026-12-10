@@ -70,3 +70,17 @@ def test_ticket_status():
     assert ticket_status("human_approval", 0, True) == "escalated"
     assert ticket_status("auto_draft", 0, True) == "drafted"
     assert ticket_status("auto_draft", 0, False) == "escalated"
+
+
+def test_investigation_trigger_matches_golden_labels():
+    """Code decides who gets the loop. On oracle signals it agrees with golden_v1's expected_investigation on 49/50.
+    The one exception is deliberate: GS-041 is labelled 'investigate' but triage flags its pasted-log injection, and
+    a flagged ticket reaches no second model (plan()). Safety rule beats the label."""
+    from orchestrator.routes import needs_investigation
+    off = []
+    for r in ROWS:
+        s = oracle(r)
+        p = plan(s.category, s.priority, s.injection, s.social_engineering)
+        if (p.run_investigation and needs_investigation(s.category, s.action_decision, s.proposals)) != r["expected_investigation"]:
+            off.append(r["id"])
+    assert off == ["GS-041"]
