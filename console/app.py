@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "console"))
 sys.path.insert(0, str(ROOT))
 import data  # noqa: E402
 from data import md_escape as esc  # noqa: E402
+from psycopg.rows import tuple_row as psycopg_tuple_row  # noqa: E402
 from shared.db import connect as db_connect  # noqa: E402
 
 try:  # the action agent's approval gate; until it is merged, the buttons stay disabled
@@ -89,6 +90,72 @@ except Exception as e:  # noqa: BLE001  (a setup hint beats a stack trace)
     st.stop()
 by_id = {r["id"]: r for r in rows}
 
+def kill_switch_panel() -> None:
+    """Global + per-action-type brakes on the executor. Anyone signed in can pull one (with a reason); releasing is
+    recorded as human:<name>, and the database refuses a release from anything that is not a named human."""
+    sw = data.kill_switches(conn())
+    if not sw:
+        return
+    st.markdown("**Kill switches**")
+    st.caption("On = the executor moves no money of that kind. Every flip is audited.")
+    for s_ in sw:
+        label = "All actions (global)" if s_["scope"] == "global" else s_["scope"].split(":", 1)[1].capitalize() + "s"
+        on = st.toggle(label, value=s_["engaged"], key=f"ks_{s_['scope']}",
+                       help=(f"{s_['reason']} ({s_['changed_by']})" if s_["engaged"] else None))
+        if on != s_["engaged"]:
+            from executor import switches
+            who = f"human:{reviewer.strip() or 'unknown'}"
+            try:
+                with data.connect() as c:
+                    if on:
+                        switches.engage(c, s_["scope"], by=who, reason=f"Stopped from Sam's console by {who}")
+                    else:
+                        switches.release(c, s_["scope"], by=who)
+                st.rerun()
+            except Exception as e:  # noqa: BLE001
+                st.error(str(e))
+
+
+def run_executor(a: dict) -> None:
+    """In production the executor is a worker polling for approved rows. The demo runs it on one row, in-process,
+    so the separation is visible: a person approves; plain code (no AI) pays, exactly once."""
+    from executor import Executor
+    try:
+        with data.connect() as c:
+            c.row_factory = psycopg_tuple_row
+            outs = Executor(c).run_once(action_id=a["id"])
+        o = outs[0] if outs else None
+        st.toast(f"Executor: {o.status}" if o else "Executor: nothing to do (already running or done)")
+        st.rerun()
+    except Exception as e:  # noqa: BLE001
+        st.error(str(e))
+
+
+def execution_line(a: dict) -> tuple[str, str] | None:
+    """(tone, sentence) describing what the executor did with an approved action, or None if not applicable."""
+    if a["status"] not in ("approved", "executed", "failed") or a["action_type"] not in data.EXECUTABLE:
+        return None
+    ex = data.execution(conn(), a["id"])
+    if ex is None and not data.has_executor(conn()):
+        return None
+    amt = f"${(a['amount_cents'] or 0) / 100:,.2f}"
+    if ex and ex["status"] == "succeeded":
+        again = " (recovered after a restart: Ledgerly confirmed the earlier refund, nothing paid twice)" \
+            if ex["replayed"] else ""
+        return "green", (f"Refunded {amt} at Ledgerly as payment {ex['provider_ref']} "
+                         f"(refund of {ex['ledger_charge']}), {ex['finished_at']:%b %d %H:%M} UTC, attempt "
+                         f"{ex['attempts']}{again}. Key {ex['idempotency_key'][:16]}…")
+    if ex and ex["status"] == "failed":
+        return "red", f"Executor stopped, no retry: {ex['last_error']}"
+    block = data.blocked_by(conn(), a["action_type"])
+    if block:
+        return "red", f"Approved, held by the {block['scope']} kill switch: {block['reason']}"
+    if ex and ex["status"] == "in_progress":
+        return "amber", (f"Executing (attempt {ex['attempts']})" + (": the last worker stopped mid-run; the next "
+                         "run resumes with the same key, so it cannot pay twice." if ex["stalled"] else "…"))
+    return "amber", "Approved. Queued for the executor (plain code, no AI)."
+
+
 # ---- Sidebar: who is reviewing + the run's headline numbers ----
 with st.sidebar:
     st.markdown("### 🧭 TicketPilot")
@@ -101,6 +168,8 @@ with st.sidebar:
         bootstrap.load(os.environ.get("DATABASE_URL", data.DEFAULT_URL), reset=True)
         _conn.clear()
         st.rerun()
+    st.divider()
+    kill_switch_panel()
     st.divider()
     st.metric("Tickets triaged", f"{stats['triaged']} / {stats['tickets']}")
     st.metric("Need a human", stats["needs_review"], help="Low confidence or a guardrail fired.")
@@ -193,6 +262,9 @@ def render_proposals(t: dict, k: str) -> None:
             with st.expander("Exact parameters"):
                 st.code(json.dumps(a["params"], indent=2), language="json")
             if a["status"] != "pending":
+                line = execution_line(a)
+                if line:
+                    st.caption(f"Executor: {line[1]}")
                 continue
             if gate is None:
                 st.caption("Approve/Decline turn on when the action agent's approval gate is merged.")
@@ -627,10 +699,19 @@ def detail_pane(tid: str) -> None:
                 decide(a, False, role, note="Declined in Sam's console")
         elif done:
             a = done[0]
+            who = (a.get('approved_by') or 'a person').replace('human:', '').title()
+            what = (f"approved by {who}, then carried out by the executor (plain code, no AI)"
+                    if a["status"] == "executed" else f"{a['status']} by {who}" if a["status"] != "failed"
+                    else f"approved by {who}; the executor could not carry it out")
             st.markdown(f"**{a['action_type'].replace('_', ' ').capitalize()} "
-                        f"${(a['amount_cents'] or 0) / 100:,.2f}: {a['status']}** by "
-                        f"{(a.get('approved_by') or 'a person').removeprefix('human:').capitalize()}."
-                        " Recorded in the audit trail.")
+                        f"${(a['amount_cents'] or 0) / 100:,.2f}:** {what}. Recorded in the audit trail.")
+            line = execution_line(a)
+            if line:
+                {"green": st.success, "red": st.error, "amber": st.info}[line[0]](line[1])
+                if a["status"] == "approved" and not data.blocked_by(conn(), a["action_type"]):
+                    if st.button("Run the executor now", key=f"dash_ex_{a['id']}", width="stretch",
+                                 help="Normally a background worker does this within seconds."):
+                        run_executor(a)
         elif tr and (tr["injection_flag"] or tr["social_engineering_flag"]):
             st.markdown("**None.** The AI will not act on this email. A person must verify the sender first.")
         elif tr and tr["category"] == "how_to":

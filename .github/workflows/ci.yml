@@ -43,3 +43,5 @@ jobs:
         run: make test-knowledge && make eval-knowledge-stage1
       - name: SxS eval mechanics (no model calls)
         run: make test-sxs
+      - name: Executor exactly-once (kill -9 mid-run, resume, one refund), kill switches (no model calls)
+        run: make test-executor

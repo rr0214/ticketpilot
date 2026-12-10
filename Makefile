@@ -103,3 +103,12 @@ sxs:           ## pair two saved runs: wins/losses/ties, exact McNemar, cost + l
 	python3 -m evals.sxs.compare $(A) $(B) --a $(LA) --b $(LB) $(if $(AA),--aa $(AA))
 sxs-pairwise:  ## pairwise draft judge, both orders (~1 cent on Haiku). make sxs-pairwise A=... B=... LA=haiku LB=sonnet [SET=dev]
 	python3 -m evals.sxs.pairwise_judge $(A) $(B) --a $(LA) --b $(LB) --set $(or $(SET),dev)
+
+# ---- Executor (executor/): carries out human-approved actions exactly once. Plain code, no model ----
+.PHONY: execute executor-status test-executor
+execute:          ## execute every approved action once (python -m executor --loop 5 runs it as a worker)
+	python3 -m executor
+executor-status:  ## kill switches + recent executions
+	python3 -m executor status
+test-executor:    ## kill -9 mid-run then resume (ledger shows the refund once), switches, re-checks (no model calls)
+	python3 -m pytest -q tests/executor
