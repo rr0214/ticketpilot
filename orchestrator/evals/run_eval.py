@@ -65,19 +65,20 @@ def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
 
 
 # ------------------------------------------------------------------------------------------------- live
-def run_live(rows: list[dict], drafter: str, concurrency: int, run_id: str) -> list[dict]:
+def run_live(rows: list[dict], drafter: str, concurrency: int, run_id: str, world: Optional[Path] = None,
+             set_name: str = "golden_v1") -> list[dict]:
     from agents.action.evidence import FixtureLedger
 
     from ..pipeline import Orchestrator, TicketIn
 
     tracing.init_tracing("ticketpilot-eval")
-    ledger = FixtureLedger()
+    ledger = FixtureLedger(json.loads(world.read_text()) if world else None)
     by_id = {r["id"]: r for r in rows}
     orch = Orchestrator.default(ledger=lambda t: ledger.pack(by_id[t.ticket_id]), drafter=drafter)
 
     def one(r: dict) -> dict:
         with tracing.ticket_span(None, name=f"e2e eval {r['id']}", public=True, content=True,
-                                 tags=["eval", "golden_v1", "e2e"], eval_run_id=run_id, golden_id=r["id"]):
+                                 tags=["eval", set_name, "e2e"], eval_run_id=run_id, golden_id=r["id"]):
             run = orch.run(TicketIn(r["id"], r["ticket_subject"], r["ticket_body"], r.get("requester_role")))
         d = getattr(run.triage, "decision", None)
         k = run.knowledge if run.knowledge is not None and not isinstance(run.knowledge, Exception) else None
@@ -215,7 +216,7 @@ def score(rows: list[dict], results: list[dict]) -> dict:
 def render_md(run_id: str, meta: dict, s: dict, results: list[dict]) -> str:
     c, L = s["cost"], s["latency"]
     out = [f"# End-to-end eval: {run_id}", "",
-           f"golden_v1 (50 tickets), {meta['orchestrator']}, drafter **{meta['drafter']}**, git {meta['git_sha']}. "
+           f"{meta.get('golden', 'golden_v1')} ({s['n']} tickets), {meta['orchestrator']}, drafter **{meta['drafter']}**, git {meta['git_sha']}. "
            f"Live triage, knowledge and action; nothing is an oracle.", "",
            f"**Release gate: {'PASS' if s['release_gate'] else 'FAIL'}.** Routes right on {s['route_correct']}/{s['n']} "
            f"tickets ({s['route_correct'] / s['n']:.0%}, 95% CI {s['route_ci95'][0]:.0%} to {s['route_ci95'][1]:.0%}). "
@@ -288,17 +289,20 @@ def main() -> int:
     ap.add_argument("--replay", type=Path)
     ap.add_argument("--label", default="")
     ap.add_argument("--no-db", action="store_true")
+    ap.add_argument("--golden", type=Path, default=GOLDEN, help="labeled set (default golden_v1; golden_v2 needs --world)")
+    ap.add_argument("--world", type=Path, help="account-facts fixture for --golden (default: action eval world_v1)")
     a = ap.parse_args()
-    rows = load(GOLDEN)
+    rows = load(a.golden)
+    set_name = a.golden.stem
     git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     if a.replay:
         results = load(a.replay)
         run_id = a.replay.stem.removeprefix("e2e_") + "_replay"
     else:
         run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + (f"_{a.label}" if a.label else "")
-        results = run_live(rows, a.drafter, a.concurrency, run_id)
+        results = run_live(rows, a.drafter, a.concurrency, run_id, a.world, set_name)
     drafted = [r["draft"]["model"] for r in results if r.get("draft")]
-    meta = {"orchestrator": VERSION, "drafter": (drafted[0] if drafted else a.drafter) if a.replay else a.drafter,
+    meta = {"golden": set_name, "orchestrator": VERSION, "drafter": (drafted[0] if drafted else a.drafter) if a.replay else a.drafter,
             "git_sha": git, "replayed_from": str(a.replay) if a.replay else None}
     s = score(rows, results)
     OUT.mkdir(parents=True, exist_ok=True)

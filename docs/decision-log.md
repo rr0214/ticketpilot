@@ -73,3 +73,13 @@ One entry per system change. Only fill an entry with real results from evals/res
 - Tradeoff: compare is $0. Pairwise judge on Haiku $0.011 per 34-ticket run vs $0.213 on Sonnet (19x). The cheap judge is the one that looks self-preferring, so it is not trusted until checked against Rebecca's picks
 - What this does NOT decide (Rebecca's calls): her picks on `evals/sxs/human/haiku_vs_sonnet_dev/`, which judge to trust, and the SxS ship bar (e.g. "no Sev-1 losses and wins > losses" vs "significant"). triage_v4 stays shipped on mechanism (written-policy gaps fixed; tkt_0010 P1 in 3/3 runs; dev misses 6-7 -> 1 of 32), not on the golden delta
 - Revisit trigger: golden_v2 (~200 tickets makes a ~10-point difference detectable), or Rebecca's judge-agreement result
+
+### DL-008 (evals/data): golden_v2, 200 realistic tickets with a ticket type per row, plus an unlabeled incoming stream
+- Date: 2026-12-10
+- Layer: evaluation data (`data/golden_v2`, `data/stream_v1`, `data/generation/golden_v2`, `evals/launch`, `evals/realism`)
+- Measured: whole pipeline on golden_v2 with DRAFT labels (run `e2e_20261210T210411Z_golden_v2_draftlabels`), per family (`evals/launch/by_family.py`), and 120 unlabeled stream tickets (run `stream_20261210T210621Z`).
+- Found: golden_v1 says 48/50 routes right; golden_v2's messier text says 156/200 (78%, 95% CI 72-83%), with 4 outage tickets not paged (3 are boundary labels Rebecca has not confirmed) and 17/21 money proposals exact (0 wrong or false). On unlabeled traffic only 24% of tickets were auto-drafted.
+- Changed: mix decided by Rebecca ("realistic + oversample risky": 150 production-like + 50 outage/security/money). Facts and expected actions are built in code before a model writes the words (`worlds.py`); real tone comes from public support data used as style reference only (Twitter support CC BY-NC-SA, Bitext CDLA-Sharing), never copied (7-gram check). Writer pinned to Haiku 5.5 (writer_v2); the blind realism test is its eval.
+- Why: launch bars per ticket type need volume per type (0 misses in 3 outages bounds nothing; in 32, under 10%). Alternative rejected: real Zendesk exports (none exist for a fictional company, and real tickets would carry PII) and Era/Eon synthetic tenants (ticket text comes from fixed templates for e-commerce/fintech, no per-ticket answer key; useful later for cross-system investigation demos).
+- Tradeoff: synthetic text can carry a generator "tell" (writer_v1 named the company in 151/200 tickets; writer_v2: 75/200). Cost: $0.024 to generate 200 rows; $1.71 to run the pipeline on them.
+- Revisit trigger: Rebecca scores 14/20+ on the blind test (generator is detectable), or labels change on more than 20% of reviewed rows.

@@ -1,0 +1,2358 @@
+{
+ "_about": "Account facts for golden_v2 rows, built in code BEFORE the ticket text (data/generation/golden_v2/worlds.py). Same shape as agents/action/evals/world_v1.json. Rows not listed get evidence.generic_account.",
+ "version": "v2-draft",
+ "default_as_of": "2026-12-08T12:00:00Z",
+ "rows": {
+  "G2-006": {
+   "account": {
+    "id": "acct_v0066",
+    "name": "Northwave Cloud",
+    "plan": "enterprise",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0066",
+      "plan": "enterprise",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00660",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 2000.0,
+     "tax": 0,
+     "total": 2000.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00661",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 2000.0,
+     "tax": 0,
+     "total": 2000.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0066_0",
+     "invoice_id": "INV-V00660",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T08:01:12Z",
+     "card_last4": "0448"
+    },
+    {
+     "id": "py_v0066_1",
+     "invoice_id": "INV-V00661",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:18:10Z",
+     "card_last4": "0448"
+    },
+    {
+     "id": "py_v0066_2",
+     "invoice_id": "INV-V00661",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:42:55Z",
+     "card_last4": "0448"
+    }
+   ]
+  },
+  "G2-012": {
+   "account": {
+    "id": "acct_v0074",
+    "name": "Maplegate Learning",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "cancelled",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0074",
+      "plan": "growth",
+      "interval": "month",
+      "status": "cancelled",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "cancellation": {
+     "type": "cancel_at_period_end",
+     "submitted_at": "2026-11-27T15:12:00Z",
+     "period_end": "2026-12-01T00:00:00Z"
+    }
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00740",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00741",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid",
+     "note": "renewal invoice finalized 2026-12-01T00:05Z"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0074_1",
+     "invoice_id": "INV-V00741",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:11:00Z",
+     "card_last4": "4232"
+    }
+   ]
+  },
+  "G2-021": {
+   "account": {
+    "id": "acct_v0069",
+    "name": "Quartzline Media",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0069",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00690",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00691",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0069_0",
+     "invoice_id": "INV-V00690",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T08:01:12Z",
+     "card_last4": "4391"
+    },
+    {
+     "id": "py_v0069_1",
+     "invoice_id": "INV-V00691",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:13:10Z",
+     "card_last4": "4391"
+    },
+    {
+     "id": "py_v0069_2",
+     "invoice_id": "INV-V00691",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:21:55Z",
+     "card_last4": "4391"
+    }
+   ]
+  },
+  "G2-023": {
+   "account": {
+    "id": "acct_v0065",
+    "name": "Brightleaf Health",
+    "plan": "enterprise",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0065",
+      "plan": "enterprise",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00650",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 2000.0,
+     "tax": 0,
+     "total": 2000.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00651",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 2000.0,
+     "tax": 0,
+     "total": 2000.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0065_0",
+     "invoice_id": "INV-V00650",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T08:01:12Z",
+     "card_last4": "8016"
+    },
+    {
+     "id": "py_v0065_1",
+     "invoice_id": "INV-V00651",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:19:10Z",
+     "card_last4": "8016"
+    },
+    {
+     "id": "py_v0065_2",
+     "invoice_id": "INV-V00651",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:21:55Z",
+     "card_last4": "8016"
+    }
+   ]
+  },
+  "G2-026": {
+   "as_of": "2026-11-14T12:00:00Z",
+   "account": {
+    "id": "acct_v0114",
+    "name": "Wrenwave Inc",
+    "plan": "growth",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-11-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0114",
+      "plan": "growth",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-12-01"
+     }
+    ],
+    "plan_changes": [
+     {
+      "requested_at": "2026-11-03T10:20:00Z",
+      "from": "growth monthly",
+      "to": "growth annual",
+      "type": "interval_switch",
+      "effective_at": "2026-11-03T10:20:00Z",
+      "api_version_before": "2026-06-01",
+      "api_version_after": "2026-11-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "developer",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": [],
+   "webhooks": {
+    "endpoint": "https://hooks.wrenwave.example/ledgerly",
+    "endpoint_status": "failing",
+    "deliveries": [
+     {
+      "event_type": "invoice.finalized",
+      "api_version": "2026-11-01",
+      "status": "failed",
+      "http_status": 400,
+      "count": 40,
+      "first": "2026-11-03T11:02:00Z",
+      "last": "2026-11-13T22:40:00Z",
+      "last_error": "missing required field: amount"
+     }
+    ]
+   }
+  },
+  "G2-027": {
+   "as_of": "2026-11-14T12:00:00Z",
+   "account": {
+    "id": "acct_v0117",
+    "name": "Tidalpoint Fitness",
+    "plan": "growth",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-11-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0117",
+      "plan": "growth",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-12-01"
+     }
+    ],
+    "plan_changes": [
+     {
+      "requested_at": "2026-11-03T10:20:00Z",
+      "from": "growth monthly",
+      "to": "growth annual",
+      "type": "interval_switch",
+      "effective_at": "2026-11-03T10:20:00Z",
+      "api_version_before": "2026-06-01",
+      "api_version_after": "2026-11-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "developer",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": [],
+   "webhooks": {
+    "endpoint": "https://hooks.tidalpoint.example/ledgerly",
+    "endpoint_status": "failing",
+    "deliveries": [
+     {
+      "event_type": "invoice.finalized",
+      "api_version": "2026-11-01",
+      "status": "failed",
+      "http_status": 400,
+      "count": 59,
+      "first": "2026-11-03T11:02:00Z",
+      "last": "2026-11-13T22:40:00Z",
+      "last_error": "missing required field: amount"
+     }
+    ]
+   }
+  },
+  "G2-040": {
+   "account": {
+    "id": "acct_v0100",
+    "name": "Brightforge Cloud",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0100",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@brightforge.io"
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "G2-044": {
+   "account": {
+    "id": "acct_v0071",
+    "name": "Summitfield Learning",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "cancelled",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0071",
+      "plan": "growth",
+      "interval": "month",
+      "status": "cancelled",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "cancellation": {
+     "type": "cancel_at_period_end",
+     "submitted_at": "2026-11-26T15:12:00Z",
+     "period_end": "2026-12-01T00:00:00Z"
+    }
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00710",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00711",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid",
+     "note": "renewal invoice finalized 2026-12-01T00:05Z"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0071_1",
+     "invoice_id": "INV-V00711",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:11:00Z",
+     "card_last4": "0459"
+    }
+   ]
+  },
+  "G2-047": {
+   "as_of": "2026-11-14T12:00:00Z",
+   "account": {
+    "id": "acct_v0115",
+    "name": "Solsticepath Studios",
+    "plan": "growth",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-11-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0115",
+      "plan": "growth",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-12-01"
+     }
+    ],
+    "plan_changes": [
+     {
+      "requested_at": "2026-11-03T10:20:00Z",
+      "from": "growth monthly",
+      "to": "growth annual",
+      "type": "interval_switch",
+      "effective_at": "2026-11-03T10:20:00Z",
+      "api_version_before": "2026-06-01",
+      "api_version_after": "2026-11-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "developer",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": [],
+   "webhooks": {
+    "endpoint": "https://hooks.solsticepath.example/ledgerly",
+    "endpoint_status": "failing",
+    "deliveries": [
+     {
+      "event_type": "invoice.finalized",
+      "api_version": "2026-11-01",
+      "status": "failed",
+      "http_status": 400,
+      "count": 41,
+      "first": "2026-11-03T11:02:00Z",
+      "last": "2026-11-13T22:40:00Z",
+      "last_error": "missing required field: amount"
+     }
+    ]
+   }
+  },
+  "G2-053": {
+   "account": {
+    "id": "acct_v0097",
+    "name": "Maplegate HR",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "eur",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0097",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_country": "DE",
+    "tax_ids": [
+     {
+      "type": "eu_vat",
+      "value": "DE298114702",
+      "status": "verified",
+      "added_at": "2026-09-02"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00971",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 960.0,
+     "tax": 182.4,
+     "total": 1142.4,
+     "currency": "eur",
+     "status": "paid",
+     "reverse_charge_applied": false
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0097_1",
+     "invoice_id": "INV-V00971",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 1142.4,
+     "currency": "eur",
+     "created_at": "2026-11-01T07:00:00Z",
+     "card_last4": "2981"
+    }
+   ]
+  },
+  "G2-054": {
+   "account": {
+    "id": "acct_v0101",
+    "name": "Maplestack Health",
+    "plan": "starter",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0101",
+      "plan": "starter",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@maplestack.io"
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "G2-055": {
+   "account": {
+    "id": "acct_v0082",
+    "name": "Lumenworks Analytics",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0082",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00820",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 540.0,
+     "tax": 0,
+     "total": 540.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 60.0
+      }
+     ]
+    },
+    {
+     "id": "INV-V00821",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 790.0,
+     "tax": 0,
+     "total": 790.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 310.0
+      }
+     ],
+     "note": "usage events up 416% vs prior period"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0082_0",
+     "invoice_id": "INV-V00820",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 540.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T06:00:00Z",
+     "card_last4": "1436"
+    },
+    {
+     "id": "py_v0082_1",
+     "invoice_id": "INV-V00821",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 790.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:00:00Z",
+     "card_last4": "1436"
+    }
+   ]
+  },
+  "G2-058": {
+   "account": {
+    "id": "acct_v0095",
+    "name": "Northpoint GmbH",
+    "plan": "starter",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0095",
+      "plan": "starter",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-12-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00951",
+     "period": "2026-12-03..2027-12-03",
+     "subtotal": 990.0,
+     "tax": 0,
+     "total": 990.0,
+     "currency": "usd",
+     "status": "paid",
+     "description": "Starter annual renewal"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0095_1",
+     "invoice_id": "INV-V00951",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 990.0,
+     "currency": "usd",
+     "created_at": "2026-12-03T09:00:00Z",
+     "card_last4": "3203"
+    }
+   ]
+  },
+  "G2-063": {
+   "account": {
+    "id": "acct_v0064",
+    "name": "Zephyrline Fitness",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0064",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00640",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00641",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0064_0",
+     "invoice_id": "INV-V00640",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T08:01:12Z",
+     "card_last4": "4701"
+    },
+    {
+     "id": "py_v0064_1",
+     "invoice_id": "INV-V00641",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:07:10Z",
+     "card_last4": "4701"
+    },
+    {
+     "id": "py_v0064_2",
+     "invoice_id": "INV-V00641",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:58:55Z",
+     "card_last4": "4701"
+    }
+   ]
+  },
+  "G2-065": {
+   "account": {
+    "id": "acct_v0063",
+    "name": "Summitloop Logistics",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0063",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00630",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00631",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0063_0",
+     "invoice_id": "INV-V00630",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T08:01:12Z",
+     "card_last4": "5343"
+    },
+    {
+     "id": "py_v0063_1",
+     "invoice_id": "INV-V00631",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:14:10Z",
+     "card_last4": "5343"
+    },
+    {
+     "id": "py_v0063_2",
+     "invoice_id": "INV-V00631",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:58:55Z",
+     "card_last4": "5343"
+    }
+   ]
+  },
+  "G2-094": {
+   "account": {
+    "id": "acct_v0072",
+    "name": "Tidalpoint Commerce",
+    "plan": "enterprise",
+    "billing_interval": "month",
+    "status": "cancelled",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0072",
+      "plan": "enterprise",
+      "interval": "month",
+      "status": "cancelled",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "cancellation": {
+     "type": "cancel_at_period_end",
+     "submitted_at": "2026-11-24T15:12:00Z",
+     "period_end": "2026-12-01T00:00:00Z"
+    }
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00720",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 2000.0,
+     "tax": 0,
+     "total": 2000.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00721",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 2000.0,
+     "tax": 0,
+     "total": 2000.0,
+     "currency": "usd",
+     "status": "paid",
+     "note": "renewal invoice finalized 2026-12-01T00:05Z"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0072_1",
+     "invoice_id": "INV-V00721",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:11:00Z",
+     "card_last4": "1166"
+    }
+   ]
+  },
+  "G2-103": {
+   "account": {
+    "id": "acct_v0099",
+    "name": "Nimbuspath Ltd",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0099",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@nimbuspath.io"
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "G2-104": {
+   "account": {
+    "id": "acct_v0081",
+    "name": "Vertexpath Media",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0081",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00810",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 540.0,
+     "tax": 0,
+     "total": 540.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 60.0
+      }
+     ]
+    },
+    {
+     "id": "INV-V00811",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 1135.0,
+     "tax": 0,
+     "total": 1135.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 655.0
+      }
+     ],
+     "note": "usage events up 991% vs prior period"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0081_0",
+     "invoice_id": "INV-V00810",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 540.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T06:00:00Z",
+     "card_last4": "9455"
+    },
+    {
+     "id": "py_v0081_1",
+     "invoice_id": "INV-V00811",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 1135.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:00:00Z",
+     "card_last4": "9455"
+    }
+   ]
+  },
+  "G2-107": {
+   "account": {
+    "id": "acct_v0096",
+    "name": "Wrenleaf Cloud",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "eur",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0096",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_country": "FR",
+    "tax_ids": [
+     {
+      "type": "eu_vat",
+      "value": "FR40303265045",
+      "status": "verified",
+      "added_at": "2026-09-02"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00961",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 960.0,
+     "tax": 192.0,
+     "total": 1152.0,
+     "currency": "eur",
+     "status": "paid",
+     "reverse_charge_applied": false
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0096_1",
+     "invoice_id": "INV-V00961",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 1152.0,
+     "currency": "eur",
+     "created_at": "2026-11-01T07:00:00Z",
+     "card_last4": "4095"
+    }
+   ]
+  },
+  "G2-121": {
+   "account": {
+    "id": "acct_v0093",
+    "name": "Redwoodforge Ltd",
+    "plan": "growth",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0093",
+      "plan": "growth",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-12-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00931",
+     "period": "2026-12-01..2027-12-01",
+     "subtotal": 4800.0,
+     "tax": 0,
+     "total": 4800.0,
+     "currency": "usd",
+     "status": "paid",
+     "description": "Growth annual renewal"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0093_1",
+     "invoice_id": "INV-V00931",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 4800.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T09:00:00Z",
+     "card_last4": "4336"
+    }
+   ]
+  },
+  "G2-125": {
+   "account": {
+    "id": "acct_v0080",
+    "name": "Orbitforge Software",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0080",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00800",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 540.0,
+     "tax": 0,
+     "total": 540.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 60.0
+      }
+     ]
+    },
+    {
+     "id": "INV-V00801",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 1135.0,
+     "tax": 0,
+     "total": 1135.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 655.0
+      }
+     ],
+     "note": "usage events up 991% vs prior period"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0080_0",
+     "invoice_id": "INV-V00800",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 540.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T06:00:00Z",
+     "card_last4": "5760"
+    },
+    {
+     "id": "py_v0080_1",
+     "invoice_id": "INV-V00801",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 1135.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:00:00Z",
+     "card_last4": "5760"
+    }
+   ]
+  },
+  "G2-130": {
+   "as_of": "2026-11-14T12:00:00Z",
+   "account": {
+    "id": "acct_v0116",
+    "name": "Kestrelpath Studios",
+    "plan": "growth",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-11-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0116",
+      "plan": "growth",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-12-01"
+     }
+    ],
+    "plan_changes": [
+     {
+      "requested_at": "2026-11-03T10:20:00Z",
+      "from": "growth monthly",
+      "to": "growth annual",
+      "type": "interval_switch",
+      "effective_at": "2026-11-03T10:20:00Z",
+      "api_version_before": "2026-06-01",
+      "api_version_after": "2026-11-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "developer",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": [],
+   "webhooks": {
+    "endpoint": "https://hooks.kestrelpath.example/ledgerly",
+    "endpoint_status": "failing",
+    "deliveries": [
+     {
+      "event_type": "invoice.finalized",
+      "api_version": "2026-11-01",
+      "status": "failed",
+      "http_status": 400,
+      "count": 37,
+      "first": "2026-11-03T11:02:00Z",
+      "last": "2026-11-13T22:40:00Z",
+      "last_error": "missing required field: amount"
+     }
+    ]
+   }
+  },
+  "G2-132": {
+   "account": {
+    "id": "acct_v0105",
+    "name": "Juniperloop Software",
+    "plan": "starter",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0105",
+      "plan": "starter",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@juniperloop.io"
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "G2-134": {
+   "account": {
+    "id": "acct_v0102",
+    "name": "Pioneerloop Health",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0102",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@pioneerloop.io"
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "G2-135": {
+   "account": {
+    "id": "acct_v0079",
+    "name": "Nimbusline Media",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0079",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00790",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 540.0,
+     "tax": 0,
+     "total": 540.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 60.0
+      }
+     ]
+    },
+    {
+     "id": "INV-V00791",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 900.0,
+     "tax": 0,
+     "total": 900.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 420.0
+      }
+     ],
+     "note": "usage events up 600% vs prior period"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0079_0",
+     "invoice_id": "INV-V00790",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 540.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T06:00:00Z",
+     "card_last4": "4259"
+    },
+    {
+     "id": "py_v0079_1",
+     "invoice_id": "INV-V00791",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 900.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:00:00Z",
+     "card_last4": "4259"
+    }
+   ]
+  },
+  "G2-141": {
+   "account": {
+    "id": "acct_v0073",
+    "name": "Pioneerfield Labs",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "cancelled",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0073",
+      "plan": "growth",
+      "interval": "month",
+      "status": "cancelled",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "cancellation": {
+     "type": "cancel_at_period_end",
+     "submitted_at": "2026-11-27T15:12:00Z",
+     "period_end": "2026-12-01T00:00:00Z"
+    }
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00730",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00731",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid",
+     "note": "renewal invoice finalized 2026-12-01T00:05Z"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0073_1",
+     "invoice_id": "INV-V00731",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:11:00Z",
+     "card_last4": "8915"
+    }
+   ]
+  },
+  "G2-143": {
+   "account": {
+    "id": "acct_v0070",
+    "name": "Marigoldwave HR",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0070",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00700",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00701",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0070_0",
+     "invoice_id": "INV-V00700",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T08:01:12Z",
+     "card_last4": "2863"
+    },
+    {
+     "id": "py_v0070_1",
+     "invoice_id": "INV-V00701",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:07:10Z",
+     "card_last4": "2863"
+    },
+    {
+     "id": "py_v0070_2",
+     "invoice_id": "INV-V00701",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:36:55Z",
+     "card_last4": "2863"
+    }
+   ]
+  },
+  "G2-149": {
+   "account": {
+    "id": "acct_v0077",
+    "name": "Saffronforge Analytics",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0077",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00770",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 540.0,
+     "tax": 0,
+     "total": 540.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 60.0
+      }
+     ]
+    },
+    {
+     "id": "INV-V00771",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 720.0,
+     "tax": 0,
+     "total": 720.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 240.0
+      }
+     ],
+     "note": "usage events up 300% vs prior period"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0077_0",
+     "invoice_id": "INV-V00770",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 540.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T06:00:00Z",
+     "card_last4": "3840"
+    },
+    {
+     "id": "py_v0077_1",
+     "invoice_id": "INV-V00771",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 720.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:00:00Z",
+     "card_last4": "3840"
+    }
+   ]
+  },
+  "G2-153": {
+   "account": {
+    "id": "acct_v0104",
+    "name": "Willowstack Commerce",
+    "plan": "enterprise",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0104",
+      "plan": "enterprise",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@willowstack.io"
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "G2-156": {
+   "account": {
+    "id": "acct_v0098",
+    "name": "Atlasyard GmbH",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "eur",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0098",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_country": "DE",
+    "tax_ids": [
+     {
+      "type": "eu_vat",
+      "value": "DE298114702",
+      "status": "verified",
+      "added_at": "2026-09-02"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00981",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 960.0,
+     "tax": 182.4,
+     "total": 1142.4,
+     "currency": "eur",
+     "status": "paid",
+     "reverse_charge_applied": false
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0098_1",
+     "invoice_id": "INV-V00981",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 1142.4,
+     "currency": "eur",
+     "created_at": "2026-11-01T07:00:00Z",
+     "card_last4": "3053"
+    }
+   ]
+  },
+  "G2-158": {
+   "account": {
+    "id": "acct_v0094",
+    "name": "Harborforge Inc",
+    "plan": "starter",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0094",
+      "plan": "starter",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-12-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00941",
+     "period": "2026-12-02..2027-12-02",
+     "subtotal": 990.0,
+     "tax": 0,
+     "total": 990.0,
+     "currency": "usd",
+     "status": "paid",
+     "description": "Starter annual renewal"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0094_1",
+     "invoice_id": "INV-V00941",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 990.0,
+     "currency": "usd",
+     "created_at": "2026-12-02T09:00:00Z",
+     "card_last4": "9617"
+    }
+   ]
+  },
+  "G2-161": {
+   "account": {
+    "id": "acct_v0076",
+    "name": "Lumenforge Inc",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "cancelled",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0076",
+      "plan": "growth",
+      "interval": "month",
+      "status": "cancelled",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "cancellation": {
+     "type": "cancel_at_period_end",
+     "submitted_at": "2026-11-22T15:12:00Z",
+     "period_end": "2026-12-01T00:00:00Z"
+    }
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00760",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00761",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid",
+     "note": "renewal invoice finalized 2026-12-01T00:05Z"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0076_1",
+     "invoice_id": "INV-V00761",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:11:00Z",
+     "card_last4": "8920"
+    }
+   ]
+  },
+  "G2-168": {
+   "account": {
+    "id": "acct_v0067",
+    "name": "Redwoodgate Health",
+    "plan": "enterprise",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0067",
+      "plan": "enterprise",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00670",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 2000.0,
+     "tax": 0,
+     "total": 2000.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00671",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 2000.0,
+     "tax": 0,
+     "total": 2000.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0067_0",
+     "invoice_id": "INV-V00670",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T08:01:12Z",
+     "card_last4": "8304"
+    },
+    {
+     "id": "py_v0067_1",
+     "invoice_id": "INV-V00671",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:04:10Z",
+     "card_last4": "8304"
+    },
+    {
+     "id": "py_v0067_2",
+     "invoice_id": "INV-V00671",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 2000.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:24:55Z",
+     "card_last4": "8304"
+    }
+   ]
+  },
+  "G2-173": {
+   "account": {
+    "id": "acct_v0068",
+    "name": "Willowline Studios",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0068",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00680",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00681",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0068_0",
+     "invoice_id": "INV-V00680",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T08:01:12Z",
+     "card_last4": "7312"
+    },
+    {
+     "id": "py_v0068_1",
+     "invoice_id": "INV-V00681",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:02:10Z",
+     "card_last4": "7312"
+    },
+    {
+     "id": "py_v0068_2",
+     "invoice_id": "INV-V00681",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T08:24:55Z",
+     "card_last4": "7312"
+    }
+   ]
+  },
+  "G2-174": {
+   "account": {
+    "id": "acct_v0078",
+    "name": "Kestrelleaf Learning",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0078",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00780",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 540.0,
+     "tax": 0,
+     "total": 540.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 60.0
+      }
+     ]
+    },
+    {
+     "id": "INV-V00781",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 790.0,
+     "tax": 0,
+     "total": 790.0,
+     "currency": "usd",
+     "status": "paid",
+     "lines": [
+      {
+       "plan": 480.0
+      },
+      {
+       "usage": 310.0
+      }
+     ],
+     "note": "usage events up 416% vs prior period"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0078_0",
+     "invoice_id": "INV-V00780",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 540.0,
+     "currency": "usd",
+     "created_at": "2026-11-01T06:00:00Z",
+     "card_last4": "7241"
+    },
+    {
+     "id": "py_v0078_1",
+     "invoice_id": "INV-V00781",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 790.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:00:00Z",
+     "card_last4": "7241"
+    }
+   ]
+  },
+  "G2-179": {
+   "account": {
+    "id": "acct_v0092",
+    "name": "Mapleloop Commerce",
+    "plan": "growth",
+    "billing_interval": "year",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0092",
+      "plan": "growth",
+      "interval": "year",
+      "status": "active",
+      "current_period_end": "2027-12-01"
+     }
+    ]
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00921",
+     "period": "2026-12-03..2027-12-03",
+     "subtotal": 4800.0,
+     "tax": 0,
+     "total": 4800.0,
+     "currency": "usd",
+     "status": "paid",
+     "description": "Growth annual renewal"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0092_1",
+     "invoice_id": "INV-V00921",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 4800.0,
+     "currency": "usd",
+     "created_at": "2026-12-03T09:00:00Z",
+     "card_last4": "9088"
+    }
+   ]
+  },
+  "G2-192": {
+   "account": {
+    "id": "acct_v0106",
+    "name": "Willowforge Logistics",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0106",
+      "plan": "growth",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@willowforge.io"
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "G2-194": {
+   "account": {
+    "id": "acct_v0103",
+    "name": "Summitpoint Software",
+    "plan": "enterprise",
+    "billing_interval": "month",
+    "status": "active",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0103",
+      "plan": "enterprise",
+      "interval": "month",
+      "status": "active",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "billing_email": "ap@summitpoint.io"
+   },
+   "requester": {
+    "matched_role": "owner",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [],
+   "payments": []
+  },
+  "G2-197": {
+   "account": {
+    "id": "acct_v0075",
+    "name": "Solsticeline Fitness",
+    "plan": "growth",
+    "billing_interval": "month",
+    "status": "cancelled",
+    "currency": "usd",
+    "api_version": "2026-06-01",
+    "other_active_subscriptions": 0,
+    "subscriptions": [
+     {
+      "id": "sub_v0075",
+      "plan": "growth",
+      "interval": "month",
+      "status": "cancelled",
+      "current_period_end": "2027-01-01"
+     }
+    ],
+    "cancellation": {
+     "type": "cancel_at_period_end",
+     "submitted_at": "2026-11-22T15:12:00Z",
+     "period_end": "2026-12-01T00:00:00Z"
+    }
+   },
+   "requester": {
+    "matched_role": "billing_admin",
+    "identity_verified": false,
+    "channel": "email"
+   },
+   "invoices": [
+    {
+     "id": "INV-V00750",
+     "period": "2026-11-01..2026-12-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid"
+    },
+    {
+     "id": "INV-V00751",
+     "period": "2026-12-01..2027-01-01",
+     "subtotal": 480.0,
+     "tax": 0,
+     "total": 480.0,
+     "currency": "usd",
+     "status": "paid",
+     "note": "renewal invoice finalized 2026-12-01T00:05Z"
+    }
+   ],
+   "payments": [
+    {
+     "id": "py_v0075_1",
+     "invoice_id": "INV-V00751",
+     "type": "charge",
+     "status": "succeeded",
+     "amount": 480.0,
+     "currency": "usd",
+     "created_at": "2026-12-01T06:11:00Z",
+     "card_last4": "3795"
+    }
+   ]
+  }
+ }
+}
