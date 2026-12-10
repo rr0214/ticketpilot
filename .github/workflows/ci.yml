@@ -43,3 +43,5 @@ jobs:
         run: make test-knowledge && make eval-knowledge-stage1
       - name: SxS eval mechanics (no model calls)
         run: make test-sxs
+      - name: MCP connector tests, tool permissions and outbound guardrails (no model calls)
+        run: make test-mcp

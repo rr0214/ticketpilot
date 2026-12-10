@@ -103,3 +103,10 @@ sxs:           ## pair two saved runs: wins/losses/ties, exact McNemar, cost + l
 	python3 -m evals.sxs.compare $(A) $(B) --a $(LA) --b $(LB) $(if $(AA),--aa $(AA))
 sxs-pairwise:  ## pairwise draft judge, both orders (~1 cent on Haiku). make sxs-pairwise A=... B=... LA=haiku LB=sonnet [SET=dev]
 	python3 -m evals.sxs.pairwise_judge $(A) $(B) --a $(LA) --b $(LB) --set $(or $(SET),dev)
+
+# ---- MCP connector (mcp_server/): TicketPilot as tools in Claude Desktop, Claude Code, Cursor ----
+.PHONY: mcp test-mcp
+mcp:          ## run the MCP server on stdio (what Claude Desktop launches); identity from TICKETPILOT_MCP_CLIENT
+	python3 -m mcp_server
+test-mcp:     ## tool contract, identity + permissions, PII and injection withholding, audit rows (no model calls)
+	python3 -m pytest -q tests/mcp_server

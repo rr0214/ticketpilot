@@ -9,3 +9,4 @@ pytest>=8
 wordllama>=0.4  # knowledge agent: local 256-dim embeddings, weights ship in the wheel (no download, no key)
 numpy>=1.26
 requests>=2.31  # voyage embedder (optional)
+mcp>=2.3,<3  # MCP connector (mcp_server/); 2.x renamed FastMCP to MCPServer
