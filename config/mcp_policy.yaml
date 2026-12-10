@@ -1,0 +1,32 @@
+# Who may call which TicketPilot MCP tool (ADR 0012). Read once at server start; checked on EVERY tool call.
+#
+# Identity = TICKETPILOT_MCP_CLIENT, set by whoever installs the connector (the "env" block of the client's MCP
+# config). Not the client's self-reported name in the MCP handshake: any program can claim to be "claude-desktop".
+# Rules:
+#   - Default deny: an unset or unknown identity gets no tools.
+#   - A tool not listed for a client is denied, and the denial is written to audit_log (outcome 'blocked').
+#   - never_allowed is a hard floor. The server refuses to START if any client lists one of these, so a careless
+#     edit here cannot hand an AI client the power to move money or talk to customers.
+#   - max_runs caps model-calling tools (run_pipeline) per server session, per client.
+
+never_allowed:
+  - approve_action      # only a person, in Sam's console, through orchestrator/approval_gate.py (+ DB triggers)
+  - decline_action
+  - execute_action
+  - send_reply
+
+clients:
+  claude-desktop:
+    description: Rebecca's Claude Desktop. Reads the queue and can run the pipeline; cannot approve or execute.
+    tools: [list_tickets, get_ticket, list_pending_approvals, run_pipeline]
+    max_runs: 10
+
+  claude-code:
+    description: Engineering use from Claude Code. Same as Desktop.
+    tools: [list_tickets, get_ticket, list_pending_approvals, run_pipeline]
+    max_runs: 10
+
+  viewer:
+    description: Read-only (a stakeholder demo, or an untrusted client). No model spend at all.
+    tools: [list_tickets, get_ticket, list_pending_approvals]
+    max_runs: 0

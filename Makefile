@@ -92,3 +92,10 @@ test-console: ## console read-side tests (DB test skips if no database)
 	python3 -m pytest -q tests/console
 console-snapshot: ## rebuild console/demo_snapshot.sql.gz from the local DB (run after make db-load console-seed)
 	pg_dump "$(DATABASE_URL)" --no-owner --no-privileges --no-comments --inserts --rows-per-insert=200 --schema=public | gzip -9 > console/demo_snapshot.sql.gz
+
+# ---- MCP connector (mcp_server/): TicketPilot as tools in Claude Desktop, Claude Code, Cursor ----
+.PHONY: mcp test-mcp
+mcp:          ## run the MCP server on stdio (what Claude Desktop launches); identity from TICKETPILOT_MCP_CLIENT
+	python3 -m mcp_server
+test-mcp:     ## tool contract, identity + permissions, PII and injection withholding, audit rows (no model calls)
+	python3 -m pytest -q tests/mcp_server
