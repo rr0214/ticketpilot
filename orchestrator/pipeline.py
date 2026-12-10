@@ -32,7 +32,7 @@ from shared import tracing
 from shared.llm import Usage
 
 from . import routes
-from .ports import InvestigationHook, InvestigationResult, draft_request, load_drafter, load_investigator
+from .ports import InvestigationHook, InvestigationResult, draft_request, load_drafter
 
 VERSION = "orchestrator_v1"
 
@@ -117,14 +117,12 @@ class Orchestrator:
         self.investigator = investigator or InvestigationHook()
 
     @classmethod
-    def default(cls, ledger: Callable[[TicketIn], Any], drafter: str = "auto", investigator: str = "auto",
-                conn_factory: Optional[Callable[[], Any]] = None) -> "Orchestrator":
+    def default(cls, ledger: Callable[[TicketIn], Any], drafter: str = "auto") -> "Orchestrator":
         from agents.action.agent import ActionAgent
         from agents.knowledge.agent import KnowledgeAgent
         from agents.triage.agent import TriageAgent
         return cls(triage_agent=TriageAgent(), knowledge_agent=KnowledgeAgent(), action_agent=ActionAgent(),
-                   ledger=ledger, drafter=load_drafter(drafter),
-                   investigator=load_investigator(investigator, conn_factory))
+                   ledger=ledger, drafter=load_drafter(drafter))
 
     # ------------------------------------------------------------------------------------------------ run
     def run(self, t: TicketIn) -> PipelineRun:
@@ -169,7 +167,7 @@ class Orchestrator:
             if res is not None and (getattr(res, "error", None) or isinstance(res, Exception)):
                 run.failed_step = run.failed_step or {"retrieve": "knowledge", "propose": "action"}[name]
 
-        # 4. Investigation (the only agent that loops): api_bug tickets, read-only tools, step budget.
+        # 4. Investigation hook (placeholder until week 5).
         if p.run_investigation and not run.failed_step:
             inv = run.investigation = self.investigator.investigate(t.ticket_id, t.subject, t.body, d.category)
             run.steps.append(Step("investigate", f"agent:investigation", inv.model, inv.usage, inv.cost_usd,

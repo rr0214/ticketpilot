@@ -40,4 +40,4 @@ the toggles in the sidebar.
 ## Not in v1
 
 Handlers for credits, plan changes, cancellations and webhook replays (those stay "approved, a person carries it
-out"). Decision record: [ADR 0013](../docs/adr/0013-executor-exactly-once.md).
+out"). Decision record: [ADR 0014](../docs/adr/0014-executor-exactly-once.md).

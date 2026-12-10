@@ -675,21 +675,6 @@ def detail_pane(tid: str) -> None:
                     f'{float(pl["cost_usd"]) * 100:.2f}¢ · {pl["latency_ms"] / 1000:.1f}s end to end</div></div>',
                     unsafe_allow_html=True)
     draft_panel(t)
-    inv = data.investigation(conn(), tid)
-    if inv and (inv["detail"] or {}).get("finding"):
-        f = inv["detail"]["finding"]
-        ev = ", ".join(f"<code>{html.escape(i)}</code>" for i in f.get("evidence_ids", [])[:5])
-        cites = ", ".join(f"<code>{html.escape(c)}</code>" for c in f.get("kb_citations", []))
-        status = "Root cause found" if f["status"] == "found" else "Inconclusive: the data does not decide"
-        st.markdown(f'<div class="tp-panel"><h4>Investigation · {html.escape(status)}</h4>'
-                    f'<div class="tp-cite">{html.escape(f["root_cause"])}</div>'
-                    f'<div class="tp-cite"><b>Next:</b> '
-                    f'{html.escape(data.NEXT_STEP_LABEL.get(f["recommended_next_step"], f["recommended_next_step"]))}</div>'
-                    f'<div class="tp-cite">Evidence: {ev or "none"}{" · Policy: " + cites if cites else ""}</div>'
-                    f'<div class="tp-cite" style="color:#64748B">{inv["detail"].get("steps_used")} steps · '
-                    f'{float(inv["cost_usd"] or 0) * 100:.2f}¢ · {(inv["latency_ms"] or 0) / 1000:.1f}s · read-only tools, '
-                    f'every id checked against what the tools returned</div></div>', unsafe_allow_html=True)
-
     pend = [a for a in t["actions"] if a["status"] == "pending"]
     done = [a for a in t["actions"] if a["status"] != "pending"]
     with st.container(key=f"action_{tid}"):

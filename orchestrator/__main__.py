@@ -22,15 +22,13 @@ def main() -> int:
     g.add_argument("--status")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--drafter", choices=("auto", "stub", "real"), default="auto")
-    ap.add_argument("--investigator", choices=("auto", "stub", "real"), default="auto")
     a = ap.parse_args()
 
     tracing.init_tracing("ticketpilot-orchestrator")
     conn = db.connect()
     from agents.action.evidence import PostgresLedger
     ledger = PostgresLedger(conn)
-    orch = Orchestrator.default(ledger=lambda t: ledger.pack(t.ticket_id), drafter=a.drafter,
-                                investigator=a.investigator, conn_factory=db.connect)
+    orch = Orchestrator.default(ledger=lambda t: ledger.pack(t.ticket_id), drafter=a.drafter)
     # Requester role comes from our contacts table (trusted), never from the ticket text.
     sql = """select t.id, t.subject, t.body, coalesce(c.role, 'unknown'), t.customer_id
              from tickets t left join contacts c on c.id = t.contact_id where {} order by t.id"""

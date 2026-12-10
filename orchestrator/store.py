@@ -29,17 +29,6 @@ def save(conn: psycopg.Connection, run: PipelineRun) -> int:
     with conn.transaction():
         if run.triage is not None and not isinstance(run.triage, Exception):
             triage_id = save_triage(conn, t.ticket_id, run.triage)
-        inv = run.investigation
-        if inv is not None and inv.status != "not_built":
-            log_step(conn, ticket_id=t.ticket_id, step="investigate", actor="agent:investigation", model=inv.model,
-                     prompt_version=getattr(inv, "prompt_version", None), usage=inv.usage, cost_usd=inv.cost_usd,
-                     latency_ms=inv.latency_ms,
-                     outcome="error" if inv.error else ("ok" if inv.status == "found" else "escalated"),
-                     detail={"status": inv.status, "finding": getattr(inv, "finding", None),
-                             "steps_used": inv.steps_used, "verifier": getattr(inv, "verifier_problems", []),
-                             "tools": [c["tool"] for c in getattr(inv, "tool_calls", [])],
-                             "untrusted_text_seen": getattr(inv, "untrusted_text_seen", False),
-                             "trace_id": getattr(inv, "trace_id", None), "error": inv.error})
         k = run.knowledge
         if k is not None and not isinstance(k, Exception):
             a = k.answer

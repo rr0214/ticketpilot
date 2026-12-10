@@ -123,23 +123,3 @@ pairwise_judge:
       effort: low
       max_tokens: 3000
       pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
-investigation:
-  # The only agent that loops (agents/investigation): read-only tools bound to one customer, hard step budget.
-  # ADR 0008: start on the cheapest model, upgrade only when its eval fails. Bake-off on dev_v1 in the README.
-  model: claude-haiku-5-5
-  prompt_version: investigation_v1
-  thinking: adaptive        # picking the next tool from the last result is reasoning, unlike one-shot triage
-  effort: medium
-  max_tokens: 4000
-  step_budget: 8            # model turns; agents/investigation/README: pass within 8 steps on the UC-9 case
-  pricing_per_mtok:
-    input: 0.10
-    output: 0.50
-    cache_write_5m: 0.125
-    cache_read: 0.01
-  compare:
-    claude-sonnet-5-5:
-      thinking: adaptive
-      effort: low
-      max_tokens: 6000
-      pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}

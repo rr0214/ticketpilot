@@ -1,4 +1,4 @@
-# ADR 0013: Executor v1, exactly-once execution of approved actions in plain code
+# ADR 0014: Executor v1, exactly-once execution of approved actions in plain code
 
 - Status: Proposed (decision-log row added to the source-of-truth doc 2026-12-10; Accepted once Rebecca confirms)
 - Date: 2026-12-10

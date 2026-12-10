@@ -248,19 +248,3 @@ def blocked_by(conn: psycopg.Connection, action_type: str) -> dict[str, Any] | N
 
 EXECUTABLE = {"refund"}  # action types the executor has a handler for; others are carried out by a person
 
-
-def investigation(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any] | None:
-    """Latest investigation-agent finding for the ticket (audit_log step 'investigate')."""
-    return conn.execute("""select detail, cost_usd, latency_ms, prompt_version, model, created_at from audit_log
-                           where ticket_id = %s and step = 'investigate' order by created_at desc, id desc limit 1""",
-                        (ticket_id,)).fetchone()
-
-
-NEXT_STEP_LABEL = {
-    "customer_fix_then_replay": "Merchant fixes their handler, then we replay the missed webhooks (a person approves)",
-    "customer_fix": "Merchant changes how they call the API",
-    "page_oncall": "Page the on-call engineer (RB-001)",
-    "engineering_handoff": "Hand off to engineering (RB-004)",
-    "ask_customer_for_details": "Ledgerly's side looks healthy: ask the merchant for their logs",
-    "none": "No follow-up needed",
-}
