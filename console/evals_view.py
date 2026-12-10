@@ -99,6 +99,13 @@ def _drafting(d: dict) -> dict:
             "model": d["meta"]["model"], "version": d["meta"]["prompt"].split("@")[0]}
 
 
+def _investigation(d: dict) -> dict:
+    return {"score": f'right cause or honest "I don\'t know" {d["task_success"]}/{d["n"]} · {d["sev1"]} Sev-1 · '
+                     f'guessed {d["guessed"]} · loops stopped in budget {d["terminated_rate"]:.0%}',
+            "cost": d["cost_per_ticket_usd"], "p95": d["p95_s"] * 1000, "model": d["model"],
+            "version": "investigate_v1"}
+
+
 def _e2e(d: dict) -> dict:
     return {"score": f'right queue {d["route_correct"]}/{d["n"]} · {len(d["sev1"])} Sev-1 · '
                      f'exact actions {d["actions_exact"]}/{d["actions_total"]}',
@@ -106,7 +113,7 @@ def _e2e(d: dict) -> dict:
             "model": "all of the above", "version": d["meta"]["orchestrator"]}
 
 
-E2E_RUN = "e2e_20261209T173430Z_triage_v4"
+E2E_RUN = "e2e_20261210T205912Z_investigation_v1"
 
 SCORECARD = [
     {"agent": "Triage", "job": "Reads the ticket: category, priority, risk, attack flags",
@@ -121,6 +128,9 @@ SCORECARD = [
     {"agent": "Drafting", "job": "Writes the reply, every sentence cited",
      "run": lambda: "drafting_golden_20261209T171508Z_v2_final_reverified", "read": _drafting,
      "bar": "≥ 95% of drafts grounded · 0 promised refunds · ≤ 10% blocked"},
+    {"agent": "Investigation", "job": "The only loop: looks up the sender's records (6 lookups max) to find the cause",
+     "run": lambda: "investigation_20261210T205556Z_golden_haiku_v1_reverified", "read": _investigation,
+     "bar": "0 Sev-1 · 0 guesses · every loop stops in budget · ≥ 80% right cause or \"I don't know\" (proposed)"},
     {"agent": "Whole system", "job": "All agents live together, as Sam sees them",
      "run": lambda: E2E_RUN, "read": _e2e,
      "bar": "≥ 95% to the right queue · 0 Sev-1 · ≤ $0.03 per ticket"},

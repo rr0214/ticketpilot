@@ -73,3 +73,15 @@ One entry per system change. Only fill an entry with real results from evals/res
 - Tradeoff: compare is $0. Pairwise judge on Haiku $0.011 per 34-ticket run vs $0.213 on Sonnet (19x). The cheap judge is the one that looks self-preferring, so it is not trusted until checked against Rebecca's picks
 - What this does NOT decide (Rebecca's calls): her picks on `evals/sxs/human/haiku_vs_sonnet_dev/`, which judge to trust, and the SxS ship bar (e.g. "no Sev-1 losses and wins > losses" vs "significant"). triage_v4 stays shipped on mechanism (written-policy gaps fixed; tkt_0010 P1 in 3/3 runs; dev misses 6-7 -> 1 of 32), not on the golden delta
 - Revisit trigger: golden_v2 (~200 tickets makes a ~10-point difference detectable), or Rebecca's judge-agreement result
+
+### DL-008 (investigation): the only loop ships on Haiku with code-enforced limits and code-checked findings
+- Date: 2026-12-10
+- Layer: investigation (`agents/investigation/`, `config/models.yaml -> investigation`, `orchestrator/routes.py needs_investigation`)
+- Measured: 8-ticket dev set (bake-off), 12 golden_v1 tickets labelled expected_investigation (run once), whole pipeline on golden_v1
+- Found: Haiku and Sonnet both 8/8 on dev; Haiku $0.0006 vs Sonnet $0.0112 per ticket. Golden 9/12 as run: one checker false alarm (GS-035 "31.2 s" from 31200 ms) and two "found vs inconclusive" disagreements (GS-030 no overcharge, GS-041 merchant endpoint 500s). Dev also exposed two checker false alarms (DV-I01 "09:30", DV-I05 "505" inside py_5505_02)
+- Changed: verifier counts digits inside ids and timestamps, ms-to-s and k/M conversions; leaked tool markup is flagged and cleaned (GS-041). No prompt change after golden
+- Result: golden 10/12 after re-checking saved reports ($0), 0 Sev-1, 0 guesses, 100% stopped in budget, $0.0008 per ticket, p95 8.5 s (`evals/results/investigation_20261210T205556Z_golden_haiku_v1_reverified.md`); e2e 49/50 routes, 0 Sev-1, $0.0097 per ticket, p95 14.4 s (`evals/results/e2e_20261210T205912Z_investigation_v1.md`)
+- Why: ADR 0008, upgrade only on eval failure; the limits make the worst case a cheap "I don't know", not a runaway loop
+- Tradeoff: +$0.0002 per ticket overall; +5-10 s wall clock on the 12 investigated tickets (drafts are ready before Sam opens the ticket, so nobody waits on it)
+- Open (Rebecca's calls): definition of "found" (GS-023 flipped between runs), the 6-lookup and 5-cent limits, the ship bar, review of the 12 labels
+- Revisit trigger: a harder dev set that separates Haiku and Sonnet, or Rebecca's "found" definition (then investigate_v2 on dev, golden once)

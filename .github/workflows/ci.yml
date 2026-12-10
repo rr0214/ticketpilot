@@ -39,6 +39,8 @@ jobs:
         run: make test-action
       - name: Orchestrator tests, routing table vs golden_v1 and fail-closed guarantees (no model calls)
         run: make test-orchestrator
+      - name: Investigation agent tests (no model calls)
+        run: make test-investigation
       - name: Knowledge agent tests and hybrid-search gate (no model calls)
         run: make test-knowledge && make eval-knowledge-stage1
       - name: SxS eval mechanics (no model calls)
