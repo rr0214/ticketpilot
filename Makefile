@@ -121,3 +121,9 @@ test-investigation:  ## tool scoping, read-only, untrusted text, verifier, loop 
 	python3 -m pytest -q tests/investigation
 eval-investigation:  ## dev_v1: 5 planted cases x 3 runs on Haiku 5.5 (~2.5 cents); exit 1 if any run fails
 	python3 -m agents.investigation.evals.run_eval
+# ---- MCP connector (mcp_server/): TicketPilot as tools in Claude Desktop, Claude Code, Cursor ----
+.PHONY: mcp test-mcp
+mcp:          ## run the MCP server on stdio (what Claude Desktop launches); identity from TICKETPILOT_MCP_CLIENT
+	python3 -m mcp_server
+test-mcp:     ## tool contract, identity + permissions, PII and injection withholding, audit rows (no model calls)
+	python3 -m pytest -q tests/mcp_server

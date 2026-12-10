@@ -21,6 +21,7 @@ Status values: **Accepted** (in the source-of-truth decision log), **Proposed**,
 | [0009](0009-evals-as-release-gates.md) | Evals (golden set plus red-team set) are release gates | Accepted (2026-12-08) |
 | [0010](0010-knowledge-agent-v1.md) | Knowledge agent v1: section chunks, local embedder, hybrid + category pins, Haiku reranker that also abstains | Accepted (2026-12-08) |
 | [0011](0011-orchestrator-v1.md) | Orchestrator v1: ordered rule table in code, plan step before any money model, knowledge and action in parallel, fail closed | Proposed (2026-12-09) |
+| [0012](0012-mcp-connector.md) | MCP connector: second surface with 3 read tools + run pipeline, no approve or execute; per-client tool allowlist, default deny, every call audited | Proposed (2026-12-10) |
 | [0013](0013-executor-exactly-once.md) | Executor v1: plain code carries out approved actions exactly once (write-ahead claim, idempotency key, lease), kill switches | Proposed (2026-12-10) |
 | [0014](0014-investigation-agent-v1.md) | Investigation agent v1: Haiku tool loop, 7 read-only tools bound to one customer, 8-turn budget, code verifier | Proposed (2026-12-10) |
 
@@ -29,7 +30,6 @@ Status values: **Accepted** (in the source-of-truth decision log), **Proposed**,
 Carried over from the earlier architecture proposal. Each becomes an ADR only once it is decided and logged in the source-of-truth doc.
 
 - **Model access:** one thin wrapper with model ids in `config/models.yaml`, behind a gateway (OpenRouter) or direct provider APIs. Gateway risk: provider features such as prompt caching (ADR 0008) may be limited.
-- **Tool interface:** expose the read tools and proposal tools through an MCP server, or as plain functions in the orchestrator first.
 - **Eval tooling:** Promptfoo as the CI gate with Phoenix for error analysis (leaned toward earlier), versus a single tool.
 - **Tracing:** OpenTelemetry (OpenInference conventions) with Phoenix or Langfuse as the backend. `audit_log` (ADR 0006) already covers the audit trail either way.
 - **Prompts as versioned files:** prompt files in the repo, with every trace and eval result recording the prompt hash.

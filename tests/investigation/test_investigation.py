@@ -57,6 +57,8 @@ def test_merchant_text_is_marked_untrusted(conn):
 
 
 def test_citations_survive_json(conn):
+    if not conn.execute("select count(*) from doc_chunks").fetchone()[0]:
+        pytest.skip("knowledge base not ingested (make kb-ingest)")
     t = Tools(conn, "cus_0021", as_of=AS_OF)
     t.run("search_known_issues", {"query": "annual API version webhook"})
     assert any(c.startswith("KI-001§") for c in t.seen_citations)       # § kept literal (bug caught by the eval)

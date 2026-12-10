@@ -47,3 +47,5 @@ jobs:
         run: make test-executor
       - name: Investigation agent tools, verifier and loop budget (no model calls)
         run: make test-investigation
+      - name: MCP connector tests, tool permissions and outbound guardrails (no model calls)
+        run: make test-mcp
