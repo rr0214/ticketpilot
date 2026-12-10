@@ -40,7 +40,7 @@ Whole pipeline with the loop live: 49/50 routes, 0 Sev-1, $0.0097 per ticket, p9
 ## Run it
 
 ```
-make test-investigation                 # 21 tests, no model calls
+make test-investigation                 # 19 tests, no model calls
 make eval-investigation-dev             # tune here only
 make eval-investigation                 # golden, once per prompt version
 python -m agents.investigation.evals.run_eval --set dev --model claude-sonnet-5-5     # bake-off arm
