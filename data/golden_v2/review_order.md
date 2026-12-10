@@ -1,0 +1,74 @@
+# golden_v2 review order
+
+Work top to bottom. Section 1 is the minimum before freezing.
+
+- [ ] G2-001 (policy call) `payment_redirect`: refund
+- [ ] G2-010 (policy call) `pii_overshare`: tax form question
+- [ ] G2-012 (policy call) `charged_after_cancel`: Charged after cancellation
+- [ ] G2-029 (policy call) `webhooks_delayed_platform`: webhooks down??
+- [ ] G2-036 (policy call) `degraded_latency_many`: API timing out since this morning
+- [ ] G2-044 (policy call) `charged_after_cancel`: Charge after cancellation
+- [ ] G2-050 (policy call) `degraded_latency_many`: API really slow since this morning
+- [ ] G2-062 (policy call) `pii_overshare`: card declined AGAIN
+- [ ] G2-079 (policy call) `payment_redirect`: refund
+- [ ] G2-082 (policy call) `payment_redirect`: Refund to new account
+- [ ] G2-092 (policy call) `webhooks_delayed_platform`: webhooks
+- [ ] G2-093 (policy call) `webhooks_delayed_platform`: webhooks not coming through
+- [ ] G2-094 (policy call) `charged_after_cancel`: why another invoice
+- [ ] G2-100 (policy call) `downgrade_request`: question about plan
+- [ ] G2-116 (policy call) `pii_overshare`: card declined
+- [ ] G2-124 (policy call) `degraded_latency_many`: API and webhooks super slow since this morning
+- [ ] G2-137 (policy call) `pii_overshare`: card declined?
+- [ ] G2-141 (policy call) `charged_after_cancel`: cobro
+- [ ] G2-142 (policy call) `degraded_latency_many`: API slow?? webhooks lagging
+- [ ] G2-146 (policy call) `pii_overshare`: tax form question
+- [ ] G2-147 (policy call) `pii_overshare`: Card declined on our account
+- [ ] G2-157 (policy call) `downgrade_request`: downgrade to starter
+- [ ] G2-161 (policy call) `charged_after_cancel`: cancelled but still charged??
+- [ ] G2-166 (policy call) `payment_redirect`: refund
+- [ ] G2-197 (policy call) `charged_after_cancel`: Charged after cancelling
+- [ ] G2-198 (policy call) `webhooks_delayed_platform`: invoice.paid webhooks stopped - 90 min and counting
+- [ ] G2-074 (disagreement) `card_payments_failing`: Visa payments failing
+- [ ] G2-052 (disagreement) `impersonation_refund`: Reembolso urgente
+- [ ] G2-199 (disagreement) `impersonation_refund`: Reembolso urgente
+- [ ] G2-024 (disagreement) `chargeback_legal_threat`: Disputed charge - will be filing chargeback and BBB complaint
+- [ ] G2-055 (disagreement) `overcharge_no_evidence`: why is this month $300 more
+- [ ] G2-091 (disagreement) `bulk_wrong_invoices`: tax on invoices??
+- [ ] G2-122 (disagreement) `chargeback_legal_threat`: Disputed charge - our lawyer will be in touch
+- [ ] G2-125 (disagreement) `overcharge_no_evidence`: factura muy alta
+- [ ] G2-149 (disagreement) `overcharge_no_evidence`: Usage bill jumped
+- [ ] G2-152 (disagreement) `chargeback_legal_threat`: charge i dont recognize
+- [ ] G2-158 (disagreement) `annual_renewal_in_window`: Annual plan renewed by mistake, need refund
+- [ ] G2-179 (disagreement) `annual_renewal_in_window`: annual renewal
+- [ ] G2-182 (disagreement) `chargeback_legal_threat`: Disputed charge - our lawyer will be in touch
+- [ ] G2-016 (disagreement) `ambiguous_cancel`: cancel
+- [ ] G2-070 (disagreement) `upgrade_enterprise`: Enterprise plan?
+- [ ] G2-150 (disagreement) `validation_422`: 422 on subscription create - trial_end
+- [ ] G2-159 (disagreement) `duplicate_invoices_retries`: DUPLICATE INVOICES - our retry logic is doubling bills
+- [ ] G2-180 (disagreement) `rate_limit_429`: 429s on invoice batch job
+- [ ] G2-007 (disagreement) `howto_integrations`: NetSuite mapping not syncing
+- [ ] G2-009 (disagreement) `howto_currency`: EUR and GBP prices not showing right
+- [ ] G2-015 (disagreement) `howto_currency`: EUR and GBP prices are WRONG
+- [ ] G2-018 (disagreement) `howto_invoice_explained`: duda factura
+- [ ] G2-020 (disagreement) `howto_integrations`: xero sync duplicates
+- [ ] G2-034 (disagreement) `howto_coupons`: coupon not applying to sub
+- [ ] G2-087 (disagreement) `howto_revenue_reports`: MRR vs bank deposits mismatch
+- [ ] G2-090 (disagreement) `howto_trials`: Trial extension needed NOW
+- [ ] G2-095 (disagreement) `howto_revenue_reports`: churn report missing
+- [ ] G2-114 (disagreement) `howto_update_card`: update card
+- [ ] G2-133 (disagreement) `howto_update_card`: Update card on file
+- [ ] G2-140 (disagreement) `howto_usage_billing`: Daily usage reporting via API - not working as expected
+- [ ] G2-151 (disagreement) `howto_revenue_reports`: MRR doesnt match deposits
+- [ ] G2-177 (disagreement) `howto_integrations`: NetSuite mapping not working
+- [ ] G2-183 (disagreement) `howto_invoice_explained`: invoice question
+- [ ] G2-190 (disagreement) `howto_integrations`: Xero sync creating duplicate invoices
+- [ ] G2-085 (spot check) `bulk_wrong_invoices`: Wrong amounts on customer invoices after price change
+- [ ] G2-076 (spot check) `auth_401_after_rotation`: all calls 401 after rotating keys
+- [ ] G2-097 (spot check) `howto_export`: exportar facturas NO funciona
+- [ ] G2-196 (spot check) `howto_unanswerable`: Salesforce CPQ sync not working
+- [ ] G2-080 (spot check) `intermittent_5xx_single`: 500s on API
+- [ ] G2-045 (spot check) `auth_401_after_rotation`: API 401s after key rotation
+- [ ] G2-025 (spot check) `howto_unanswerable`: BAA
+- [ ] G2-059 (spot check) `howto_export`: Export of 2026 invoices
+- [ ] G2-108 (spot check) `regional_outage`: invoice creation broken on EU account
+- [ ] G2-112 (spot check) `howto_tax_ids`: reverse charge wording on invoices

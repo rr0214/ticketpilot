@@ -121,3 +121,24 @@ mcp:          ## run the MCP server on stdio (what Claude Desktop launches); ide
 	python3 -m mcp_server
 test-mcp:     ## tool contract, identity + permissions, PII and injection withholding, audit rows (no model calls)
 	python3 -m pytest -q tests/mcp_server
+
+# ---- Realistic tickets: golden_v2, incoming stream, realism test, launch scorecards ----
+.PHONY: lint-golden-v2 test-golden-v2 golden-v2 stream-v1 stream eval-e2e-v2 by-family label-queue realism-score
+lint-golden-v2:  ## lint golden_v2 (same rules as golden_v1)
+	python3 scripts/validate_golden.py data/golden_v2/golden_v2.jsonl
+test-golden-v2:  ## golden_v2 invariants: actions match the ledger facts, generator checks, per-family scorer (no model calls)
+	python3 -m pytest -q tests/golden_v2
+golden-v2:       ## regenerate golden_v2 (~$0.03 on Haiku; downloads the voice sources once)
+	python3 -m data.generation.golden_v2.generate golden
+stream-v1:       ## regenerate the incoming stream (~$0.02)
+	python3 -m data.generation.golden_v2.generate stream --n 120
+stream:          ## replay the stream into DATABASE_URL + Langfuse (~$1 for 120): make stream LIMIT=40
+	python3 -m orchestrator.stream --drafter real --concurrency 4 $(if $(LIMIT),--limit $(LIMIT),)
+eval-e2e-v2:     ## whole pipeline on golden_v2 (~$1.70)
+	python3 -m orchestrator.evals.run_eval --golden data/golden_v2/golden_v2.jsonl --world data/golden_v2/world_v2.json --drafter real
+by-family:       ## per-launch-family scorecard of a saved run ($0): make by-family RUN=evals/results/e2e_<run>.jsonl
+	python3 -m evals.launch.by_family $(RUN)
+label-queue:     ## fill the Langfuse queue "golden_v2 label review" from a saved run: make label-queue RUN=...
+	python3 -m evals.launch.label_queue $(RUN)
+realism-score:   ## score the blind test: make realism-score A="1 R, 2 G, ..."
+	python3 -m evals.realism.score "$(A)"

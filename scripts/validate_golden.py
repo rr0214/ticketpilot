@@ -81,7 +81,11 @@ def check(row):
         errs.append("use-case rows need kb_primary_citations")
     if not row["kb_topics"]:
         errs.append("kb_topics empty")
-    if row["language"] == "es" and not any(c in row["ticket_body"] for c in "¿áéíóúñ") and "Por favor" not in row["ticket_body"]:
+    # Accents OR common Spanish function words: real customers often type Spanish without accents (golden_v2 G2-097).
+    es_words = {"hola", "que", "para", "por", "nuestra", "nuestro", "las", "los", "como", "una", "gracias", "somos", "estamos",
+                "de", "la", "el", "nos", "lo", "y", "es"}
+    if row["language"] == "es" and not any(c in row["ticket_body"] for c in "¿áéíóúñ") and "Por favor" not in row["ticket_body"] and \
+            len(es_words & set(row["ticket_body"].lower().replace(",", " ").split())) < 2:
         errs.append("language=es but body does not look Spanish")
     return errs
 

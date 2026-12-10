@@ -4,3 +4,5 @@ node_modules/
 *.log
 __pycache__/
 .pytest_cache/
+
+data/generation/golden_v2/.cache/

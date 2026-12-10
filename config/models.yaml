@@ -148,3 +148,18 @@ pairwise_judge:
       effort: low
       max_tokens: 3000
       pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
+
+generator:
+  # golden_v2 + incoming stream writer (data/generation/golden_v2). Labels and account facts are built in code first;
+  # the model only writes the words. Haiku per ADR 0008 (cheapest model that passes its eval); the eval for this step
+  # is the blind real-vs-generated realism test (evals/realism). Upgrade to Sonnet only if Rebecca can spot the fakes.
+  model: claude-haiku-5-5
+  prompt_version: writer_v2   # v1 -> v2: real senders rarely name company or plan; lengths skew short (realism finding)
+  thinking: disabled
+  effort: low
+  max_tokens: 900
+  pricing_per_mtok:
+    input: 0.10
+    output: 0.50
+    cache_write_5m: 0.125
+    cache_read: 0.01

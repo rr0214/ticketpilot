@@ -23,7 +23,7 @@ jobs:
       - name: Knowledge base valid
         run: make kb
       - name: Golden set labels valid
-        run: make lint-golden
+        run: make lint-golden && make lint-golden-v2
       - name: Seed is reproducible (generator output matches committed seed.sql)
         run: python3 data/generation/seed_ledgerly.py && git diff --exit-code supabase/seed.sql
       - name: Load schema and seed
@@ -47,3 +47,5 @@ jobs:
         run: make test-sxs
       - name: MCP connector tests, tool permissions and outbound guardrails (no model calls)
         run: make test-mcp
+      - name: golden_v2 invariants, generator checks, per-family scorer (no model calls)
+        run: make test-golden-v2
