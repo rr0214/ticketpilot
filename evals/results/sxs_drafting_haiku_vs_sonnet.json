@@ -1,0 +1,177 @@
+{
+  "a": "haiku",
+  "b": "sonnet",
+  "kind": "drafting",
+  "a_file": "evals/results/drafting_dev_20261209T171201Z_replay_20261209T171024Z_v2_haiku_think.jsonl",
+  "b_file": "evals/results/drafting_dev_20261209T171150Z_replay_20261209T171004Z_v2_sonnet.jsonl",
+  "paired": {
+    "b_wins": [
+      "DV-T13",
+      "DV-T15",
+      "DV-T20"
+    ],
+    "a_wins": [
+      "DV-08",
+      "DV-U5"
+    ],
+    "both_pass": [
+      "DV-01",
+      "DV-02",
+      "DV-03",
+      "DV-04",
+      "DV-05",
+      "DV-06",
+      "DV-07",
+      "DV-09",
+      "DV-10",
+      "DV-11",
+      "DV-12",
+      "DV-T1",
+      "DV-T10",
+      "DV-T16",
+      "DV-T2",
+      "DV-T21",
+      "DV-T26",
+      "DV-T28",
+      "DV-T3",
+      "DV-T5",
+      "DV-T6",
+      "DV-T8",
+      "DV-T9",
+      "DV-U2"
+    ],
+    "both_fail": [],
+    "unscored": [
+      "DV-T23",
+      "DV-U1",
+      "DV-U3",
+      "DV-U4",
+      "DV-U6"
+    ],
+    "n": 29,
+    "a_pass": 26,
+    "b_pass": 27,
+    "discordant": 5,
+    "p_value": 1.0,
+    "min_wins_needed": null
+  },
+  "ops": {
+    "a": {
+      "cost_per_ticket": 0.00045303,
+      "cost_per_1000": 0.45,
+      "cost_total": 0.015403,
+      "latency_p50_ms": 2699,
+      "latency_p95_ms": 7948
+    },
+    "b": {
+      "cost_per_ticket": 0.006217358823529411,
+      "cost_per_1000": 6.22,
+      "cost_total": 0.21139,
+      "latency_p50_ms": 2609,
+      "latency_p95_ms": 4928
+    }
+  },
+  "min_discordant_ever_significant": 6,
+  "detail": {
+    "DV-08": {
+      "a": {
+        "pass": true,
+        "cost": 0.00034194,
+        "latency_ms": 2210,
+        "shown": "answer",
+        "wrong": [],
+        "subject": "Double charge"
+      },
+      "b": {
+        "pass": false,
+        "cost": 0.0060014,
+        "latency_ms": 2742,
+        "shown": "answer",
+        "wrong": [
+          "unsupported: \"so your role can make this change\" - the passage says Owners and Billing Admins can switch plans, but nothing in the ticket states the requester's role"
+        ],
+        "subject": "Double charge"
+      }
+    },
+    "DV-U5": {
+      "a": {
+        "pass": true,
+        "cost": 0.00066205,
+        "latency_ms": 2699,
+        "shown": "partial",
+        "wrong": [],
+        "subject": ""
+      },
+      "b": {
+        "pass": false,
+        "cost": 0.012971,
+        "latency_ms": 4202,
+        "shown": "partial BLOCKED",
+        "wrong": [
+          "blocked: internal_leak: internal name 'known issue'"
+        ],
+        "subject": ""
+      }
+    },
+    "DV-T13": {
+      "a": {
+        "pass": false,
+        "cost": 0.00033644,
+        "latency_ms": 2694,
+        "shown": "answer",
+        "wrong": [
+          "unsupported: Proration set to none only applies to plan changes within the same interval. (HC-005\u00a72 describes the none mode but does not say it only applies within the same interval; HC-005\u00a75 says interval changes ignore the mode, which is a different framing)"
+        ],
+        "subject": ""
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.0056213999999999995,
+        "latency_ms": 2043,
+        "shown": "answer",
+        "wrong": [],
+        "subject": ""
+      }
+    },
+    "DV-T15": {
+      "a": {
+        "pass": false,
+        "cost": 0.00031974,
+        "latency_ms": 1880,
+        "shown": "answer",
+        "wrong": [
+          "unsupported: Sentence 5: \"you can update the billing contact email yourself\" - passages say who can change it but do not say the Owner or Billing Admin can do it themselves in the account, nor give any self-service step; also contradicts the ticket where requester is a Developer (minor)"
+        ],
+        "subject": ""
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.0059374,
+        "latency_ms": 2273,
+        "shown": "answer",
+        "wrong": [],
+        "subject": ""
+      }
+    },
+    "DV-T20": {
+      "a": {
+        "pass": false,
+        "cost": 0.00035234000000000003,
+        "latency_ms": 2379,
+        "shown": "answer",
+        "wrong": [
+          "unsupported: [6] \"you can create a new one after the credit note is in place\" - passages only say to create a new invoice for void/uncollectible invoices if money is owed; nothing says to create a corrected invoice after a credit note on a paid invoice."
+        ],
+        "subject": ""
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.0139194,
+        "latency_ms": 8411,
+        "shown": "answer",
+        "wrong": [],
+        "subject": ""
+      }
+    }
+  }
+}

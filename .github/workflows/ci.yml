@@ -41,3 +41,5 @@ jobs:
         run: make test-orchestrator
       - name: Knowledge agent tests and hybrid-search gate (no model calls)
         run: make test-knowledge && make eval-knowledge-stage1
+      - name: SxS eval mechanics (no model calls)
+        run: make test-sxs

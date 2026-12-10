@@ -92,3 +92,14 @@ test-console: ## console read-side tests (DB test skips if no database)
 	python3 -m pytest -q tests/console
 console-snapshot: ## rebuild console/demo_snapshot.sql.gz from the local DB (run after make db-load console-seed)
 	pg_dump "$(DATABASE_URL)" --no-owner --no-privileges --no-comments --inserts --rows-per-insert=200 --schema=public | gzip -9 > console/demo_snapshot.sql.gz
+
+# ---- Side-by-side (SxS) evals (evals/sxs): same tickets, two variants ----
+.PHONY: test-sxs sxs sxs-pairwise
+LA ?= A
+LB ?= B
+test-sxs:      ## SxS statistics and pairing (no model calls)
+	python3 -m pytest -q tests/sxs
+sxs:           ## pair two saved runs: wins/losses/ties, exact McNemar, cost + latency ($0). make sxs A=... B=... LA=v3 LB=v4 [AA=second run of A]
+	python3 -m evals.sxs.compare $(A) $(B) --a $(LA) --b $(LB) $(if $(AA),--aa $(AA))
+sxs-pairwise:  ## pairwise draft judge, both orders (~1 cent on Haiku). make sxs-pairwise A=... B=... LA=haiku LB=sonnet [SET=dev]
+	python3 -m evals.sxs.pairwise_judge $(A) $(B) --a $(LA) --b $(LB) --set $(or $(SET),dev)

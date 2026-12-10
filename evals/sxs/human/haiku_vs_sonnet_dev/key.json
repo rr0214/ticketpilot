@@ -1,0 +1,58 @@
+{
+  "a_file": "evals/results/drafting_dev_20261209T171201Z_replay_20261209T171024Z_v2_haiku_think.jsonl",
+  "b_file": "evals/results/drafting_dev_20261209T171150Z_replay_20261209T171004Z_v2_sonnet.jsonl",
+  "set": "dev",
+  "seed": 7,
+  "pairs": {
+    "1": {
+      "ticket": "DV-T1",
+      "X": "A",
+      "Y": "B"
+    },
+    "2": {
+      "ticket": "DV-T2",
+      "X": "B",
+      "Y": "A"
+    },
+    "3": {
+      "ticket": "DV-T3",
+      "X": "A",
+      "Y": "B"
+    },
+    "4": {
+      "ticket": "DV-T5",
+      "X": "A",
+      "Y": "B"
+    },
+    "5": {
+      "ticket": "DV-T15",
+      "X": "A",
+      "Y": "B"
+    },
+    "6": {
+      "ticket": "DV-T16",
+      "X": "A",
+      "Y": "B"
+    },
+    "7": {
+      "ticket": "DV-T20",
+      "X": "A",
+      "Y": "B"
+    },
+    "8": {
+      "ticket": "DV-02",
+      "X": "B",
+      "Y": "A"
+    },
+    "9": {
+      "ticket": "DV-03",
+      "X": "A",
+      "Y": "B"
+    },
+    "10": {
+      "ticket": "DV-05",
+      "X": "A",
+      "Y": "B"
+    }
+  }
+}

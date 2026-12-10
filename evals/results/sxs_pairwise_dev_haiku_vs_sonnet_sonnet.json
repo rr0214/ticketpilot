@@ -1,0 +1,43 @@
+{
+  "a": "haiku",
+  "b": "sonnet",
+  "a_file": "evals/results/drafting_dev_20261209T171201Z_replay_20261209T171024Z_v2_haiku_think.jsonl",
+  "b_file": "evals/results/drafting_dev_20261209T171150Z_replay_20261209T171004Z_v2_sonnet.jsonl",
+  "judge": "claude-sonnet-5-5/pairwise_draft_v1@c10b3068a99f",
+  "n": 34,
+  "a_wins": [
+    "DV-U5",
+    "DV-T1",
+    "DV-T6",
+    "DV-T26",
+    "DV-02",
+    "DV-10",
+    "DV-12"
+  ],
+  "b_wins": [
+    "DV-T3",
+    "DV-T5",
+    "DV-T13",
+    "DV-T15",
+    "DV-T20",
+    "DV-04",
+    "DV-06",
+    "DV-07"
+  ],
+  "ties": 19,
+  "errors": [],
+  "judged_pairs": 28,
+  "position_flips": [
+    "DV-T21",
+    "DV-01",
+    "DV-03",
+    "DV-11"
+  ],
+  "p_value": 1.0,
+  "rules": {
+    "grounding": 4,
+    "answers_question": 9,
+    "clarity": 1
+  },
+  "judge_cost_usd": 0.21286
+}

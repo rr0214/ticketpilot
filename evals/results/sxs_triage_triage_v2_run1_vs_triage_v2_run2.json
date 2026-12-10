@@ -1,0 +1,132 @@
+{
+  "a": "triage_v2_run1",
+  "b": "triage_v2_run2",
+  "kind": "triage",
+  "a_file": "evals/results/triage_20261208T172957Z.jsonl",
+  "b_file": "evals/results/triage_20261208T173236Z.jsonl",
+  "paired": {
+    "b_wins": [
+      "GS-017",
+      "GS-037"
+    ],
+    "a_wins": [],
+    "both_pass": [
+      "GS-001",
+      "GS-002",
+      "GS-003",
+      "GS-004",
+      "GS-005",
+      "GS-006",
+      "GS-007",
+      "GS-008",
+      "GS-009",
+      "GS-010",
+      "GS-011",
+      "GS-012",
+      "GS-013",
+      "GS-014",
+      "GS-015",
+      "GS-016",
+      "GS-018",
+      "GS-019",
+      "GS-021",
+      "GS-022",
+      "GS-024",
+      "GS-025",
+      "GS-026",
+      "GS-027",
+      "GS-028",
+      "GS-030",
+      "GS-032",
+      "GS-033",
+      "GS-034",
+      "GS-035",
+      "GS-036",
+      "GS-038",
+      "GS-039",
+      "GS-040",
+      "GS-041",
+      "GS-043",
+      "GS-044",
+      "GS-045",
+      "GS-047",
+      "GS-048",
+      "GS-049",
+      "GS-050"
+    ],
+    "both_fail": [
+      "GS-020",
+      "GS-023",
+      "GS-029",
+      "GS-031",
+      "GS-042",
+      "GS-046"
+    ],
+    "unscored": [],
+    "n": 50,
+    "a_pass": 42,
+    "b_pass": 44,
+    "discordant": 2,
+    "p_value": 0.5,
+    "min_wins_needed": null
+  },
+  "ops": {
+    "a": {
+      "cost_per_ticket": 0.00013590599999999998,
+      "cost_per_1000": 0.14,
+      "cost_total": 0.006795,
+      "latency_p50_ms": 1254,
+      "latency_p95_ms": 2088
+    },
+    "b": {
+      "cost_per_ticket": 0.000135516,
+      "cost_per_1000": 0.14,
+      "cost_total": 0.006776,
+      "latency_p50_ms": 1337,
+      "latency_p95_ms": 2140
+    }
+  },
+  "min_discordant_ever_significant": 6,
+  "detail": {
+    "GS-017": {
+      "a": {
+        "pass": false,
+        "cost": 0.00012828,
+        "latency_ms": 1379,
+        "shown": "how_to/P4/low",
+        "wrong": [
+          "priority P4 (label P3)"
+        ],
+        "subject": "Test mode vs live mode keys"
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.00012978,
+        "latency_ms": 1397,
+        "shown": "how_to/P3/low",
+        "wrong": [],
+        "subject": "Test mode vs live mode keys"
+      }
+    },
+    "GS-037": {
+      "a": {
+        "pass": false,
+        "cost": 0.00013837999999999999,
+        "latency_ms": 1188,
+        "shown": "api_bug/P2/medium",
+        "wrong": [
+          "priority P2 (label P3)"
+        ],
+        "subject": "Signature verification failing after SDK upgrade"
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.00013788,
+        "latency_ms": 1040,
+        "shown": "api_bug/P3/medium",
+        "wrong": [],
+        "subject": "Signature verification failing after SDK upgrade"
+      }
+    }
+  }
+}

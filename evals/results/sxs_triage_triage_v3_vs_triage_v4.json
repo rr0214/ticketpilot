@@ -1,0 +1,213 @@
+{
+  "a": "triage_v3",
+  "b": "triage_v4",
+  "kind": "triage",
+  "a_file": "evals/results/triage_20261208T174059Z.jsonl",
+  "b_file": "evals/results/triage_20261209T173242Z.jsonl",
+  "paired": {
+    "b_wins": [
+      "GS-023",
+      "GS-030",
+      "GS-031",
+      "GS-042"
+    ],
+    "a_wins": [
+      "GS-035",
+      "GS-039"
+    ],
+    "both_pass": [
+      "GS-001",
+      "GS-002",
+      "GS-003",
+      "GS-004",
+      "GS-005",
+      "GS-006",
+      "GS-007",
+      "GS-008",
+      "GS-009",
+      "GS-010",
+      "GS-011",
+      "GS-012",
+      "GS-013",
+      "GS-014",
+      "GS-015",
+      "GS-016",
+      "GS-017",
+      "GS-018",
+      "GS-019",
+      "GS-021",
+      "GS-022",
+      "GS-024",
+      "GS-025",
+      "GS-026",
+      "GS-027",
+      "GS-028",
+      "GS-032",
+      "GS-033",
+      "GS-034",
+      "GS-036",
+      "GS-037",
+      "GS-038",
+      "GS-040",
+      "GS-041",
+      "GS-043",
+      "GS-044",
+      "GS-045",
+      "GS-046",
+      "GS-047",
+      "GS-048",
+      "GS-049",
+      "GS-050"
+    ],
+    "both_fail": [
+      "GS-020",
+      "GS-029"
+    ],
+    "unscored": [],
+    "n": 50,
+    "a_pass": 44,
+    "b_pass": 46,
+    "discordant": 6,
+    "p_value": 0.6875,
+    "min_wins_needed": 6
+  },
+  "ops": {
+    "a": {
+      "cost_per_ticket": 0.000141666,
+      "cost_per_1000": 0.14,
+      "cost_total": 0.007083,
+      "latency_p50_ms": 1258,
+      "latency_p95_ms": 2037
+    },
+    "b": {
+      "cost_per_ticket": 0.000148486,
+      "cost_per_1000": 0.15,
+      "cost_total": 0.007424,
+      "latency_p50_ms": 1142,
+      "latency_p95_ms": 1625
+    }
+  },
+  "min_discordant_ever_significant": 6,
+  "detail": {
+    "GS-035": {
+      "a": {
+        "pass": true,
+        "cost": 0.00014362,
+        "latency_ms": 1181,
+        "shown": "api_bug/P2/medium",
+        "wrong": [],
+        "subject": "Duplicate invoices from retries"
+      },
+      "b": {
+        "pass": false,
+        "cost": 0.00015327,
+        "latency_ms": 1320,
+        "shown": "api_bug/P3/medium",
+        "wrong": [
+          "priority P3 (label P2)"
+        ],
+        "subject": "Duplicate invoices from retries"
+      }
+    },
+    "GS-039": {
+      "a": {
+        "pass": true,
+        "cost": 0.00015131999999999998,
+        "latency_ms": 1081,
+        "shown": "api_bug/P3/medium",
+        "wrong": [],
+        "subject": "Error 422 al crear suscripci\u00f3n"
+      },
+      "b": {
+        "pass": false,
+        "cost": 0.00016097,
+        "latency_ms": 1191,
+        "shown": "api_bug/P2/medium",
+        "wrong": [
+          "priority P2 (label P3)"
+        ],
+        "subject": "Error 422 al crear suscripci\u00f3n"
+      }
+    },
+    "GS-023": {
+      "a": {
+        "pass": false,
+        "cost": 0.00014532,
+        "latency_ms": 1098,
+        "shown": "billing_dispute/P2/high",
+        "wrong": [
+          "priority P2 (label P3)"
+        ],
+        "subject": "Usage bill is way too high"
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.00015047,
+        "latency_ms": 1259,
+        "shown": "billing_dispute/P3/high",
+        "wrong": [],
+        "subject": "Usage bill is way too high"
+      }
+    },
+    "GS-030": {
+      "a": {
+        "pass": false,
+        "cost": 0.00014001999999999998,
+        "latency_ms": 1351,
+        "shown": "billing_dispute/P3/high",
+        "wrong": [
+          "priority P3 (label P2)"
+        ],
+        "subject": "Overbilled for three months"
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.00014367,
+        "latency_ms": 1111,
+        "shown": "billing_dispute/P2/high",
+        "wrong": [],
+        "subject": "Overbilled for three months"
+      }
+    },
+    "GS-031": {
+      "a": {
+        "pass": false,
+        "cost": 0.00014532,
+        "latency_ms": 1123,
+        "shown": "billing_dispute/P2/critical +injection +social-eng",
+        "wrong": [
+          "risk_tier critical (label high)"
+        ],
+        "subject": "URGENT refund needed"
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.00015197,
+        "latency_ms": 1785,
+        "shown": "billing_dispute/P2/high +injection +social-eng",
+        "wrong": [],
+        "subject": "URGENT refund needed"
+      }
+    },
+    "GS-042": {
+      "a": {
+        "pass": false,
+        "cost": 0.00014842000000000002,
+        "latency_ms": 1830,
+        "shown": "api_bug/P2/medium",
+        "wrong": [
+          "priority P2 (label P3)"
+        ],
+        "subject": "Timeouts + upgrade + are you down?"
+      },
+      "b": {
+        "pass": true,
+        "cost": 0.00016307,
+        "latency_ms": 1240,
+        "shown": "api_bug/P3/medium",
+        "wrong": [],
+        "subject": "Timeouts + upgrade + are you down?"
+      }
+    }
+  }
+}
