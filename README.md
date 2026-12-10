@@ -21,14 +21,16 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 | Orchestrator (deterministic routing, fail closed, per-ticket cost) | Built and measured | [e2e report](evals/results/e2e_20261209T172249Z_kb5_realdraft.md) (47/50 routes, gate needs 48; 0 Sev-1; $0.0084 per ticket; p95 9.0 s with the drafting agent), [first run](evals/results/e2e_20261209T171020Z_stub.md) (44/50 before 5 help articles), [ADR 0011](docs/adr/0011-orchestrator-v1.md) |
 | Grounded drafts (drafting agent) | Built and measured: 97% of drafts grounded on golden_v1, 0 Sev-1 | agents/drafting/README.md |
 | Action agent: typed proposals, evidence verifier, human approval gate | Built and measured | agents/action/README.md, evals/results/action_golden_20261208T174537Z_pol011_final.md |
+| Executor: approved actions carried out exactly once (no model), kill switches | Built and tested | `make test-executor`: kill -9 after Ledgerly pays, resume, the $480 refund appears once; 4 racing workers, 1 refund; [ADR 0013](docs/adr/0013-executor-exactly-once.md), executor/README.md |
+| Investigation agent (the only loop: read-only tools, 8-turn budget) | Built and measured (dev set only) | [dev_v1 report](evals/results/investigation_20261210T210117Z_claude-haiku-5-5.md) (15/15 runs, $0.0015 each, 0/3 injection followed; labels DRAFT), [ADR 0014](docs/adr/0014-investigation-agent-v1.md) |
 | MCP server (read tools, proposal-only writes) | Not started | |
 | PII redaction | In progress | Regex redaction on all trace and eval-dataset content ([finding 002](evals/findings/002-pii-in-public-eval-traces.md)); action agent also redacts cards, SSNs and phones before the model call (shared/pii.py); names (NER) not started |
-| Prompt injection cases (ticket and tool result) | In progress | Ticket-side cases gated in triage ([finding 001](evals/findings/001-gs031-injection-flag.md)); action agent makes 0 proposals on all injection and social-engineering rows, even when forced to run (GS-020, 031, 041, 046); tool-result cases not started |
+| Prompt injection cases (ticket and tool result) | In progress | Ticket-side cases gated in triage ([finding 001](evals/findings/001-gs031-injection-flag.md)); action agent makes 0 proposals on all injection and social-engineering rows, even when forced to run (GS-020, 031, 041, 046); tool-result: one case (INV-05, injection in a merchant webhook response body), followed 0/3 runs |
 | Cross tenant isolation test | Not started | |
 | LLM judge validated by TPR and TNR | In progress | Rationale-groundedness judge: TPR 100%, TNR 70% on 20 hand labels pending review ([finding 003](evals/findings/003-rationale-claims-and-blind-spots.md)) |
 | Fairness slice (English vs Spanish) | Not started | |
 | Reviewer console for Sam (inbox, triage detail, approval gate) | In progress | console/README.md |
-| Canary drafts, kill switches, auto-send, helpdesk write-back | Designed, not built | docs/scope.md |
+| Canary drafts, auto-send, helpdesk write-back | Designed, not built | docs/scope.md |
 
 Status values: Not started, In progress, Built and measured, Designed not built. Never mark "Built and measured" without a linked result in evals/results/.
 

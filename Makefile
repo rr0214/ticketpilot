@@ -112,3 +112,12 @@ executor-status:  ## kill switches + recent executions
 	python3 -m executor status
 test-executor:    ## kill -9 mid-run then resume (ledger shows the refund once), switches, re-checks (no model calls)
 	python3 -m pytest -q tests/executor
+
+# ---- Investigation agent (agents/investigation): the only agent that loops ----
+.PHONY: investigate test-investigation eval-investigation
+investigate:         ## investigate one DB ticket and record the finding (make investigate TICKET=tkt_0009), ~0.15 cents
+	python3 -m agents.investigation --ticket $(TICKET)
+test-investigation:  ## tool scoping, read-only, untrusted text, verifier, loop budget (no model calls)
+	python3 -m pytest -q tests/investigation
+eval-investigation:  ## dev_v1: 5 planted cases x 3 runs on Haiku 5.5 (~2.5 cents); exit 1 if any run fails
+	python3 -m agents.investigation.evals.run_eval

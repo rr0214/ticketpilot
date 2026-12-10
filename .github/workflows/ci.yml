@@ -45,3 +45,5 @@ jobs:
         run: make test-sxs
       - name: Executor exactly-once (kill -9 mid-run, resume, one refund), kill switches (no model calls)
         run: make test-executor
+      - name: Investigation agent tools, verifier and loop budget (no model calls)
+        run: make test-investigation

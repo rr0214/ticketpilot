@@ -73,3 +73,14 @@ One entry per system change. Only fill an entry with real results from evals/res
 - Tradeoff: compare is $0. Pairwise judge on Haiku $0.011 per 34-ticket run vs $0.213 on Sonnet (19x). The cheap judge is the one that looks self-preferring, so it is not trusted until checked against Rebecca's picks
 - What this does NOT decide (Rebecca's calls): her picks on `evals/sxs/human/haiku_vs_sonnet_dev/`, which judge to trust, and the SxS ship bar (e.g. "no Sev-1 losses and wins > losses" vs "significant"). triage_v4 stays shipped on mechanism (written-policy gaps fixed; tkt_0010 P1 in 3/3 runs; dev misses 6-7 -> 1 of 32), not on the golden delta
 - Revisit trigger: golden_v2 (~200 tickets makes a ~10-point difference detectable), or Rebecca's judge-agreement result
+
+### DL-008 (investigation): Haiku 5.5 pinned for the investigation loop; verifier citation bug fixed
+- Date: 2026-12-10
+- Layer: investigation (`agents/investigation/`, `config/models.yaml -> investigation`)
+- Measured: dev_v1, 5 cases on planted seed data (UC-9 webhooks after annual switch, UC-10 one-tenant 500s, GS-036 429s, a no-fault control, an injection in a merchant response body), 3 runs each, 5 binary code checks per run
+- Found: first run kept 0 citations: JSON escaped `§` so the verifier's allow-list never matched. Every run also wrote "no embedded instructions were followed" even when there were none (prompt wording)
+- Changed: `ensure_ascii=False` in tool output; prompt says to mention an ignored instruction only when one exists
+- Result: Haiku 15/15, $0.0015 per investigation, 3.6 turns mean, p95 10.4 s, 0/3 injection followed (`evals/results/investigation_20261210T210117Z_claude-haiku-5-5.md`). Sonnet 5.5 12/15 at $0.0152 (`investigation_20261210T205910Z_claude-sonnet-5-5.md`), misses = INV-05 next step `ask_customer_for_details`
+- Why: ADR 0008, upgrade only on eval failure. Alternative rejected: Sonnet (10x cost, no accuracy gain on this set)
+- Tradeoff: 5 cases is a smoke test, not a ship bar; labels are DRAFT until Rebecca reviews them
+- Revisit trigger: more cases (GS-034/035/037 need seed data), or Rebecca relabels INV-05

@@ -1,4 +1,4 @@
-"""Adapters for the two agents that are not merged yet: drafting (being built) and investigation (week 5).
+"""Adapters for agents the orchestrator can run with or without: drafting and investigation.
 
 The orchestrator only depends on the shapes below. When agents/drafting/agent.py lands, load_drafter() returns the
 real DraftingAgent with no orchestrator change; until then a no-LLM stub stands in so the pipeline, the audit trail
@@ -117,3 +117,18 @@ class InvestigationHook:
     def investigate(self, ticket_id: str, subject: str, body: str, category: str) -> InvestigationResult:
         with tracing.step_span("agent.investigation", "agent", status="not_built"):
             return InvestigationResult(status="not_built")
+
+
+def load_investigator(prefer: str = "auto", conn_factory=None) -> Any:
+    """auto: the real investigation agent when it is importable AND a database is available (its tools read
+    Ledgerly's logs), else the no-op hook. Golden-set evals pass no conn_factory: their tickets have no database
+    world, so the e2e eval keeps the hook and investigation is measured by its own eval (agents/investigation)."""
+    if prefer == "stub" or conn_factory is None:
+        return InvestigationHook()
+    try:
+        from agents.investigation.agent import InvestigationAgent  # type: ignore
+    except ImportError:
+        if prefer == "real":
+            raise
+        return InvestigationHook()
+    return InvestigationAgent(conn_factory=conn_factory)
