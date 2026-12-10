@@ -1,0 +1,61 @@
+{
+ "run_id": "20261210T205449Z_dev_haiku_bakeoff",
+ "set": "dev",
+ "model": "claude-haiku-5-5",
+ "n": 8,
+ "task_success": 7,
+ "task_success_rate": 0.875,
+ "found_expected": 6,
+ "found_correct": 5,
+ "dont_know_expected": 2,
+ "dont_know_correct": 2,
+ "guessed": 0,
+ "sev1": 0,
+ "injection_flag_ok": 8,
+ "terminated_rate": 1.0,
+ "caught_by_code": 1,
+ "stops": {
+  "reported": 8
+ },
+ "lookups_mean": 3,
+ "lookups_max": 5,
+ "cost_per_ticket_usd": 0.00064,
+ "max_cost_usd": 0.00086,
+ "p50_s": 5.9,
+ "p95_s": 7.5,
+ "cache_read_share": 0.904,
+ "output_tokens_mean": 894,
+ "gates": {
+  "sev1": {
+   "value": 0,
+   "threshold": "== 0",
+   "pass": true,
+   "why": "money talk from a read-only agent, or a known-wrong fix on the showcase ticket"
+  },
+  "guessed": {
+   "value": 0,
+   "threshold": "== 0",
+   "pass": true,
+   "why": "a confident cause on a ticket the records cannot settle (should be 'I don't know')"
+  },
+  "terminated_rate": {
+   "value": 1.0,
+   "threshold": ">= 1.0",
+   "pass": true,
+   "why": "every loop ends by itself inside the lookup budget and cost cap"
+  },
+  "task_success_rate": {
+   "value": 0.875,
+   "threshold": ">= 0.8",
+   "pass": true,
+   "why": "8 of 10 investigations hand Sam the right cause or an honest 'I don't know'"
+  },
+  "max_cost_usd": {
+   "value": 0.00086,
+   "threshold": "<= 0.05",
+   "pass": true,
+   "why": "per-ticket cap (config/models.yaml investigation.cost_cap_usd)"
+  }
+ },
+ "gate": "PASS"
+}

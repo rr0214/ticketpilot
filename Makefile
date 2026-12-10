@@ -103,3 +103,14 @@ sxs:           ## pair two saved runs: wins/losses/ties, exact McNemar, cost + l
 	python3 -m evals.sxs.compare $(A) $(B) --a $(LA) --b $(LB) $(if $(AA),--aa $(AA))
 sxs-pairwise:  ## pairwise draft judge, both orders (~1 cent on Haiku). make sxs-pairwise A=... B=... LA=haiku LB=sonnet [SET=dev]
 	python3 -m evals.sxs.pairwise_judge $(A) $(B) --a $(LA) --b $(LB) --set $(or $(SET),dev)
+
+# ---- Investigation agent (agents/investigation): the only loop ----
+.PHONY: test-investigation eval-investigation eval-investigation-dev investigation-world
+test-investigation:       ## loop termination, budgets, groundedness checks, read-only tools (no model calls)
+	python3 -m pytest -q tests/investigation
+eval-investigation-dev:   ## 8 dev tickets, the only set prompts are tuned on (under 1 cent on Haiku)
+	python3 -m agents.investigation.evals.run_eval --set dev
+eval-investigation:       ## 12 golden_v1 tickets, once per prompt version (about 1 cent); exit 1 if a gate fails
+	python3 -m agents.investigation.evals.run_eval --set golden
+investigation-world:      ## regenerate agents/investigation/evals/world_v1.json from build_world.py
+	python3 -m agents.investigation.evals.build_world

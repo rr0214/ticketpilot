@@ -1,6 +1,6 @@
 """The orchestrator: one deterministic pipeline per ticket. Code decides every hand-off; no model decides control flow.
 
-    ticket -> triage -> plan (code) -> knowledge || action (parallel) -> investigation hook -> route (code)
+    ticket -> triage -> plan (code) -> knowledge || action (parallel) -> investigation (loop, if needed) -> route (code)
            -> drafting (if the route drafts) -> PipelineRun (persisted by orchestrator/store.py)
 
     from orchestrator.pipeline import Orchestrator, TicketIn
@@ -15,6 +15,9 @@ Guarantees (each one has a test in tests/orchestrator):
   - Nothing here moves money: the action agent only writes PENDING proposals; approval_gate.py is the only path to
     approved, and execution is a separate step that does not exist yet.
   - Every model call is counted: run.steps has tokens, cost and latency per step, run totals are their sum.
+  - The investigation loop is read-only and bounded (6 lookups, 5-cent cap by default). It never changes the route:
+    it adds a cause, or "I don't know" with the lookups it made, to the reasons the person reads. If it errors,
+    the ticket fails closed to a person like any other agent.
 
 Knowledge and action run in parallel because neither reads the other's output (the action agent uses its own
 cached policy pack, never retrieved chunks, so money decisions cannot be steered by retrieval). That saves the
@@ -32,7 +35,7 @@ from shared import tracing
 from shared.llm import Usage
 
 from . import routes
-from .ports import InvestigationHook, InvestigationResult, draft_request, load_drafter
+from .ports import InvestigationHook, InvestigationResult, draft_request, load_drafter, load_investigator
 
 VERSION = "orchestrator_v1"
 
@@ -108,21 +111,28 @@ def _in_context(fn: Callable, *args) -> Callable[[], Any]:
 
 class Orchestrator:
     def __init__(self, *, triage_agent, knowledge_agent, action_agent, ledger: Callable[[TicketIn], Any],
-                 drafter=None, investigator=None):
+                 drafter=None, investigator=None, investigation_tools: Optional[Callable[[TicketIn], Any]] = None):
         self.triage_agent = triage_agent
         self.knowledge_agent = knowledge_agent
         self.action_agent = action_agent
         self.ledger = ledger                 # TicketIn -> EvidencePack (PostgresLedger in prod, FixtureLedger in evals)
         self.drafter = drafter or load_drafter()
         self.investigator = investigator or InvestigationHook()
+        # TicketIn -> read-only lookup backend bound to the SENDER's account (PostgresTools in prod, FixtureTools in
+        # evals). None means the loop cannot look anything up, so the placeholder runs instead.
+        self.investigation_tools = investigation_tools
 
     @classmethod
-    def default(cls, ledger: Callable[[TicketIn], Any], drafter: str = "auto") -> "Orchestrator":
+    def default(cls, ledger: Callable[[TicketIn], Any], drafter: str = "auto",
+                investigation_tools: Optional[Callable[[TicketIn], Any]] = None,
+                investigator: str = "auto") -> "Orchestrator":
         from agents.action.agent import ActionAgent
         from agents.knowledge.agent import KnowledgeAgent
         from agents.triage.agent import TriageAgent
+        inv = load_investigator(investigator if investigation_tools is not None else "off")
         return cls(triage_agent=TriageAgent(), knowledge_agent=KnowledgeAgent(), action_agent=ActionAgent(),
-                   ledger=ledger, drafter=load_drafter(drafter))
+                   ledger=ledger, drafter=load_drafter(drafter), investigator=inv,
+                   investigation_tools=investigation_tools)
 
     # ------------------------------------------------------------------------------------------------ run
     def run(self, t: TicketIn) -> PipelineRun:
@@ -167,14 +177,11 @@ class Orchestrator:
             if res is not None and (getattr(res, "error", None) or isinstance(res, Exception)):
                 run.failed_step = run.failed_step or {"retrieve": "knowledge", "propose": "action"}[name]
 
-        # 4. Investigation hook (placeholder until week 5).
-        if p.run_investigation and not run.failed_step:
-            inv = run.investigation = self.investigator.investigate(t.ticket_id, t.subject, t.body, d.category)
-            run.steps.append(Step("investigate", f"agent:investigation", inv.model, inv.usage, inv.cost_usd,
-                                  inv.latency_ms, "skipped" if inv.status == "not_built" else
-                                  ("error" if inv.error else "ok"), model_called=inv.model is not None))
-            if inv.error:
-                run.failed_step = "investigation"
+        # 4. Investigation: the one loop, only where routes.needs_investigation() says a person would dig.
+        a_pre = getattr(run.action, "decision", None) if not isinstance(run.action, Exception) else None
+        if p.run_investigation and not run.failed_step and routes.needs_investigation(
+                d.category, a_pre.decision if a_pre else None, len(a_pre.proposals) if a_pre else 0):
+            self._investigate(run, d)
 
         # 5. Route, in code.
         k_ans = getattr(run.knowledge, "answer", None)
@@ -188,6 +195,9 @@ class Orchestrator:
             failed_step=run.failed_step)
         run.route, run.route_reasons = routes.route(sig)
         run.route_reasons = p.reasons + run.route_reasons
+        inv = run.investigation
+        if inv is not None and inv.status not in ("not_built", "error") and hasattr(inv, "handoff_note"):
+            run.route_reasons.append(inv.handoff_note())
 
         # 6. Draft, only where a person will send it and nothing failed upstream.
         if p.run_drafting and not run.failed_step and run.route in routes.DRAFT_ROUTES:
@@ -230,6 +240,25 @@ class Orchestrator:
                               "error" if res.error else ("blocked" if dec.rejected or (dec.gate_reasons and not dec.proposals)
                                                         else "ok"), model_called=res.model_called))
         return res
+
+    def _investigate(self, run: PipelineRun, d) -> None:
+        t = run.ticket
+        k_ans = getattr(run.knowledge, "answer", None) if not isinstance(run.knowledge, Exception) else None
+        tools = self.investigation_tools(t) if self.investigation_tools else None
+        if tools is None:
+            inv = self.investigator.investigate(t.ticket_id, t.subject, t.body, d.category) \
+                if isinstance(self.investigator, InvestigationHook) else InvestigationResult(status="not_built")
+        else:
+            inv = self._safe(lambda: self.investigator.investigate(
+                t.ticket_id, t.subject, t.body, d.category, tools=tools, chunks=list(k_ans.chunks) if k_ans else []))
+            if isinstance(inv, Exception):
+                inv = InvestigationResult(status="error", error=f"investigation raised {type(inv).__name__}")
+        run.investigation = inv
+        outcome = {"not_built": "skipped", "found": "ok", "error": "error"}.get(inv.status, "escalated")
+        run.steps.append(Step("investigate", "agent:investigation", inv.model, inv.usage, inv.cost_usd,
+                              inv.latency_ms, outcome, model_called=inv.model is not None and inv.status != "not_built"))
+        if inv.status == "error":
+            run.failed_step = "investigation"
 
     def _draft(self, run: PipelineRun, d, k_ans, a_dec) -> None:
         t = run.ticket
