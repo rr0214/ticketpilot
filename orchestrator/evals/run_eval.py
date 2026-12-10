@@ -65,16 +65,20 @@ def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
 
 
 # ------------------------------------------------------------------------------------------------- live
-def run_live(rows: list[dict], drafter: str, concurrency: int, run_id: str, world: Optional[Path] = None,
-             set_name: str = "golden_v1") -> list[dict]:
+def run_live(rows: list[dict], drafter: str, concurrency: int, run_id: str, investigator: str = "auto",
+             world: Optional[Path] = None, set_name: str = "golden_v1") -> list[dict]:
     from agents.action.evidence import FixtureLedger
+    from agents.investigation.tools import FixtureTools, load_world
 
     from ..pipeline import Orchestrator, TicketIn
 
     tracing.init_tracing("ticketpilot-eval")
     ledger = FixtureLedger(json.loads(world.read_text()) if world else None)
     by_id = {r["id"]: r for r in rows}
-    orch = Orchestrator.default(ledger=lambda t: ledger.pack(by_id[t.ticket_id]), drafter=drafter)
+    inv_world = load_world()["rows"]   # the investigation eval's records; tickets outside it match no account
+    orch = Orchestrator.default(ledger=lambda t: ledger.pack(by_id[t.ticket_id]), drafter=drafter,
+                                investigation_tools=lambda t: FixtureTools(inv_world.get(t.ticket_id, {})),
+                                investigator=investigator)
 
     def one(r: dict) -> dict:
         with tracing.ticket_span(None, name=f"e2e eval {r['id']}", public=True, content=True,
@@ -94,6 +98,10 @@ def run_live(rows: list[dict], drafter: str, concurrency: int, run_id: str, worl
                                       "required_approver_roles": p.required_approver_roles} for p in a.decision.proposals]}
             if a else None,
             "investigation": run.investigation.status if run.investigation else None,
+            "investigation_detail": {"stop": getattr(run.investigation, "stop", None),
+                                     "lookups": run.investigation.steps_used,
+                                     "root_cause": run.investigation.root_cause}
+            if run.investigation is not None and run.investigation.status != "not_built" else None,
             "draft": {"model": dr.model, "mode": dr.draft.mode if dr.draft else None, "error": dr.error,
                       "blocked": getattr(dr, "blocked", False)} if dr is not None else None,
             "steps": [s.as_dict() for s in run.steps], "models_called": run.models_called,
@@ -286,6 +294,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--drafter", choices=("stub", "real", "auto"), default="stub")
     ap.add_argument("--concurrency", type=int, default=6)
+    ap.add_argument("--investigator", choices=("auto", "off"), default="auto")
     ap.add_argument("--replay", type=Path)
     ap.add_argument("--label", default="")
     ap.add_argument("--no-db", action="store_true")
@@ -300,7 +309,7 @@ def main() -> int:
         run_id = a.replay.stem.removeprefix("e2e_") + "_replay"
     else:
         run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + (f"_{a.label}" if a.label else "")
-        results = run_live(rows, a.drafter, a.concurrency, run_id, a.world, set_name)
+        results = run_live(rows, a.drafter, a.concurrency, run_id, a.investigator, a.world, set_name)
     drafted = [r["draft"]["model"] for r in results if r.get("draft")]
     meta = {"golden": set_name, "orchestrator": VERSION, "drafter": (drafted[0] if drafted else a.drafter) if a.replay else a.drafter,
             "git_sha": git, "replayed_from": str(a.replay) if a.replay else None}

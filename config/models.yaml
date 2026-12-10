@@ -100,6 +100,31 @@ judge:
     output: 10.00
     cache_write_5m: 2.50
     cache_read: 0.10
+investigation:
+  # The only agent that loops (agents/investigation). Read-only lookups over the sender's account until it can
+  # name a cause with record ids, or says "I don't know". Limits below are code-enforced; hitting any of them ends
+  # the loop with status budget_exhausted and a person takes the ticket with the lookups so far.
+  # PROPOSED DEFAULTS, pending Rebecca's confirmation: 6 lookups, 5 cents per ticket.
+  model: claude-haiku-5-5     # ADR 0008: start on the cheapest model, upgrade only if its eval fails (see bake-off)
+  prompt_version: investigate_v1
+  thinking: disabled
+  effort: low
+  max_tokens: 2000            # one turn = a few tool calls or the final report
+  max_lookups: 6              # tool calls per ticket (the step budget)
+  cost_cap_usd: 0.05          # model spend per ticket; checked after every call (overshoot <= one call)
+  max_turns: 8                # model calls per ticket = lookups + report turn + one wrap-up turn
+  wall_clock_s: 90
+  pricing_per_mtok:
+    input: 0.10
+    output: 0.50
+    cache_write_5m: 0.125
+    cache_read: 0.01
+  compare:                    # only for --model bake-offs
+    claude-sonnet-5-5:
+      thinking: adaptive      # Sonnet 5.5 rejects "disabled"
+      effort: low
+      max_tokens: 4000
+      pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
 fallback:
   model: TBD
 pairwise_judge:

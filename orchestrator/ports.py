@@ -1,4 +1,4 @@
-"""Adapters for the two agents that are not merged yet: drafting (being built) and investigation (week 5).
+"""Adapters that let the orchestrator run with or without an agent: drafting (stub fallback) and investigation.
 
 The orchestrator only depends on the shapes below. When agents/drafting/agent.py lands, load_drafter() returns the
 real DraftingAgent with no orchestrator change; until then a no-LLM stub stands in so the pipeline, the audit trail
@@ -108,12 +108,19 @@ class InvestigationResult:
 
 
 class InvestigationHook:
-    """Placeholder for the only agent that loops (read-only tools, step budget). The orchestrator already calls it
-    on api_bug tickets, records the step, and routes the same way it will once the agent exists. Today it returns
-    not_built and costs nothing; the real agent replaces this class behind the same investigate() signature."""
+    """No-LLM stand-in for the investigation agent: used when no lookup backend is wired (unit tests, or
+    --investigator off). Returns not_built and costs nothing; the pipeline records the step as skipped."""
 
     name = "not_built"
 
-    def investigate(self, ticket_id: str, subject: str, body: str, category: str) -> InvestigationResult:
+    def investigate(self, ticket_id: str, subject: str, body: str, category: str, **kw: Any) -> InvestigationResult:
         with tracing.step_span("agent.investigation", "agent", status="not_built"):
             return InvestigationResult(status="not_built")
+
+
+def load_investigator(prefer: str = "auto") -> Any:
+    """auto/real: agents/investigation (the only looping agent). 'off' forces the free placeholder."""
+    if prefer == "off":
+        return InvestigationHook()
+    from agents.investigation.agent import InvestigationAgent
+    return InvestigationAgent()

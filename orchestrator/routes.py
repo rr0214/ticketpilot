@@ -60,11 +60,21 @@ def plan(category: str, priority: str, injection: bool, social_engineering: bool
         reasons.append(f"category {category} never carries an action: action agent skipped")
     return Plan(run_knowledge=True,
                 run_action=category in ("billing_dispute", "account_change", "api_bug"),
-                # Placeholder hook: the investigation agent (not built) will take api_bug tickets and billing disputes
-                # whose facts need checking. The orchestrator already calls it, so wiring it in is one import.
-                run_investigation=category == "api_bug",
+                # Candidates only: needs_investigation() makes the final call once the action agent has answered.
+                run_investigation=category in ("api_bug", "billing_dispute"),
                 run_drafting=category != "outage" and priority != "P1",
                 reasons=reasons)
+
+
+def needs_investigation(category: str, action_decision: Optional[str], proposals: int) -> bool:
+    """The only agent that loops runs only where a person would otherwise dig through records by hand:
+      - every api_bug ticket (webhooks, keys, rate limits, errors: the cause is in the logs, not the KB)
+      - a billing dispute the action agent could not back with records (need_more_evidence) or escalated, and only
+        when nothing was proposed: a verified proposal already has its evidence, so a loop would add cost, not facts.
+    Read-only either way; it never changes the route, it hands the person a cause or an honest "I don't know"."""
+    if category == "api_bug":
+        return True
+    return category == "billing_dispute" and proposals == 0 and action_decision in ("need_more_evidence", "escalate")
 
 
 @dataclass
