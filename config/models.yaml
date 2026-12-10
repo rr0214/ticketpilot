@@ -102,3 +102,24 @@ judge:
     cache_read: 0.10
 fallback:
   model: TBD
+pairwise_judge:
+  # SxS judge for drafts (evals/sxs/pairwise_judge.py): "which of two replies should Sam rather send?", judged in
+  # both orders. Haiku 5.5 by default because a pairwise run is 2 calls per pair: on Sonnet that is ~20x the
+  # price. It is only trusted after its picks agree with a person's on a blinded sample (evals/sxs/human_picks.py);
+  # if agreement is too low, `--judge-model claude-sonnet-5-5` is the upgrade path (ADR 0008: upgrade on eval failure).
+  model: claude-haiku-5-5
+  prompt_version: pairwise_draft_v1
+  thinking: disabled
+  effort: low
+  max_tokens: 400
+  pricing_per_mtok:
+    input: 0.10
+    output: 0.50
+    cache_write_5m: 0.125
+    cache_read: 0.01
+  compare:
+    claude-sonnet-5-5:
+      thinking: adaptive      # Sonnet 5.5 rejects "disabled"
+      effort: low
+      max_tokens: 3000
+      pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
