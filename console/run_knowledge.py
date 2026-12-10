@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "console"))
 
 from agents.knowledge.agent import KnowledgeAgent  # noqa: E402
-from data import DEMO_TICKETS  # noqa: E402
+from console.data import DEMO_TICKETS  # noqa: E402
 from shared import tracing  # noqa: E402
 from shared.audit import log_step  # noqa: E402
 from shared.db import connect  # noqa: E402
