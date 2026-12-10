@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "console"))
-import data  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from console import data  # noqa: E402  (bare `data` is the repo-root package)
 
 T0 = datetime(2026, 12, 1)
 

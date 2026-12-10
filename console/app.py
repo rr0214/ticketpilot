@@ -19,8 +19,13 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "console"))
 sys.path.insert(0, str(ROOT))
-import data  # noqa: E402
-from data import md_escape as esc  # noqa: E402
+# `console.data`, never bare `data`: the repo root has a `data/` package (golden sets, generators) that shadows
+# console/data.py once it has an __init__.py. That shadowing plus a stale cached module crashed the hosted app.
+from console import data  # noqa: E402
+from fresh import fresh  # noqa: E402
+
+data = fresh(data)  # reload if a deploy changed data.py under a running app
+esc = data.md_escape
 from psycopg.rows import tuple_row as psycopg_tuple_row  # noqa: E402
 from shared.db import connect as db_connect  # noqa: E402
 
@@ -93,7 +98,11 @@ by_id = {r["id"]: r for r in rows}
 def kill_switch_panel() -> None:
     """Global + per-action-type brakes on the executor. Anyone signed in can pull one (with a reason); releasing is
     recorded as human:<name>, and the database refuses a release from anything that is not a named human."""
-    sw = data.kill_switches(conn())
+    try:
+        sw = data.kill_switches(conn())
+    except Exception as e:  # noqa: BLE001  (the brakes panel must never take the whole console down)
+        st.caption(f"Kill switches unavailable: {type(e).__name__}. Use `python -m executor engage` instead.")
+        return
     if not sw:
         return
     st.markdown("**Kill switches**")
@@ -803,6 +812,7 @@ with dash_tab:
 def scorecard_section() -> None:
     import html
     import evals_view as ev
+    ev = fresh(ev)
     e = html.escape
     st.markdown('<div class="tp-h2">Evals: system scorecard</div>'
                 '<div class="tp-sub">How we measure success, and the bar each part must clear before it ships. '
