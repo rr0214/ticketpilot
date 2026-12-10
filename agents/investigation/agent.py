@@ -235,7 +235,7 @@ class InvestigationAgent:
             except Exception as e:  # a broken lookup is reported to the model, not raised: it can still conclude
                 out, ok = {"error": f"lookup failed: {type(e).__name__}"}, False
             ms = int((time.perf_counter() - t0) * 1000)
-            text, _ = redact(json.dumps(out, sort_keys=True, separators=(",", ":"), default=str))
+            text, _ = redact(json.dumps(out, sort_keys=True, separators=(",", ":"), default=str, ensure_ascii=False))
             outputs.append(out)
             res.lookups.append(Lookup(tu.name, dict(tu.input), ok, text[:200], ms))
             tracing.set_io(s, input=dict(tu.input), output=out)

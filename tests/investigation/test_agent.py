@@ -207,3 +207,13 @@ def test_leaked_tool_markup_is_flagged_and_cleaned():
     f, flags = verify(finding(status="inconclusive", root_cause='No cause.</root_cause>\n<parameter name="evidence">[]'),
                       tool_outputs=OUT, kb_keys=[], source_texts=[])
     assert "malformed_report" in flags and f.root_cause == "No cause."
+
+
+
+def test_section_sign_is_not_escaped_into_fake_numbers():
+    """json.dumps escapes the section sign to \\u00a7 by default, which would whitelist '7' as a grounded number."""
+    import json
+    from agents.investigation.verifier import source_numbers
+    out = {"citation": "POL-001\u00a7" + "3"}
+    allowed = source_numbers([json.dumps(out, ensure_ascii=False)])
+    assert "7" not in allowed

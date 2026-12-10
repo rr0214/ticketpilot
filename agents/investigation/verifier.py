@@ -92,7 +92,7 @@ def verify(f: Finding, *, tool_outputs: list[dict], kb_keys: Iterable[str], sour
             kept.append(e)
         else:
             flags.append(f"evidence_unknown:{e.id}")
-    texts = list(source_texts) + [json.dumps(o, default=str) for o in tool_outputs]
+    texts = list(source_texts) + [json.dumps(o, default=str, ensure_ascii=False) for o in tool_outputs]
     allowed = source_numbers(texts)
     bad_nums = sorted(n for n in numbers(f.root_cause) if n not in allowed)
     flags += [f"number_ungrounded:{n}" for n in bad_nums]
