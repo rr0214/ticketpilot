@@ -114,3 +114,10 @@ eval-investigation:       ## 12 golden_v1 tickets, once per prompt version (abou
 	python3 -m agents.investigation.evals.run_eval --set golden
 investigation-world:      ## regenerate agents/investigation/evals/world_v1.json from build_world.py
 	python3 -m agents.investigation.evals.build_world
+
+# ---- MCP connector (mcp_server/): TicketPilot as tools in Claude Desktop, Claude Code, Cursor ----
+.PHONY: mcp test-mcp
+mcp:          ## run the MCP server on stdio (what Claude Desktop launches); identity from TICKETPILOT_MCP_CLIENT
+	python3 -m mcp_server
+test-mcp:     ## tool contract, identity + permissions, PII and injection withholding, audit rows (no model calls)
+	python3 -m pytest -q tests/mcp_server
