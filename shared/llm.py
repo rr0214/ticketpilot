@@ -8,9 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import os
+from typing import TYPE_CHECKING
 
-import anthropic
 import yaml
+
+if TYPE_CHECKING:  # imported when a client is built: Sam's console reads config and costs without the model SDK
+    import anthropic
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,6 +30,7 @@ def api_key() -> str | None:
 
 
 def client(max_retries: int = 3) -> anthropic.Anthropic:
+    import anthropic
     # The SDK retries 429/5xx with backoff; agents never write their own retry loops.
     # SDK auto-tracing is off: shared/tracing.py emits one GenAI span per call (with cost), so turning the
     # SDK's beta spans on as well would count every call twice in usage dashboards.

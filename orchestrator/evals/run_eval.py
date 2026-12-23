@@ -100,6 +100,7 @@ def run_live(rows: list[dict], drafter: str, concurrency: int, run_id: str, inve
             "investigation": run.investigation.status if run.investigation else None,
             "investigation_detail": {"stop": getattr(run.investigation, "stop", None),
                                      "lookups": run.investigation.steps_used,
+                                     "end_label": getattr(getattr(run.investigation, "end_label", None), "label", None),
                                      "root_cause": run.investigation.root_cause}
             if run.investigation is not None and run.investigation.status != "not_built" else None,
             "draft": {"model": dr.model, "mode": dr.draft.mode if dr.draft else None, "error": dr.error,

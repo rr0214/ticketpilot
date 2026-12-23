@@ -66,15 +66,19 @@ def plan(category: str, priority: str, injection: bool, social_engineering: bool
                 reasons=reasons)
 
 
-def needs_investigation(category: str, action_decision: Optional[str], proposals: int) -> bool:
+def needs_investigation(category: str, action_decision: Optional[str], proposals: int,
+                        payment_pending: bool = False) -> bool:
     """The only agent that loops runs only where a person would otherwise dig through records by hand:
       - every api_bug ticket (webhooks, keys, rate limits, errors: the cause is in the logs, not the KB)
       - a billing dispute the action agent could not back with records (need_more_evidence) or escalated, and only
         when nothing was proposed: a verified proposal already has its evidence, so a loop would add cost, not facts.
+      - a billing dispute where the sender has a payment that has not settled yet. The action agent rightly proposes
+        nothing, but "is it paid?" has no answer until the bank replies, so the loop names the record to wait for.
     Read-only either way; it never changes the route, it hands the person a cause or an honest "I don't know"."""
     if category == "api_bug":
         return True
-    return category == "billing_dispute" and proposals == 0 and action_decision in ("need_more_evidence", "escalate")
+    return category == "billing_dispute" and proposals == 0 and (
+        payment_pending or action_decision in ("need_more_evidence", "escalate"))
 
 
 @dataclass

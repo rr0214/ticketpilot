@@ -45,18 +45,24 @@ def save(conn: psycopg.Connection, run: PipelineRun) -> int:
         inv = run.investigation
         if inv is not None and inv.status != "not_built":
             f = getattr(inv, "finding", None)
+            end = getattr(inv, "end_label", None)
             log_step(conn, ticket_id=t.ticket_id, step="investigate", actor="agent:investigation", model=inv.model,
                      prompt_version=(f"{inv.prompt_version}@{inv.prompt_sha}" if getattr(inv, "prompt_version", "")
                                      else None),
                      usage=inv.usage, cost_usd=inv.cost_usd, latency_ms=inv.latency_ms,
-                     outcome={"found": "ok", "error": "error"}.get(inv.status, "escalated"),
+                     outcome={"found": "ok", "blocked": "blocked", "error": "error"}.get(inv.status, "escalated"),
                      # Sam's view of the loop: the cause or "I don't know", the records behind it, every lookup made.
-                     detail={"status": inv.status, "stop": getattr(inv, "stop", None),
+                     detail={"status": inv.status, "end_label": end.as_dict() if end else None,
+                             "waiting_on": (f.waiting_on or None) if f else None,
+                             "waiting_kind": getattr(inv, "waiting_kind", None), "stop": getattr(inv, "stop", None),
                              "root_cause": inv.root_cause, "evidence": [e.model_dump() for e in f.evidence] if f else [],
                              "what_is_missing": f.what_is_missing if f else None,
                              "next_step_owner": f.next_step_owner if f else None,
                              "injection_suspected": f.injection_suspected if f else None,
-                             "lookups": [{"tool": lk.tool, "args": lk.args, "ok": lk.ok}
+                             "waiting_status": getattr(inv, "waiting_status", None),
+                             # One timestamped result per lookup, tied to this ticket: what was read, where, when, what it said.
+                             "lookups": [{"tool": lk.tool, "args": lk.args, "ok": lk.ok, "source": lk.source, "at": lk.at,
+                                          "result": lk.summary}
                                          for lk in getattr(inv, "lookups", [])],
                              "steps_used": inv.steps_used, "turns": getattr(inv, "turns", None),
                              "verifier_flags": getattr(inv, "verifier_flags", []),

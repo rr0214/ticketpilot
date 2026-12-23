@@ -71,26 +71,32 @@ LOOKUP_TOOLS: list[dict] = [
                       "properties": {"granularity": {"type": "string", "enum": ["month", "day"]}, "month": _NULLABLE_STR},
                       "required": ["granularity", "month"], "additionalProperties": False}},
 ]
+# Which Ledgerly system each lookup reads. Stored with every result so a person can check it at the source.
+SOURCES = {"get_account": "accounts", "list_invoices": "invoices", "list_payments": "payments",
+           "webhook_delivery_summary": "webhook_events", "list_webhook_events": "webhook_events",
+           "api_request_summary": "api_request_log", "usage_by_period": "usage_meter"}
 LOOKUP_NAMES = [t["name"] for t in LOOKUP_TOOLS]
 
 REPORT_TOOL: dict = {
     "name": "report_finding",
-    "description": "End the investigation. Call exactly once, when you have found the cause or when the data "
-                   "cannot settle it. Every evidence id must appear verbatim in a tool result or a KB citation key.",
+    "description": "End the investigation. Call exactly once, when you have found the cause, when the answer waits "
+                   "on a record that is still pending, or when the data cannot settle it. Every evidence id must appear verbatim in a tool result or a KB citation key.",
     "input_schema": {
         "type": "object",
         "properties": {
-            "status": {"type": "string", "enum": ["found", "inconclusive"]},
+            "status": {"type": "string", "enum": ["found", "blocked", "inconclusive"]},
             "root_cause": {"type": "string"},
             "evidence": {"type": "array", "items": {
                 "type": "object", "properties": {"id": {"type": "string"}, "fact": {"type": "string"}},
                 "required": ["id", "fact"], "additionalProperties": False}},
             "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
             "what_is_missing": {"type": "string"},
+            "waiting_on": {"type": "string"},
             "next_step_owner": {"type": "string", "enum": ["engineering", "billing_team", "merchant", "none"]},
             "injection_suspected": {"type": "boolean"},
         },
-        "required": ["status", "root_cause", "evidence", "confidence", "what_is_missing", "next_step_owner",
+        "required": ["status", "root_cause", "evidence", "confidence", "what_is_missing", "waiting_on",
+                     "next_step_owner",
                      "injection_suspected"],
         "additionalProperties": False,
     },

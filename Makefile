@@ -64,6 +64,12 @@ eval-knowledge: kb-ingest  ## full eval with the Haiku reranker (~77 calls, abou
 .PHONY: run test-orchestrator eval-e2e
 run:               ## whole pipeline on one DB ticket, persisted (make run TICKET=tkt_0007)
 	python3 -m orchestrator --ticket $(TICKET)
+.PHONY: recheck alerts watch
+watch: recheck alerts ## what a scheduler runs every 15 minutes: recheck blocked tickets, then deadline alerts
+alerts:            ## tell the named owner about tickets near or past their reply deadline ($0, no model)
+	python3 -m orchestrator.alerts
+recheck:           ## look again at blocked tickets: $0 unless the record they wait on has settled 
+	python3 -m orchestrator.recheck
 test-orchestrator: ## routing table vs golden_v1 labels, fail-closed and flag guarantees, persistence (no model calls)
 	python3 -m pytest -q tests/orchestrator
 eval-e2e:          ## whole pipeline on golden_v1, live (~120 calls, about 17 cents); exit 1 if a release gate fails

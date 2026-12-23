@@ -2,6 +2,7 @@
 
 - Status: Proposed (decision-log row added to the source-of-truth doc 2026-12-10; the limits and ship bar are Rebecca's to confirm)
 - Date: 2026-12-10
+- Update 2026-12-23: the golden result below did not repeat (v1 scored 6/12 and 8/12 on two more runs). Prompt v4 and the end labels are in ADR 0015.
 - Builds on: ADR 0002 (only the investigation agent loops), ADR 0004 (agents propose, humans approve), ADR 0008 (right-sized models), ADR 0009 (evals as release gates), ADR 0011 (orchestrator)
 
 ## Decision
