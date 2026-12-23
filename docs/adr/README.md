@@ -24,6 +24,7 @@ Status values: **Accepted** (in the source-of-truth decision log), **Proposed**,
 | [0012](0012-mcp-connector.md) | MCP connector: second surface with 3 read tools + run pipeline, no approve or execute; per-client tool allowlist, default deny, every call audited | Proposed (2026-12-10) |
 | [0013](0013-investigation-agent-v1.md) | Investigation agent v1: the only loop, 7 read-only lookups bound to the sender, 6-lookup and 5-cent limits ending in "I don't know", code-checked findings, Haiku | Proposed (2026-12-10) |
 | [0014](0014-executor-exactly-once.md) | Executor v1: plain code carries out approved actions exactly once (write-ahead claim, idempotency key, lease), kill switches | Proposed (2026-12-10) |
+| [0015](0015-end-labels-recheck-alerts.md) | Three end labels decided by code, $0 recheck of blocked tickets, timestamped evidence, deadline alerts | Proposed (2026-12-23) |
 
 ## Open questions (not yet decided)
 

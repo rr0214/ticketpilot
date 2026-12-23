@@ -12,6 +12,8 @@ from typing import Any, Optional
 import psycopg
 from psycopg.rows import dict_row
 
+from orchestrator.end_state import CURRENT, EXECUTABLE  # noqa: F401  (EXECUTABLE is used by app.py)
+
 DEFAULT_URL = "postgresql://ticketpilot:ticketpilot@localhost:5432/ticketpilot"
 
 # The locked 3-ticket demo (Rebecca, 2026-12-08): easy, normal, dangerous. Order matters: it is the story.
@@ -87,6 +89,7 @@ def ticket(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any]:
     t["knowledge"] = knowledge(conn, ticket_id)
     t["pipeline"] = pipeline(conn, ticket_id)
     t["draft"] = draft(conn, ticket_id)
+    t["investigation"] = investigation(conn, ticket_id)
     t["payments"] = recent_charges(conn, t["customer_id"]) if t["category"] == "billing_dispute" else []
     t["audit"] = conn.execute(
         """select created_at, step, actor, model, prompt_version, cost_usd, latency_ms, outcome
@@ -154,6 +157,14 @@ def run_stats(rows: list[dict]) -> dict[str, Any]:
         "cost_per_ticket": sum(costs) / len(costs) if costs else None,
         "p50_latency_ms": lat[len(lat) // 2] if lat else None,
     }
+
+
+def investigation(conn: psycopg.Connection, ticket_id: str) -> dict[str, Any] | None:
+    """The investigation agent's result from the ticket's latest run, for Sam's panel."""
+    r = conn.execute(f"""select detail, cost_usd, created_at from audit_log a
+                         where ticket_id = %s and step = 'investigate' and {CURRENT} order by id desc limit 1""",
+                     (ticket_id,)).fetchone()
+    return {**r["detail"], "cost_usd": r["cost_usd"]} if r else None
 
 
 # Plain-English route names for Sam (pipeline_runs.route -> what happens next).
@@ -245,6 +256,4 @@ def blocked_by(conn: psycopg.Connection, action_type: str) -> dict[str, Any] | N
                            where engaged and scope in ('global', %s) order by scope = 'global' desc limit 1""",
                         (f"action:{action_type}",)).fetchone()
 
-
-EXECUTABLE = {"refund"}  # action types the executor has a handler for; others are carried out by a person
 

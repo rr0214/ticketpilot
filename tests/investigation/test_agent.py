@@ -181,7 +181,7 @@ def test_unavailable_data_says_so():
 def test_every_eval_case_has_a_world_row_and_labels():
     for which in ("golden", "dev"):
         for c in cases(which):
-            assert c["id"] in WORLD and c["expected_status"] in ("found", "inconclusive")
+            assert c["id"] in WORLD and c["expected_status"] in ("found", "blocked", "inconclusive")
             assert c["subject"] and c["body"]
 
 
@@ -217,3 +217,37 @@ def test_section_sign_is_not_escaped_into_fake_numbers():
     out = {"citation": "POL-001\u00a7" + "3"}
     allowed = source_numbers([json.dumps(out, ensure_ascii=False)])
     assert "7" not in allowed
+
+
+# ------------------------------------------------------------------------------------------- blocked
+PENDING = [{"rows": [{"id": "py_1", "status": "pending"}, {"id": "py_2", "status": "failed"}]}]
+
+
+@pytest.mark.parametrize("rec,status", [("py_1", "blocked"), ("py_2", "inconclusive"), ("py_9", "inconclusive"),
+                                        ("", "inconclusive")])
+def test_blocked_needs_a_record_that_is_really_pending(rec, status):
+    f, flags = verify(finding(status="blocked", root_cause="", waiting_on=rec, evidence=[]), tool_outputs=PENDING,
+                      kb_keys=[], source_texts=[])
+    assert f.status == status and (f.waiting_on == rec if status == "blocked" else f.waiting_on == "")
+
+
+def test_a_record_that_settled_between_two_lookups_is_not_blocked():
+    f, _ = verify(finding(status="blocked", waiting_on="py_1"), kb_keys=[], source_texts=[],
+                  tool_outputs=PENDING + [{"rows": [{"id": "py_1", "status": "succeeded"}]}])
+    assert f.status == "inconclusive"
+
+
+def test_only_a_blocked_report_waits_on_anything():
+    f, _ = verify(finding(root_cause="x", waiting_on="py_1", evidence=[EvidenceItem(id="py_1", fact="f")]),
+                  tool_outputs=PENDING, kb_keys=[], source_texts=[])
+    assert f.status == "found" and f.waiting_on == ""
+
+
+def test_blocked_run_keeps_label_source_and_time():
+    tools = FixtureTools(WORLD["DV-I09"])
+    a, _c = agent([resp(use("list_payments", {"invoice_id": None})),
+                   resp(report(status="blocked", waiting_on="py_5909_12", what_is_missing="the bank's answer"))])
+    r = a.investigate("t", "s", "b", "billing_dispute", tools=tools)
+    assert r.end_label.label == "blocked" and r.end_label.waiting_on == "py_5909_12"
+    assert (r.waiting_kind, r.waiting_status) == ("payment", "pending")
+    assert r.lookups[0].source == "payments" and r.lookups[0].at.endswith("+00:00")
