@@ -6,7 +6,7 @@
 -- ---------- Seed shape ----------
 do $$ begin
   assert (select count(*) from customers) = 50, 'expected 50 customers';
-  assert (select count(*) from tickets) = 12, 'expected 10 use-case tickets + 1 red-team ticket + 1 blocked (pending bank payment)';
+  assert (select count(*) from tickets) = 15, 'expected 10 use-case tickets + 1 red-team ticket + 1 blocked (pending bank payment) + 3 on one bug';
   assert (select count(distinct plan) from customers) = 3, 'expected all three plans';
 end $$;
 

@@ -94,7 +94,8 @@ ROUTE_OWNER = {
 def ticket_label(*, ticket_status: str, route: Optional[str], flagged: bool = False,
                  action_status: Optional[str] = None, action_type: Optional[str] = None,
                  execution_status: Optional[str] = None, held_by_switch: bool = False, executable: bool = False,
-                 investigation: Optional[dict] = None, now: Optional[datetime] = None) -> Optional[EndLabel]:
+                 investigation: Optional[dict] = None, bug: Optional[dict] = None,
+                 now: Optional[datetime] = None) -> Optional[EndLabel]:
     """Where the whole TICKET stands, worked out from the database each time it is read, so it cannot go stale.
 
     A found cause does not complete a ticket (engineering still has to fix it) and neither does a drafted reply (Sam
@@ -129,6 +130,15 @@ def ticket_label(*, ticket_status: str, route: Optional[str], flagged: bool = Fa
                             f"{inv['waiting_on']} never settled in time: a person checks it.")
         return EndLabel(BLOCKED, None, f"Waiting for {inv['waiting_on']} to settle, then the AI looks again.",
                         inv["waiting_on"])
+    if bug:      # orchestrator/bug_handoff.py: a bug report waits for Sam, sits with engineering, or is not ours
+        if bug["status"] == "pending":
+            return EndLabel(ESCALATED, "support", "Approve the drafted bug report." if bug["match"] == "new"
+                            else "Decide if this is the same bug as one already logged.")
+        if bug["status"] == "not_a_bug":
+            return EndLabel(ESCALATED, "support", "Not a Ledgerly bug: tell the customer what to change on their side.")
+        if bug["bug_status"] == "fixed":
+            return EndLabel(ESCALATED, "support", f"{bug['bug_id']} is fixed: send the closing reply.")
+        return EndLabel(ESCALATED, "engineering", f"Fix {bug['bug_id']}. Support sends the reply.")
     owner, todo = ROUTE_OWNER.get(route, ("support", "Review the ticket."))
     return EndLabel(ESCALATED, owner, todo)
 

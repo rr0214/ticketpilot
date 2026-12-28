@@ -395,6 +395,35 @@ ticket("tkt_0012", c, c["admin"], "email", "Did our bank payment go through?",
        f"We paid invoice {_ach_inv['number']} ($480) from our bank account a few days ago and it still shows as open. "
        "Did the payment go through, or do you need to look into it?", t0 + timedelta(hours=7, minutes=30))
 
+# Bug handoff case: one real Ledgerly bug, reported by three customers in three ways. The first two name the same error
+# code (code can match them); the third only describes it (a person decides). Fixed customers, added last, no random draws.
+def _dev(cid):
+    return C[cid], C[cid].get("developer", C[cid]["admin"])
+
+
+BUG_REPORTERS = ("cus_0009", "cus_0018", "cus_0026")
+c, who = _dev(BUG_REPORTERS[0])
+ticket("tkt_0013", c, who, "api", "Credit notes fail when an invoice has two tax rates",
+       "POST /v1/credit_notes returns 500 credit_note_tax_mismatch whenever the invoice has two tax rates. Invoices "
+       "with one tax rate work fine. Request IDs: req_c41d, req_c42a, req_c5f0.", t0 + timedelta(hours=7, minutes=40))
+c, who = _dev(BUG_REPORTERS[1])
+ticket("tkt_0014", c, who, "email", "credit_note_tax_mismatch on credit notes",
+       "Since Friday some of our credit notes are rejected with credit_note_tax_mismatch. Others go through. "
+       "We did not change our integration. Example: req_d07b.", t0 + timedelta(hours=8, minutes=10))
+c, who = _dev(BUG_REPORTERS[2])
+ticket("tkt_0015", c, who, "widget", "Some credit notes just fail",
+       "When we create a credit note through the API for an invoice with two tax rates it fails with a server error. "
+       "The same call works for other invoices.", t0 + timedelta(hours=8, minutes=25))
+
+# The mock bug tracker starts with the one defect the knowledge base already names (KI-001, ENG-4471), so tkt_0009
+# is an "already logged" case, not a new bug.
+rows["bugs"] = [{"id": "ENG-4471", "title": "Switching to annual silently upgrades the account API version",
+                 "area": "webhooks", "error_code": None, "http_status": "400", "kb_refs": "{KI-001,TS-002}",
+                 "summary": "The monthly-to-annual switch moves the account to API version 2026-11-01 without notice. "
+                            "Webhook payloads then send amount_due instead of amount, and handlers that need amount "
+                            "answer 400.",
+                 "created_by": "human:developer-experience", "created_at": datetime(2026, 11, 20, tzinfo=timezone.utc)}]
+
 # ---------------------------------------------------------------------------------------
 # SLA policy (approved 2026-12-08). Business-day targets are stored as calendar minutes for
 # now (1 business day ~ 24h); a business-hours calendar is a later refinement.
@@ -424,6 +453,7 @@ COLUMNS = {
                        "created_at", "last_attempt_at"],
     "tickets": ["id", "customer_id", "contact_id", "from_email", "channel", "subject", "body", "status",
                 "created_at"],
+    "bugs": ["id", "title", "area", "error_code", "http_status", "kb_refs", "summary", "created_by", "created_at"],
 }
 
 
@@ -436,6 +466,7 @@ def render() -> str:
            f"--   UC8 charged after cancel: {json.dumps(PLANT_AFTER_CANCEL)}",
            f"--   UC9 webhook failures:     {json.dumps(PLANT_WEBHOOKS)}",
            f"--   Blocked, pending ACH:     {json.dumps(PLANT_PENDING)}",
+           f"--   Bug handoff, 3 reporters: {json.dumps(BUG_REPORTERS)}",
            "", "begin;", ""]
     for table, cols in COLUMNS.items():
         data = {"customers": customers, "sla_policies": SLA_POLICIES}.get(table) or rows[table]

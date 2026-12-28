@@ -12,7 +12,7 @@ One Postgres 16 database with the pgvector extension holds everything: Ledgerly'
 
 On Supabase: `supabase db reset` applies `supabase/migrations/` then `supabase/seed.sql`. On Neon or any hosted Postgres: `make db-load DATABASE_URL=...`. CI runs the same load against a pgvector service container, then `make test`, and also checks the generator still reproduces the committed seed byte for byte.
 
-## Tables (14, in 5 groups)
+## Tables (by group)
 
 | Group | Tables | Who writes | Who reads |
 |---|---|---|---|
@@ -20,6 +20,7 @@ On Supabase: `supabase db reset` applies `supabase/migrations/` then `supabase/s
 | Tickets and workflow | `tickets`, `triage_results`, `sla_policies` | ingest, triage agent, orchestrator | everyone |
 | RAG knowledge | `documents`, `doc_chunks` | ingestion job | knowledge agent |
 | Trust layer | `proposed_actions`, `audit_log` | agents propose, humans approve, every step logs | reviewers, dashboards, auditors |
+| Bug handoff | `bugs` (mock bug tracker), `bug_handoffs` (one row per checked ticket; customer counts are counted from it, never stored) | code links clear matches only; a named human logs, links, closes | Sam's console |
 | Evals | `golden_set`, `eval_runs` | eval harness | CI release gate, progress charts |
 
 ## Key choices and why

@@ -25,6 +25,7 @@ Status values: **Accepted** (in the source-of-truth decision log), **Proposed**,
 | [0013](0013-investigation-agent-v1.md) | Investigation agent v1: the only loop, 7 read-only lookups bound to the sender, 6-lookup and 5-cent limits ending in "I don't know", code-checked findings, Haiku | Proposed (2026-12-10) |
 | [0014](0014-executor-exactly-once.md) | Executor v1: plain code carries out approved actions exactly once (write-ahead claim, idempotency key, lease), kill switches | Proposed (2026-12-10) |
 | [0015](0015-end-labels-recheck-alerts.md) | Three end labels decided by code, $0 recheck of blocked tickets, timestamped evidence, deadline alerts | Proposed (2026-12-23) |
+| [0016](0016-bug-handoff.md) | Bug handoff: code links a ticket to a logged bug only on the same specific error code, everything else goes to Sam; counts are counted, never stored | Proposed (2026-12-28) |
 
 ## Open questions (not yet decided)
 

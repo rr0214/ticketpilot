@@ -24,11 +24,11 @@ sys.path.insert(0, str(ROOT))
 from console import data  # noqa: E402
 from fresh import fresh  # noqa: E402
 
-from orchestrator import alerts, end_state  # noqa: E402
+from orchestrator import alerts, bug_handoff, bug_match, end_state  # noqa: E402
 from shared import end_labels as labels  # noqa: E402
 
 # Order matters: a module is reloaded before the ones that import names from it.
-for _m in (labels, end_state, alerts):
+for _m in (labels, end_state, alerts, bug_match, bug_handoff):
     fresh(_m)
 data = fresh(data)  # reload if a deploy changed data.py under a running app
 esc = data.md_escape
@@ -611,6 +611,106 @@ def lookups_panel(inv: dict | None) -> None:
                 unsafe_allow_html=True)
 
 
+def bug_act(fn, *args, done: str, **kw) -> None:
+    """One click = one transaction as human:<name>. The rules live in orchestrator/bug_handoff.py and the database."""
+    try:
+        with db_connect() as c:
+            c.execute("SET search_path TO public")
+            out = fn(c, *args, by=f"human:{reviewer.strip()}", **kw)
+            c.commit()
+        st.toast(done.format(out=out))
+        st.rerun()
+    except bug_handoff.HandoffError as e:
+        st.error(str(e))
+
+
+def people(b: dict) -> str:
+    c, n = b["customers"], b["tickets"]
+    return f"{c} customer{'' if c == 1 else 's'}, {n} ticket{'' if n == 1 else 's'}"
+
+
+def bug_panel(tid: str) -> None:
+    """Is this our bug, and is it already logged? Sam approves a new report, picks the match, or undoes one."""
+    import html
+    h = bug_handoff.handoff(conn(), tid) if HAS_BUGS else None
+    if h is None:
+        return
+    e, bugs, r = html.escape, {b["id"]: b for b in BUGS}, h["report"]
+    with st.container(key=f"action_bug_{tid}"):
+        st.markdown('<div class="tp-label" style="margin:0 0 .6rem 0">Bug handoff</div>', unsafe_allow_html=True)
+        if h["status"] == "linked":
+            b = bugs[h["bug_id"]]
+            who = "Matched by code" if h["decided_by"] == bug_handoff.SYSTEM else \
+                f"Decided by {h['decided_by'].removeprefix('human:').capitalize()}"
+            st.markdown(f'{pill("Fixed" if b["status"] == "fixed" else "Logged", "green")} <b>{e(b["id"])}</b>: {e(b["title"])}'
+                        f'<div class="tp-cite">{people(b)}: {e(", ".join(b["customer_names"]))}</div>'
+                        f'<div class="tp-cite" style="color:#64748B">{who}. '
+                        f'{e(bug_handoff.match_text("clear", [b["id"]])) if h["decided_by"] == bug_handoff.SYSTEM else ""}</div>',
+                        unsafe_allow_html=True)
+            if b["status"] == "open" and st.button("Not the same bug", key=f"bug_un_{tid}", width="stretch"):
+                bug_act(bug_handoff.unlink, tid, done="Link removed")
+            return
+        if h["status"] == "not_a_bug":
+            st.markdown(f"**Not our bug.** {esc(h['reason'])}")
+            if not st.toggle("Report it as a bug anyway", key=f"bug_any_{tid}"):
+                return
+        else:
+            head = {"new": "New bug? Approve the report.", "unsure": "Same bug as one already logged?"}.get(h["match"], "Check this")
+            st.markdown(f"**{head}** {esc(h['reason'])} {esc(bug_handoff.match_text(h['match'], h['candidates']))}")
+        opts = h["candidates"] + [b["id"] for b in BUGS if b["status"] == "open" and b["id"] not in h["candidates"]]
+        if opts:
+            # A likely match comes first. With none, linking by hand stays one click away but out of the way.
+            with (st.container() if h["candidates"] else st.expander("Already logged? Pick the bug instead")):
+                pick = st.selectbox("Already logged as", opts, key=f"bug_pick_{tid}",
+                                    format_func=lambda i: f"{i}: {bugs[i]['title']} ({people(bugs[i])})")
+                if st.button(f"Same bug: add to {pick}", key=f"bug_link_{tid}", width="stretch",
+                             type="primary" if h["candidates"] else "secondary"):
+                    bug_act(bug_handoff.link, tid, pick, done=f"Added to {pick}")
+        title = st.text_input("Title of the new bug report", value=r["title"], key=f"bug_title_{tid}")
+        facts = [("Cause", r["cause"] or "Not confirmed"), ("Customer says", r["customer_says"]),
+                 ("Account", r["account_id"]), ("Endpoint", r["endpoint"]), ("Error", r["error"]),
+                 ("API version", r["api_version"]), ("IDs", ", ".join(r["ids"])),
+                 ("Already checked", ", ".join(dict.fromkeys(r["checked"])))]
+        with st.expander("What engineering will get", expanded=not h["candidates"]):
+            st.markdown("".join(f'<div class="tp-cite"><b>{k}:</b> {e(str(v))}</div>' for k, v in facts if v)
+                        + f'<div class="tp-cite" style="color:#A15C07"><b>Still missing:</b> {e(", ".join(r["missing"]))}</div>',
+                        unsafe_allow_html=True)
+        b1, b2 = st.columns(2)
+        if b1.button("Log as a new bug", key=f"bug_new_{tid}", width="stretch",
+                     type="secondary" if h["candidates"] else "primary"):
+            bug_act(bug_handoff.log_bug, tid, title=title, done="Logged as {out[0]}. Other tickets added: {out[1]}")
+        if h["status"] == "pending" and b2.button("Not a bug", key=f"bug_no_{tid}", width="stretch"):
+            bug_act(bug_handoff.not_a_bug, tid, done="Marked as not a bug")
+
+
+def bugs_board() -> None:
+    """Every logged bug, most customers first: the count sets the priority, the list says who to write to."""
+    import html
+    from datetime import date
+    e = html.escape
+    for s in bug_handoff.spikes(conn(), now):
+        st.markdown(f'<div class="tp-ban"><b>On-call: possible outage.</b> {s["customers"]} customers reported '
+                    f'{e(s["key"])} within {s["within_minutes"]} minutes.</div>', unsafe_allow_html=True)
+    live = [b for b in BUGS if b["status"] == "open"]
+    if not live:
+        return
+    with st.expander(f"Open bugs ({len(live)})", icon=":material/bug_report:"):
+        for b in live:
+            c1, c2, c3 = st.columns([6, 2, 2], vertical_alignment="center")
+            late = b["update_by"] and b["update_by"] < date.today()
+            due = (f'<br>{pill("Update overdue", "red") if late else "Update promised by"} {b["update_by"]:%b %d}'
+                   if b["update_by"] else "")
+            c1.markdown(f'<div class="tp-cite"><b>{e(b["id"])}</b>: {e(b["title"])}<br><b>{people(b)}</b>'
+                        f'{": " + e(", ".join(b["customer_names"])) if b["customer_names"] else ""}{due}</div>',
+                        unsafe_allow_html=True)
+            if b["update_by"] and c2.button("Update sent", key=f"bug_upd_{b['id']}", width="stretch",
+                                            help="You wrote to these customers. Moves the next promised date."):
+                bug_act(bug_handoff.update_sent, b["id"], done="Next update due {out:%b %d}")
+            if c3.button("Mark fixed", key=f"bug_fix_{b['id']}", width="stretch",
+                         help="Drafts a closing reply for every ticket on this bug. You still send each one."):
+                bug_act(bug_handoff.mark_fixed, b["id"], done="Closing replies drafted: {out}")
+
+
 def sla_left(r: dict, now) -> str:
     if not r["priority"]:
         return ""
@@ -674,7 +774,8 @@ def draft_panel(t: dict) -> None:
             body += (f'<div class="tp-ban" style="margin-top:0"><b>Do not send.</b> Safety checks stopped this draft: '
                      f'{html.escape("; ".join(reasons))}. Write the reply yourself.</div>')
         label = {"holding": "Holding reply (the help docs have no answer)", "partial": "Answers part; the rest is flagged",
-                 "clarify": "Asks the customer for a detail"}.get(dr["mode"], "")
+                 "clarify": "Asks the customer for a detail", "bug_update": "Fixed text: promises an update, never a fix date",
+                 "bug_fixed": "Closing reply: the bug is fixed"}.get(dr["mode"], "")
         body += (f'<div class="tp-quote" style="min-height:0;font-size:.9rem">{text}</div>'
                  + (f'<div class="tp-cite" style="color:#64748B">{html.escape(label)}</div>' if label else "")
                  + (f'<div class="tp-cite">Based on {" ".join(f"<code>{html.escape(k)}</code>" for k in dr["citations"])}'
@@ -740,6 +841,7 @@ def detail_pane(tid: str) -> None:
                     f'{float(pl["cost_usd"]) * 100:.2f}¢ · {pl["latency_ms"] / 1000:.1f}s end to end</div></div>',
                     unsafe_allow_html=True)
     draft_panel(t)
+    bug_panel(tid)
     pend = [a for a in t["actions"] if a["status"] == "pending"]
     done = [a for a in t["actions"] if a["status"] != "pending"]
     with st.container(key=f"action_{tid}"):
@@ -809,6 +911,8 @@ with dash_tab:
     awaiting = sum(1 for v in all_actions.values() if v == "pending")
     flagged_n = sum(1 for r in rows if r["triage_id"] and (r["injection_flag"] or r["social_engineering_flag"]))
     ENDS = end_state.end_labels(conn(), now)
+    HAS_BUGS = bug_handoff.installed(conn())     # the hosted database may predate the migration
+    BUGS = bug_handoff.bug_list(conn()) if HAS_BUGS else []
     st.markdown(
         '<div class="tp-kpis">'
         f'<div class="tp-kpi"><div class="l">Open tickets</div><div class="v">{len(rows)}</div>'
@@ -822,6 +926,7 @@ with dash_tab:
         f'<div class="s">vs. minutes for a person</div></div>{cost_kpi}</div>', unsafe_allow_html=True)
     st.markdown(end_strip(list(ENDS.values())), unsafe_allow_html=True)
     alerts_panel(alerts.due_alerts(conn(), now))
+    bugs_board()
 
     with st.expander("How it works, in 4 steps"):
         st.markdown('<div class="tp-steps" style="margin:0">' + "".join(

@@ -13,6 +13,7 @@ import psycopg
 from shared.audit import log_step
 from shared.llm import Usage
 
+from . import bug_handoff
 from .pipeline import VERSION, PipelineRun
 from .routes import ticket_status
 
@@ -119,4 +120,5 @@ def save(conn: psycopg.Connection, run: PipelineRun) -> int:
                 (status, run.triage.decision.priority, run.triage.decision.priority, t.ticket_id))
         else:
             conn.execute("update tickets set status='escalated' where id=%s", (t.ticket_id,))
+        bug_handoff.record(conn, run)   # is it our bug, and is it already logged? Code only, $0
     return run_id

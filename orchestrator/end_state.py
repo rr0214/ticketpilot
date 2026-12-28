@@ -52,6 +52,11 @@ def ticket_states(conn: psycopg.Connection, now: datetime) -> list[dict[str, Any
         ex = {r["proposed_action_id"]: r["status"] for r in
               cur.execute("select proposed_action_id, status from action_executions").fetchall()}
         held = {r["scope"] for r in cur.execute("select scope from kill_switches where engaged").fetchall()}
+    bugs: dict[str, dict] = {}
+    if cur.execute("select to_regclass('public.bug_handoffs') is not null as ok").fetchone()["ok"]:
+        bugs = {b["ticket_id"]: b for b in cur.execute(
+            """select h.ticket_id, h.status, h.match, h.bug_id, b.status as bug_status
+               from bug_handoffs h left join bugs b on b.id = h.bug_id""").fetchall()}
     for r in rows:
         inv = None
         d = r["inv"] or {}
@@ -62,7 +67,7 @@ def ticket_states(conn: psycopg.Connection, now: datetime) -> list[dict[str, Any
             ticket_status=r["status"], route=r["route"], flagged=r["flagged"], action_status=r["action_status"],
             action_type=r["action_type"], execution_status=ex.get(r["action_id"]),
             held_by_switch=r["action_status"] == "approved" and bool(held & {"global", f"action:{r['action_type']}"}),
-            executable=r["action_type"] in EXECUTABLE, investigation=inv, now=now)
+            executable=r["action_type"] in EXECUTABLE, investigation=inv, bug=bugs.get(r["id"]), now=now)
     return rows
 
 

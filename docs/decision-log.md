@@ -106,3 +106,14 @@ One entry per system change. Only fill an entry with real results from evals/res
 - Why ship below the gate: the finding never changes the route and never moves money, and v4 scores higher than the prompt already live
 - Tradeoff: a recheck is $0 until the record settles, then one pipeline run (about 1 cent). The customer waits longer for a final answer
 - Revisit trigger: Rebecca's review of the 12 labels, or a Sonnet run on golden (ADR 0008: upgrade when the eval fails)
+
+### DL-011 (orchestrator): bug handoff links by itself only on a specific error code
+- Date: 2026-12-28
+- Layer: `orchestrator/bug_match.py`, `orchestrator/bug_handoff.py`, console
+- Measured: 45 realistic api_bug tickets with draft labels, 3 saved golden_v1 investigation runs, 2 live runs of 15 seed tickets
+- Found: none of the 45 tickets quotes a specific error code, so code links 0 of them; the right bug is in Sam's top 3 for 26 of 29 repeats
+- Changed: new step after routing, $0, no model
+- Result: 0 wrong links, 0 of 12 of our bugs dropped (`make eval-bug-handoff`)
+- Why: a wrong link hides a bug, a duplicate only annoys. Alternative rejected: linking on similar wording
+- Tradeoff: Sam confirms most matches by hand
+- Revisit trigger: too many unclear matches for Sam, then test a Haiku comparison on `evals/bug_handoff/cases_v1.jsonl`
