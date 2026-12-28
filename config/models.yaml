@@ -135,6 +135,12 @@ investigation:
       effort: low
       max_tokens: 4000
       pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
+bug_handoff:
+  # Plain code, no model (orchestrator/bug_match.py, bug_handoff.py). PROPOSED DEFAULTS, pending Rebecca's confirmation.
+  update_within_business_days: 2   # the reply promises an UPDATE by this day, never a fix date
+  spike:                           # many customers on one bug at once can be an outage: alert on-call
+    customers: 10
+    within_minutes: 60
 fallback:
   model: TBD
 pairwise_judge:

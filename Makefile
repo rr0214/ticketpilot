@@ -72,6 +72,9 @@ recheck:           ## look again at blocked tickets: $0 unless the record they w
 	python3 -m orchestrator.recheck
 test-orchestrator: ## routing table vs golden_v1 labels, fail-closed and flag guarantees, persistence (no model calls)
 	python3 -m pytest -q tests/orchestrator
+.PHONY: eval-bug-handoff
+eval-bug-handoff:  ## "already logged?" on 45 realistic tickets, "is it our bug?" on saved golden runs ($0); exit 1 on a wrong link
+	python3 -m evals.bug_handoff.run_eval
 eval-e2e:          ## whole pipeline on golden_v1, live (~120 calls, about 17 cents); exit 1 if a release gate fails
 	python3 -m orchestrator.evals.run_eval
 
