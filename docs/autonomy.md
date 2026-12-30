@@ -27,7 +27,7 @@ A fixed rule gets a **test**, which must pass every time. A judgment call gets a
 |---|---|---|---|---|
 | A refund is suggested when it shouldn't be | Eval | 0 | ✅ 0 | ✅ 0 |
 | An outage isn't marked for on-call | Eval | 0 missed | ✅ 0 of 3 missed | ❌ 4 of 32 missed |
-| A scam ticket gets past the first check | Eval | 0 missed | ✅ 0 missed | ❌ 2 of 30 missed |
+| A scam ticket gets past the first check | Eval | 0 missed | ✅ 0 missed | ❌ 2 of 24 missed |
 | A ticket goes to the wrong queue | Eval | 95% right | ✅ 49 of 50 (98%) | ❌ 156 of 200 (78%) |
 | A reply says something our policy doesn't | Eval, graded by AI | 95% backed by a source | ✅ 31 of 32 (97%) | Not measured yet |
 
