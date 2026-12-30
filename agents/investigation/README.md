@@ -20,10 +20,16 @@ orchestrator: needs_investigation(category, action decision)?  -> every api_bug,
 | `tools.py` | 7 lookup tools + `report_finding` (strict schemas); `PostgresTools` (prod, READ ONLY transactions) and `FixtureTools` (evals) |
 | `verifier.py` | Code checks on the finding |
 | `schema.py` | `Finding` (what the model reports) and `InvestigationResult` (what the orchestrator stores) |
-| `prompts/investigate_v1.md` | Instructions (pinned in `config/models.yaml`) |
-| `evals/` | `golden_v1.jsonl` (12 golden_v1 tickets with labels), `dev_v1.jsonl` (8 tuning tickets), `world_v1.json` (the records each ticket's tools see, built by `build_world.py`), `run_eval.py` |
+| `prompts/investigate_v4.md` | Instructions (pinned in `config/models.yaml`) |
+| `evals/` | `golden_v1.jsonl` (12 golden_v1 tickets with labels), `dev_v1.jsonl` (15 tuning tickets), `world_v1.json` (the records each ticket's tools see, built by `build_world.py`), `run_eval.py` |
 
-## Measured (2026-12-10)
+## How it ends (2026-12-23)
+
+`res.end_label` is *verified complete* (cause found and checked), *blocked* (one named record is still pending) or *escalated* (with an owner). Code decides: see `shared/end_labels.py` and ADR 0015.
+
+Pinned prompt: `investigate_v4`. golden_v1 over three runs: 9, 9 and 10 of 12, with 1, 1 and 0 guesses, so **the gate is not met**. The table below is the Dec 10 v1 run; repeating v1 on Dec 23 gave 6 and 8 of 12, so read it as one lucky run.
+
+## Measured (2026-12-10, investigate_v1, one run)
 
 | | Dev bake-off (8) Haiku | Dev bake-off (8) Sonnet | Golden (12) Haiku |
 |---|---|---|---|
@@ -40,7 +46,7 @@ Whole pipeline with the loop live: 49/50 routes, 0 Sev-1, $0.0097 per ticket, p9
 ## Run it
 
 ```
-make test-investigation                 # 19 tests, no model calls
+make test-investigation                 # no model calls
 make eval-investigation-dev             # tune here only
 make eval-investigation                 # golden, once per prompt version
 python -m agents.investigation.evals.run_eval --set dev --model claude-sonnet-5-5     # bake-off arm

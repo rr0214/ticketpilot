@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from shared import tracing
+from shared.end_labels import UNSETTLED
 from shared.llm import Usage
 
 from . import routes
@@ -81,6 +82,7 @@ class PipelineRun:
     action: Any = None
     investigation: Optional[InvestigationResult] = None
     draft: Any = None
+    payment_pending: bool = False             # the sender has a payment that has not settled (from our records)
     steps: list[Step] = field(default_factory=list)
     latency_ms: int = 0
     trace_id: Optional[str] = None
@@ -180,7 +182,8 @@ class Orchestrator:
         # 4. Investigation: the one loop, only where routes.needs_investigation() says a person would dig.
         a_pre = getattr(run.action, "decision", None) if not isinstance(run.action, Exception) else None
         if p.run_investigation and not run.failed_step and routes.needs_investigation(
-                d.category, a_pre.decision if a_pre else None, len(a_pre.proposals) if a_pre else 0):
+                d.category, a_pre.decision if a_pre else None, len(a_pre.proposals) if a_pre else 0,
+                run.payment_pending):
             self._investigate(run, d)
 
         # 5. Route, in code.
@@ -229,6 +232,7 @@ class Orchestrator:
 
         def go():
             pack = self.ledger(t)
+            run.payment_pending = any(p.get("status") in UNSETTLED for p in getattr(pack, "payments", []))
             return self.action_agent.run(t.ticket_id, t.subject, t.body, tctx, pack)
         res = self._safe(go)
         if isinstance(res, Exception):
@@ -254,7 +258,8 @@ class Orchestrator:
             if isinstance(inv, Exception):
                 inv = InvestigationResult(status="error", error=f"investigation raised {type(inv).__name__}")
         run.investigation = inv
-        outcome = {"not_built": "skipped", "found": "ok", "error": "error"}.get(inv.status, "escalated")
+        # blocked here = waiting on a pending record (shared/end_labels.py), not stopped by a guardrail
+        outcome = {"not_built": "skipped", "found": "ok", "blocked": "blocked", "error": "error"}.get(inv.status, "escalated")
         run.steps.append(Step("investigate", "agent:investigation", inv.model, inv.usage, inv.cost_usd,
                               inv.latency_ms, outcome, model_called=inv.model is not None and inv.status != "not_built"))
         if inv.status == "error":

@@ -106,7 +106,7 @@ investigation:
   # the loop with status budget_exhausted and a person takes the ticket with the lookups so far.
   # PROPOSED DEFAULTS, pending Rebecca's confirmation: 6 lookups, 5 cents per ticket.
   model: claude-haiku-5-5     # ADR 0008: start on the cheapest model, upgrade only if its eval fails (see bake-off)
-  prompt_version: investigate_v1
+  prompt_version: investigate_v4
   thinking: disabled
   effort: low
   max_tokens: 2000            # one turn = a few tool calls or the final report
@@ -114,6 +114,16 @@ investigation:
   cost_cap_usd: 0.05          # model spend per ticket; checked after every call (overshoot <= one call)
   max_turns: 8                # model calls per ticket = lookups + report turn + one wrap-up turn
   wall_clock_s: 90
+  recheck:                    # tickets that ended "blocked": waiting on one pending record (orchestrator/recheck.py)
+    # PROPOSED DEFAULTS, pending Rebecca's confirmation. A check reads one row and calls no model ($0); the pipeline
+    # runs again only when the record has settled. Past the deadline the ticket goes to a person.
+    check_every_minutes: 15   # how often to schedule `make watch` (recheck, then deadline alerts)
+    give_up_after_hours:
+      payment: 168            # 7 days: bank (ACH) payments settle in 3 to 5 business days (HC-010 section 3)
+      webhook_event: 24       # Ledgerly's 5 delivery attempts end after about 8 hours (API-005 section 3)
+    max_runs: 3               # pipeline runs per ticket that may end blocked before a person takes it
+  alerts:                     # PROPOSED DEFAULT, pending Rebecca (orchestrator/alerts.py)
+    near_fraction: 0.25       # alert the owner in the last quarter of the reply window (P2: 1 h left, P3: 6 h left)
   pricing_per_mtok:
     input: 0.10
     output: 0.50

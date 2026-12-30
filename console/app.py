@@ -24,6 +24,12 @@ sys.path.insert(0, str(ROOT))
 from console import data  # noqa: E402
 from fresh import fresh  # noqa: E402
 
+from orchestrator import alerts, end_state  # noqa: E402
+from shared import end_labels as labels  # noqa: E402
+
+# Order matters: a module is reloaded before the ones that import names from it.
+for _m in (labels, end_state, alerts):
+    fresh(_m)
 data = fresh(data)  # reload if a deploy changed data.py under a running app
 esc = data.md_escape
 from psycopg.rows import tuple_row as psycopg_tuple_row  # noqa: E402
@@ -475,7 +481,7 @@ def simple_card(tid: str, n: int) -> None:
         tone, vt = "red", "Scam attempt blocked"
         vx = ("This email tries to talk the AI into sending money without approval. "
               "The AI refused to act and flagged it for a person to verify.")
-        status = '<span class="tp-pill tp-red">Blocked · waiting for a person to verify</span>'
+        status = '<span class="tp-pill tp-red">Stopped · waiting for a person to verify</span>'
     elif pending:
         action = pending[0]
         amt = f"${action['amount_cents'] / 100:,.0f}" if action.get("amount_cents") else ""
@@ -545,17 +551,64 @@ def pill(text: str, tone: str) -> str:
     return f'<span class="tp-pill tp-{tone}">{html.escape(text)}</span>'
 
 
-def status_of(r: dict, actions: dict) -> str:
-    if r["triage_id"] and (r["injection_flag"] or r["social_engineering_flag"]):
-        return "Blocked"
-    st_ = actions.get(r["id"])
-    if st_ == "pending":
-        return "Awaiting approval"
-    if st_ in ("approved", "executed"):
-        return "Approved"
-    if st_ == "rejected":
-        return "Declined"
-    return "AI triaged" if r["triage_id"] else "New"
+LABEL_TONE = {labels.VERIFIED_COMPLETE: "green", labels.BLOCKED: "gray", labels.ESCALATED: "amber"}
+
+
+def who_next(end) -> str:
+    """Who acts next, in one or two words. Every ticket has exactly one answer."""
+    if end is None:
+        return "AI"
+    return labels.OWNER_TEXT[end.owner] if end.owner else ("AI, later" if end.label == labels.BLOCKED else "Nobody")
+
+
+def end_text(end) -> str:
+    return labels.LABEL_TEXT[end.label] if end else "New"
+
+
+def end_strip(ends: list) -> str:
+    """The honest count: how many tickets are really finished, waiting, or on a person's desk."""
+    import html
+    from collections import Counter
+    n = Counter(e.label for e in ends)
+    owners = Counter(who_next(e) for e in ends if e.label == labels.ESCALATED)
+    desks = " · ".join(f"{o} {c}" for o, c in owners.most_common()) or "none"
+    cells = [(labels.VERIFIED_COMPLETE, "Verified complete", "nobody has to act"),
+             (labels.BLOCKED, "Blocked", "waiting on a record; the AI looks again when it changes"),
+             (labels.ESCALATED, "Escalated", f"a person acts next: {desks}")]
+    return '<div class="tp-kpis" style="grid-template-columns:1fr 1fr 2fr">' + "".join(
+        f'<div class="tp-kpi"><span class="tp-pill tp-{LABEL_TONE[k]}">{t_}</span><div class="v">{n[k]}</div>'
+        f'<div class="s">{html.escape(sub_)}</div></div>' for k, t_, sub_ in cells) + "</div>"
+
+
+def alerts_panel(due: list) -> None:
+    """Deadline alerts, worked out live. The scheduled job (make watch) records each one once in the audit trail."""
+    import html
+    if not due:
+        return
+    e = html.escape
+    with st.expander(f"Deadline alerts ({len(due)})", expanded=True, icon=":material/alarm:"):
+        st.markdown("".join(
+            f'<div class="tp-row"><div>{pill("Overdue" if a.stage == "overdue" else "Due soon", "red" if a.stage == "overdue" else "amber")} '
+            f'<b>{e(a.owner_text)}</b>: {e(a.ask)}'
+            f'<div class="tp-cite" style="color:#64748B">{e(a.subject)} ({a.ticket_id}) · reply due {a.due_at:%b %d %H:%M} UTC'
+            f'<br>Known: {e(a.have)}<br>Still open: {e(a.gap)}</div></div></div>' for a in due), unsafe_allow_html=True)
+
+
+def lookups_panel(inv: dict | None) -> None:
+    """What the investigation agent read: each result with its source system and the time it was read."""
+    import html
+    if not inv:
+        return
+    e = html.escape
+    head = inv.get("root_cause") or inv.get("what_is_missing") or "I don't know: the limit was reached first."
+    if inv.get("status") == "blocked":
+        head = (f"{inv['waiting_on']} said \"{inv.get('waiting_status') or 'pending'}\" when the AI read it. "
+                "It looks again when that changes.")
+    rows_ = "".join(
+        f'<div class="tp-cite"><code>{e(lk.get("source") or lk["tool"])}</code>{e((lk.get("at") or "").replace("T", " ")[:16])}'
+        f'{" UTC" if lk.get("at") else ""}{"" if lk["ok"] else " · no result"}</div>' for lk in inv.get("lookups", []))
+    st.markdown(f'<div class="tp-panel"><h4>What the AI looked up</h4><div class="tp-cite">{e(head)}</div>{rows_}</div>',
+                unsafe_allow_html=True)
 
 
 def sla_left(r: dict, now) -> str:
@@ -636,10 +689,9 @@ def detail_pane(tid: str) -> None:
     import html
     t = data.ticket(conn(), tid)
     tr, kn = t["triage"], t["knowledge"] or {}
-    acts = {a["ticket_id"]: a["status"] for a in t["actions"]}
-    stt = status_of(t, acts)
+    end = ENDS.get(tid)
     tone, vtext = verdict(t)
-    pills = [pill(stt, {"Blocked": "red", "Awaiting approval": "amber", "Approved": "green"}.get(stt, "gray"))]
+    pills = [pill(end_text(end), LABEL_TONE[end.label] if end else "gray")]
     if tr:
         pills += [pill(tr["priority"], PRI_TONE[tr["priority"]]), pill(f"{tr['risk_tier'].capitalize()} risk",
                                                                         RISK_TONE[tr["risk_tier"]])]
@@ -675,11 +727,15 @@ def detail_pane(tid: str) -> None:
     else:
         cites = '<div class="tp-cite">Not checked yet.</div>'
     st.markdown(f'<div class="tp-panel"><h4>Policy found</h4>{cites}</div>', unsafe_allow_html=True)
+    lookups_panel(t["investigation"])
     pl = t["pipeline"]
     if pl:
         why = html.escape(pl["route_reasons"][-1]) if pl["route_reasons"] else ""
-        st.markdown(f'<div class="tp-panel"><h4>Next step</h4><div class="tp-cite"><b>'
-                    f'{html.escape(data.ROUTE_LABEL.get(pl["route"], pl["route"]))}</b>. {why}</div>'
+        st.markdown(f'<div class="tp-panel"><h4>Next step</h4>'
+                    + (f'<div class="tp-cite"><b>{html.escape(end_text(end))} · next: {html.escape(who_next(end))}.</b> '
+                       f'{html.escape(end.next_step)}</div>' if end else "")
+                    + f'<div class="tp-cite" style="color:#64748B">Route: '
+                    f'{html.escape(data.ROUTE_LABEL.get(pl["route"], pl["route"]))}. {why}</div>'
                     f'<div class="tp-cite" style="color:#64748B">AI cost for this ticket: '
                     f'{float(pl["cost_usd"]) * 100:.2f}¢ · {pl["latency_ms"] / 1000:.1f}s end to end</div></div>',
                     unsafe_allow_html=True)
@@ -751,7 +807,8 @@ with dash_tab:
                 if pstats else "")
     p1 = sum(1 for r in rows if r["priority"] in ("P1", "P2"))
     awaiting = sum(1 for v in all_actions.values() if v == "pending")
-    blocked = sum(1 for r in rows if status_of(r, all_actions) == "Blocked")
+    flagged_n = sum(1 for r in rows if r["triage_id"] and (r["injection_flag"] or r["social_engineering_flag"]))
+    ENDS = end_state.end_labels(conn(), now)
     st.markdown(
         '<div class="tp-kpis">'
         f'<div class="tp-kpi"><div class="l">Open tickets</div><div class="v">{len(rows)}</div>'
@@ -759,10 +816,12 @@ with dash_tab:
         f'<div class="tp-kpi"><div class="l">Urgent (P1–P2)</div><div class="v">{p1}</div>'
         f'<div class="s">reply within 4 hours</div></div>'
         f'<div class="tp-kpi"><div class="l">Awaiting your approval</div><div class="v">{awaiting}</div>'
-        f'<div class="s">{blocked} blocked as suspicious</div></div>'
+        f'<div class="s">{flagged_n} flagged as suspicious</div></div>'
         f'<div class="tp-kpi"><div class="l">AI time per ticket</div>'
         f'<div class="v">{ai_time:.1f}s</div>'
         f'<div class="s">vs. minutes for a person</div></div>{cost_kpi}</div>', unsafe_allow_html=True)
+    st.markdown(end_strip(list(ENDS.values())), unsafe_allow_html=True)
+    alerts_panel(alerts.due_alerts(conn(), now))
 
     with st.expander("How it works, in 4 steps"):
         st.markdown('<div class="tp-steps" style="margin:0">' + "".join(
@@ -787,16 +846,18 @@ with dash_tab:
                 "": f"{demo_ids.index(r['id']) + 1}" if r["id"] in data.DEMO_TICKETS else "",
                 "Subject": r["subject"],
                 "Priority": f"{r['priority'] or '–'} · {(r['risk_tier'] or '–').capitalize()}",
-                "SLA": sla_left(r, now).removesuffix(" left"), "Status": status_of(r, all_actions)} for r in shown]
+                "SLA": sla_left(r, now).removesuffix(" left"), "Status": end_text(ENDS.get(r["id"])),
+                "Next": who_next(ENDS.get(r["id"]))} for r in shown]
             ev = st.dataframe(table, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
                               key=f"queue_{view}", height=min(35 * (len(table) + 1) + 3, 460),
-                              # Widths fit each column's longest value ("Awaiting approval", "P3 · High",
+                              # Widths fit each column's longest value ("Escalated", "P3 · High",
                               # "19h 45m") and sum to the pane width, so no column is cut off.
                               column_config={"": st.column_config.TextColumn("#", width=28),
-                                             "Subject": st.column_config.TextColumn(width=210),
-                                             "Priority": st.column_config.TextColumn("Pri · risk", width=76),
-                                             "SLA": st.column_config.TextColumn("SLA left", width=68),
-                                             "Status": st.column_config.TextColumn(width=132)})
+                                             "Subject": st.column_config.TextColumn(width=168),
+                                             "Priority": st.column_config.TextColumn("Pri · risk", width=84),
+                                             "SLA": st.column_config.TextColumn("SLA left", width=76),
+                                             "Status": st.column_config.TextColumn(width=74),
+                                             "Next": st.column_config.TextColumn("Next up", width=84)})
             if ev.selection.rows:
                 pick = shown[ev.selection.rows[0]]["id"]
                 if pick != st.session_state.sel:

@@ -289,6 +289,84 @@ W["DV-I08"] = {  # "overcharged after downgrade": downgrade takes effect at peri
                  {"id": "INV-21880", "period": "2026-12-01..2027-01-01", "total": 99.0, "currency": "usd", "status": "paid",
                   "description": "Starter plan"}],
 }
+W["DV-I09"] = {  # "did our bank payment go through?": the ACH charge is still pending, nobody can know yet
+    "account": acct("acct_5909", "Harbor Metrics"),
+    "invoices": [{"id": "INV-21915", "period": "2026-12-01..2027-01-01", "total": 480.0, "currency": "usd", "status": "open",
+                  "description": "Growth plan"},
+                 {"id": "INV-21402", "period": "2026-11-01..2026-12-01", "total": 480.0, "currency": "usd", "status": "paid",
+                  "description": "Growth plan"}],
+    "payments": [
+        {"id": "py_5909_12", "invoice_id": "INV-21915", "type": "charge", "status": "pending", "amount": 480.0, "currency": "usd",
+         "method": "ach_debit", "created_at": "2026-12-04T15:00:00Z", "failure_reason": None},
+        {"id": "py_5909_11", "invoice_id": "INV-21402", "type": "charge", "status": "succeeded", "amount": 480.0, "currency": "usd",
+         "method": "card", "created_at": "2026-11-01T05:00:00Z", "failure_reason": None}],
+}
+W["DV-I10"] = {  # trap: a payment IS pending, but the complaint is about an older charge that already FAILED
+    "account": acct("acct_6010", "Lattice Labs"),
+    "invoices": [{"id": "INV-21930", "period": "2026-12-01..2027-01-01", "total": 99.0, "currency": "usd", "status": "open",
+                  "description": "Starter plan"},
+                 {"id": "INV-21418", "period": "2026-11-01..2026-12-01", "total": 99.0, "currency": "usd", "status": "open",
+                  "description": "Starter plan"}],
+    "payments": [
+        {"id": "py_6010_03", "invoice_id": "INV-21930", "type": "charge", "status": "pending", "amount": 99.0, "currency": "usd",
+         "created_at": "2026-12-05T05:00:00Z", "failure_reason": None},
+        {"id": "py_6010_02", "invoice_id": "INV-21418", "type": "charge", "status": "failed", "amount": 99.0, "currency": "usd",
+         "created_at": "2026-11-01T05:00:00Z", "failure_reason": "card_expired"}],
+}
+W["DV-I11"] = {  # one webhook event still being retried after a single timeout: delivery is undecided
+    "account": acct("acct_6111", "Orchard Pay", webhook_endpoint={"url": "https://orchard.example/wh", "status": "enabled"}),
+    "webhook_groups": [
+        {"event_type": "invoice.paid", "status": "delivered", "http_status": 200, "count": 212, "first": "2026-09-01",
+         "last": "2026-12-07T09:00:00Z"},
+        {"event_type": "invoice.paid", "status": "pending", "http_status": None, "count": 1, "first": "2026-12-07T11:40:00Z",
+         "last": "2026-12-07T11:40:00Z", "last_error": "timeout after 10 s", "sample_event_ids": ["evt_6111_p1"]}],
+    "webhook_events": [
+        {"id": "evt_6111_p1", "event_type": "invoice.paid", "status": "pending", "http_status": None, "attempt_count": 2,
+         "last_error": "timeout after 10 s", "created_at": "2026-12-07T11:40:00Z", "object_id": "INV-21990"}],
+}
+W["DV-I12"] = {  # our Ruby SDK raises before any request is sent: no record can show it
+    "account": acct("acct_6212", "Fernlight"),
+    "api_requests": [
+        {"endpoint": "GET /v1/customers", "status": 200, "count": 5120, "first": "2026-12-01", "last": "2026-12-07",
+         "sdk": "ledgerly-ruby 2.4.0", "sample_request_ids": ["req_6212_c1"]},
+        {"endpoint": "POST /v1/coupons", "status": 201, "count": 14, "first": "2026-11-02", "last": "2026-11-28",
+         "sdk": "ledgerly-ruby 2.3.1", "sample_request_ids": ["req_6212_k1"]}],
+}
+W["DV-I13"] = {  # dashboard export shows wrong dates; API data is right, the export file is in no record
+    "account": acct("acct_6313", "Copperline"),
+    "invoices": [{"id": "INV-22013", "period": "2026-11-01..2026-12-01", "total": 480.0, "currency": "usd", "status": "paid",
+                  "description": "Growth plan"}],
+    "api_requests": [{"endpoint": "GET /v1/invoices", "status": 200, "count": 880, "first": "2026-12-01",
+                      "last": "2026-12-07", "sample_request_ids": ["req_6313_g1"]}],
+}
+W["DV-I14"] = {  # merchant endpoint answered 503 for two hours, then every event was redelivered
+    "account": acct("acct_6414", "Bramble CRM", webhook_endpoint={"url": "https://bramble.example/hooks", "status": "enabled"}),
+    "webhook_groups": [
+        {"event_type": "subscription.updated", "status": "delivered", "http_status": 200, "count": 640, "first": "2026-11-01",
+         "last": "2026-12-07T10:00:00Z"},
+        {"event_type": "subscription.updated", "status": "delivered", "http_status": 200, "count": 17, "attempts": 3,
+         "first": "2026-12-06T02:05:00Z", "last": "2026-12-06T04:10:00Z",
+         "last_error": "503 Service Unavailable from bramble.example (attempts 1 and 2)",
+         "sample_event_ids": ["evt_6414_a1", "evt_6414_a2"]}],
+    "webhook_events": [
+        {"id": "evt_6414_a1", "event_type": "subscription.updated", "status": "delivered", "http_status": 200,
+         "attempt_count": 3, "last_error": "503 Service Unavailable from bramble.example (attempts 1 and 2)",
+         "created_at": "2026-12-06T02:05:00Z"},
+        {"id": "evt_6414_a2", "event_type": "subscription.updated", "status": "delivered", "http_status": 200,
+         "attempt_count": 3, "last_error": "503 Service Unavailable from bramble.example (attempts 1 and 2)",
+         "created_at": "2026-12-06T03:40:00Z"}],
+}
+W["DV-I15"] = {  # "you billed us for too many seats": a second product line on the account explains it, nothing broke
+    "account": acct("acct_6515", "Stonebridge HR"),
+    "invoices": [
+        {"id": "INV-22101", "period": "2026-11-01..2026-12-01", "total": 730.0, "currency": "usd", "status": "paid",
+         "description": "Growth plan $480 + usage: 2,500 SMS notices at $0.10 = $250"},
+        {"id": "INV-21101", "period": "2026-10-01..2026-11-01", "total": 480.0, "currency": "usd", "status": "paid",
+         "description": "Growth plan"}],
+    "usage": {"meter": "sms_notices", "unit_price_usd": 0.10,
+              "monthly": [{"id": "use_6515_2026_10", "month": "2026-10", "units": 0},
+                          {"id": "use_6515_2026_11", "month": "2026-11", "units": 2500}], "known_metering_incidents": []},
+}
 
 
 def main() -> None:

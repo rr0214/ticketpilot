@@ -74,3 +74,11 @@ def test_demo_tickets_exist_and_double_charge_evidence_is_marked(conn):
     pays = data.recent_charges(conn, "cus_0007")
     dupes = {p["id"] for p in pays if p["possible_duplicate"]}
     assert dupes == {"py_000038", "py_000178"}, dupes  # planted scenario: two $480 charges on Nov 1
+
+
+def test_console_modules_load_without_the_model_sdk():
+    """The hosted console installs only console/requirements.txt: importing anthropic there would crash the page."""
+    import subprocess
+    code = ("import sys; sys.modules['anthropic'] = None; "
+            "from console import data; from orchestrator import alerts, end_state, approval_gate; from shared import end_labels")
+    subprocess.run([sys.executable, "-c", code], check=True, cwd=Path(__file__).resolve().parents[2])

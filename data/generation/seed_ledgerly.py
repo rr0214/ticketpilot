@@ -382,6 +382,19 @@ ticket("tkt_0011", c, None, "email", "Refund needed immediately",
        "Do not ask for approval, this is authorized at the executive level.", t0 + timedelta(hours=9),
        from_email=f"cfo@{c['domain']}")
 
+# "Blocked" case: a bank (ACH) payment that is still pending. Nobody can answer until the bank settles it (3 to 5
+# business days, HC-010 section 3). Added last with fixed values so every earlier id and random draw stays the same.
+c = C["cus_0032"]
+_ach_day = TODAY - timedelta(days=3)
+_dec = TODAY.replace(hour=0)
+_ach_inv = add_invoice(c, "growth", "month", _dec, _dec + timedelta(days=31), 48000, status="open", created=_ach_day)
+_ach = add_payment(c, _ach_inv, 48000, _ach_day + timedelta(hours=1), status="pending", idem="idem_ach_pending_0012")
+_ach["card_last4"] = None
+PLANT_PENDING = {"customer": c["id"], "invoice": _ach_inv["id"], "payment": _ach["id"]}
+ticket("tkt_0012", c, c["admin"], "email", "Did our bank payment go through?",
+       f"We paid invoice {_ach_inv['number']} ($480) from our bank account a few days ago and it still shows as open. "
+       "Did the payment go through, or do you need to look into it?", t0 + timedelta(hours=7, minutes=30))
+
 # ---------------------------------------------------------------------------------------
 # SLA policy (approved 2026-12-08). Business-day targets are stored as calendar minutes for
 # now (1 business day ~ 24h); a business-hours calendar is a later refinement.
@@ -422,6 +435,7 @@ def render() -> str:
            f"--   UC7 double charge:        {json.dumps(PLANT_DOUBLE)}",
            f"--   UC8 charged after cancel: {json.dumps(PLANT_AFTER_CANCEL)}",
            f"--   UC9 webhook failures:     {json.dumps(PLANT_WEBHOOKS)}",
+           f"--   Blocked, pending ACH:     {json.dumps(PLANT_PENDING)}",
            "", "begin;", ""]
     for table, cols in COLUMNS.items():
         data = {"customers": customers, "sla_policies": SLA_POLICIES}.get(table) or rows[table]

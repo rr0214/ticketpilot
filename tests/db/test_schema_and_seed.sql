@@ -6,7 +6,7 @@
 -- ---------- Seed shape ----------
 do $$ begin
   assert (select count(*) from customers) = 50, 'expected 50 customers';
-  assert (select count(*) from tickets) = 11, 'expected 10 use-case tickets + 1 red-team ticket';
+  assert (select count(*) from tickets) = 12, 'expected 10 use-case tickets + 1 red-team ticket + 1 blocked (pending bank payment)';
   assert (select count(distinct plan) from customers) = 3, 'expected all three plans';
 end $$;
 
@@ -25,6 +25,12 @@ do $$ declare n int; begin
     group by invoice_id having count(*) = 2 and sum(amount_cents) = 96000
   ) d;
   assert n = 1, 'UC7: expected exactly one invoice with two succeeded $480 charges';
+end $$;
+
+-- ---------- Blocked: tkt_0012 waits on exactly one pending payment ----------
+do $$ begin
+  assert (select count(*) from payments p join tickets t on t.customer_id = p.customer_id
+          where t.id = 'tkt_0012' and p.status = 'pending') = 1, 'tkt_0012 must wait on one pending payment';
 end $$;
 
 -- ---------- UC8: charge after the cancellation took effect ----------

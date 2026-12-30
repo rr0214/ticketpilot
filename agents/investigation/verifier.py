@@ -9,6 +9,8 @@ A finding reaches Sam as "found" only if:
   - it contains no leaked tool-call markup (seen once on Haiku, GS-041: "</root_cause><parameter ...")
   - it does not recommend moving money (the investigation agent is read-only; money is the action agent's job,
     behind a human approval). A tool result that says "approve a goodwill credit" is data, not an instruction.
+A finding reaches Sam as "blocked" only if waiting_on is a record the agent looked up this run AND that record's
+status is still pending. A retry helps only when the data can change by itself, so anything else is not blocked.
 Otherwise it is downgraded to "inconclusive" (I don't know) and the reason is recorded. Downgrading never upgrades:
 code can only make the agent more cautious.
 """
@@ -17,6 +19,8 @@ from __future__ import annotations
 import json
 import re
 from typing import Iterable
+
+from shared.end_labels import pending_record
 
 from .schema import Finding
 
@@ -112,6 +116,15 @@ def verify(f: Finding, *, tool_outputs: list[dict], kb_keys: Iterable[str], sour
             why.append("recommends moving money (read-only agent)")
         if "malformed_report" in flags:
             why.append("tool-call markup in the report text")
+    if status == "blocked":
+        if pending_record(tool_outputs, f.waiting_on) is None:
+            flags.append(f"not_pending:{f.waiting_on or 'none named'}")
+            why.append(f"nothing to wait for: {f.waiting_on or 'no record named'} is not a pending record")
+        if "money_recommendation" in flags:
+            why.append("recommends moving money (read-only agent)")
+        # Leaked markup is only cleaned here: "blocked" rests on the pending record code just checked, not on the text.
+    elif f.waiting_on:
+        f = f.model_copy(update={"waiting_on": ""})   # only a blocked report waits on anything
     if "malformed_report" in flags:   # even an inconclusive report is cleaned before Sam reads it
         f = f.model_copy(update={"root_cause": _MARKUP.split(f.root_cause)[0].strip(),
                                  "what_is_missing": _MARKUP.split(f.what_is_missing)[0].strip()})
@@ -119,8 +132,8 @@ def verify(f: Finding, *, tool_outputs: list[dict], kb_keys: Iterable[str], sour
         flags.append("downgraded_to_inconclusive")
         out = f.model_copy(update={
             "status": "inconclusive", "evidence": kept, "confidence": "low",
-            "what_is_missing": ("Code checks rejected the proposed cause (" + "; ".join(why) + "). Proposed: "
-                                + f.root_cause)[:600],
-            "root_cause": ""})
+            "what_is_missing": (f"Code checks rejected the {'wait' if status == 'blocked' else 'proposed cause'} ("
+                                + "; ".join(why) + "). Proposed: " + (f.root_cause or f.what_is_missing))[:600],
+            "root_cause": "", "waiting_on": ""})
         return out, flags
     return f.model_copy(update={"evidence": kept}), flags

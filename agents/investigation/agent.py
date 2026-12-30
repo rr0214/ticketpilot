@@ -2,7 +2,8 @@
 
     tools = FixtureTools(world_row)                       # or PostgresTools(conn, customer_id)
     res = InvestigationAgent().investigate("GS-033", subject, body, "api_bug", tools=tools, chunks=kb_chunks)
-    res.status        found | inconclusive | budget_exhausted | error
+    res.status        found | blocked | inconclusive | budget_exhausted | error
+    res.end_label     verified_complete | blocked | escalated, with the owner (shared/end_labels.py)
     res.finding       verified Finding (cause + evidence ids), or None
     res.lookups       every tool call, for the audit trail and for Sam when the answer is "I don't know"
 
@@ -23,19 +24,22 @@ import hashlib
 import json
 import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
 import anthropic
 
 from shared import llm, tracing
+from shared.end_labels import pending_record, record_kind
 from shared.llm import Usage
 from shared.pii import redact
 
 from .schema import Finding, InvestigationResult, Lookup
-from .tools import LOOKUP_NAMES, Tools, tool_specs
+from .tools import LOOKUP_NAMES, SOURCES, Tools, tool_specs
 from .verifier import verify
 
+SUMMARY_CHARS = 1500   # enough for a 5-row result; the full output is in the Langfuse trace
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 _TAG_RE = re.compile(r"<(/?)\s*(ticket|kb_context|passage)\b", re.IGNORECASE)
 
@@ -104,6 +108,7 @@ class InvestigationAgent:
             res.prompt_version, res.prompt_sha = self.prompt_version, self.prompt_sha
             res.trace_id = tracing.trace_id(span)
             span.set_attribute("ticketpilot.investigation.status", res.status)
+            span.set_attribute("ticketpilot.investigation.end_label", res.end_label.label)
             span.set_attribute("ticketpilot.investigation.stop", res.stop)
             span.set_attribute("ticketpilot.investigation.lookups", res.steps_used)
             span.set_attribute("ticketpilot.investigation.turns", res.turns)
@@ -125,7 +130,7 @@ class InvestigationAgent:
         subject_r, _ = redact(subject)
         body_r, _ = redact(body)
         messages: list[dict] = [{"role": "user", "content": build_user_message(subject_r, body_r, category, chunks)}]
-        res = InvestigationResult(status="budget_exhausted", model=self.model)
+        res = InvestigationResult(status="budget_exhausted", model=self.model, category=category)
         outputs: list[dict] = []
         notice_sent = False
         report: Optional[Finding] = None
@@ -177,6 +182,9 @@ class InvestigationAgent:
             f, flags = verify(report, tool_outputs=outputs, kb_keys=kb_keys, source_texts=texts)
             res.finding, res.verifier_flags = f, flags
             res.status = f.status
+            if f.status == "blocked":
+                rec = pending_record(outputs, f.waiting_on)
+                res.waiting_kind, res.waiting_status = record_kind(rec), rec["status"]
             res.root_cause = f.root_cause or None
             res.evidence_ids = [e.id for e in f.evidence]
         return res
@@ -229,6 +237,7 @@ class InvestigationAgent:
         left = self.max_lookups - res.steps_used
         with tracing.step_span(f"tool.{tu.name}", "tool", lookup=res.steps_used) as s:
             t0 = time.perf_counter()
+            at = datetime.now(timezone.utc).isoformat(timespec="seconds")
             try:
                 out = tools.call(tu.name, dict(tu.input))
                 ok = True
@@ -237,6 +246,7 @@ class InvestigationAgent:
             ms = int((time.perf_counter() - t0) * 1000)
             text, _ = redact(json.dumps(out, sort_keys=True, separators=(",", ":"), default=str, ensure_ascii=False))
             outputs.append(out)
-            res.lookups.append(Lookup(tu.name, dict(tu.input), ok, text[:200], ms))
+            res.lookups.append(Lookup(tu.name, dict(tu.input), ok, text[:SUMMARY_CHARS], ms,
+                                      SOURCES[tu.name], at))
             tracing.set_io(s, input=dict(tu.input), output=out)
         return result(f"{text}\n[lookups left: {left} of {self.max_lookups}]", not ok)

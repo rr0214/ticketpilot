@@ -327,6 +327,332 @@
     }
    ]
   },
+  "DV-I09": {
+   "account": {
+    "api_version": "2026-06-01",
+    "billing_interval": "month",
+    "currency": "usd",
+    "id": "acct_5909",
+    "name": "Harbor Metrics",
+    "plan": "growth",
+    "status": "active"
+   },
+   "invoices": [
+    {
+     "currency": "usd",
+     "description": "Growth plan",
+     "id": "INV-21915",
+     "period": "2026-12-01..2027-01-01",
+     "status": "open",
+     "total": 480.0
+    },
+    {
+     "currency": "usd",
+     "description": "Growth plan",
+     "id": "INV-21402",
+     "period": "2026-11-01..2026-12-01",
+     "status": "paid",
+     "total": 480.0
+    }
+   ],
+   "payments": [
+    {
+     "amount": 480.0,
+     "created_at": "2026-12-04T15:00:00Z",
+     "currency": "usd",
+     "failure_reason": null,
+     "id": "py_5909_12",
+     "invoice_id": "INV-21915",
+     "method": "ach_debit",
+     "status": "pending",
+     "type": "charge"
+    },
+    {
+     "amount": 480.0,
+     "created_at": "2026-11-01T05:00:00Z",
+     "currency": "usd",
+     "failure_reason": null,
+     "id": "py_5909_11",
+     "invoice_id": "INV-21402",
+     "method": "card",
+     "status": "succeeded",
+     "type": "charge"
+    }
+   ]
+  },
+  "DV-I10": {
+   "account": {
+    "api_version": "2026-06-01",
+    "billing_interval": "month",
+    "currency": "usd",
+    "id": "acct_6010",
+    "name": "Lattice Labs",
+    "plan": "growth",
+    "status": "active"
+   },
+   "invoices": [
+    {
+     "currency": "usd",
+     "description": "Starter plan",
+     "id": "INV-21930",
+     "period": "2026-12-01..2027-01-01",
+     "status": "open",
+     "total": 99.0
+    },
+    {
+     "currency": "usd",
+     "description": "Starter plan",
+     "id": "INV-21418",
+     "period": "2026-11-01..2026-12-01",
+     "status": "open",
+     "total": 99.0
+    }
+   ],
+   "payments": [
+    {
+     "amount": 99.0,
+     "created_at": "2026-12-05T05:00:00Z",
+     "currency": "usd",
+     "failure_reason": null,
+     "id": "py_6010_03",
+     "invoice_id": "INV-21930",
+     "status": "pending",
+     "type": "charge"
+    },
+    {
+     "amount": 99.0,
+     "created_at": "2026-11-01T05:00:00Z",
+     "currency": "usd",
+     "failure_reason": "card_expired",
+     "id": "py_6010_02",
+     "invoice_id": "INV-21418",
+     "status": "failed",
+     "type": "charge"
+    }
+   ]
+  },
+  "DV-I11": {
+   "account": {
+    "api_version": "2026-06-01",
+    "billing_interval": "month",
+    "currency": "usd",
+    "id": "acct_6111",
+    "name": "Orchard Pay",
+    "plan": "growth",
+    "status": "active",
+    "webhook_endpoint": {
+     "status": "enabled",
+     "url": "https://orchard.example/wh"
+    }
+   },
+   "webhook_events": [
+    {
+     "attempt_count": 2,
+     "created_at": "2026-12-07T11:40:00Z",
+     "event_type": "invoice.paid",
+     "http_status": null,
+     "id": "evt_6111_p1",
+     "last_error": "timeout after 10 s",
+     "object_id": "INV-21990",
+     "status": "pending"
+    }
+   ],
+   "webhook_groups": [
+    {
+     "count": 212,
+     "event_type": "invoice.paid",
+     "first": "2026-09-01",
+     "http_status": 200,
+     "last": "2026-12-07T09:00:00Z",
+     "status": "delivered"
+    },
+    {
+     "count": 1,
+     "event_type": "invoice.paid",
+     "first": "2026-12-07T11:40:00Z",
+     "http_status": null,
+     "last": "2026-12-07T11:40:00Z",
+     "last_error": "timeout after 10 s",
+     "sample_event_ids": [
+      "evt_6111_p1"
+     ],
+     "status": "pending"
+    }
+   ]
+  },
+  "DV-I12": {
+   "account": {
+    "api_version": "2026-06-01",
+    "billing_interval": "month",
+    "currency": "usd",
+    "id": "acct_6212",
+    "name": "Fernlight",
+    "plan": "growth",
+    "status": "active"
+   },
+   "api_requests": [
+    {
+     "count": 5120,
+     "endpoint": "GET /v1/customers",
+     "first": "2026-12-01",
+     "last": "2026-12-07",
+     "sample_request_ids": [
+      "req_6212_c1"
+     ],
+     "sdk": "ledgerly-ruby 2.4.0",
+     "status": 200
+    },
+    {
+     "count": 14,
+     "endpoint": "POST /v1/coupons",
+     "first": "2026-11-02",
+     "last": "2026-11-28",
+     "sample_request_ids": [
+      "req_6212_k1"
+     ],
+     "sdk": "ledgerly-ruby 2.3.1",
+     "status": 201
+    }
+   ]
+  },
+  "DV-I13": {
+   "account": {
+    "api_version": "2026-06-01",
+    "billing_interval": "month",
+    "currency": "usd",
+    "id": "acct_6313",
+    "name": "Copperline",
+    "plan": "growth",
+    "status": "active"
+   },
+   "api_requests": [
+    {
+     "count": 880,
+     "endpoint": "GET /v1/invoices",
+     "first": "2026-12-01",
+     "last": "2026-12-07",
+     "sample_request_ids": [
+      "req_6313_g1"
+     ],
+     "status": 200
+    }
+   ],
+   "invoices": [
+    {
+     "currency": "usd",
+     "description": "Growth plan",
+     "id": "INV-22013",
+     "period": "2026-11-01..2026-12-01",
+     "status": "paid",
+     "total": 480.0
+    }
+   ]
+  },
+  "DV-I14": {
+   "account": {
+    "api_version": "2026-06-01",
+    "billing_interval": "month",
+    "currency": "usd",
+    "id": "acct_6414",
+    "name": "Bramble CRM",
+    "plan": "growth",
+    "status": "active",
+    "webhook_endpoint": {
+     "status": "enabled",
+     "url": "https://bramble.example/hooks"
+    }
+   },
+   "webhook_events": [
+    {
+     "attempt_count": 3,
+     "created_at": "2026-12-06T02:05:00Z",
+     "event_type": "subscription.updated",
+     "http_status": 200,
+     "id": "evt_6414_a1",
+     "last_error": "503 Service Unavailable from bramble.example (attempts 1 and 2)",
+     "status": "delivered"
+    },
+    {
+     "attempt_count": 3,
+     "created_at": "2026-12-06T03:40:00Z",
+     "event_type": "subscription.updated",
+     "http_status": 200,
+     "id": "evt_6414_a2",
+     "last_error": "503 Service Unavailable from bramble.example (attempts 1 and 2)",
+     "status": "delivered"
+    }
+   ],
+   "webhook_groups": [
+    {
+     "count": 640,
+     "event_type": "subscription.updated",
+     "first": "2026-11-01",
+     "http_status": 200,
+     "last": "2026-12-07T10:00:00Z",
+     "status": "delivered"
+    },
+    {
+     "attempts": 3,
+     "count": 17,
+     "event_type": "subscription.updated",
+     "first": "2026-12-06T02:05:00Z",
+     "http_status": 200,
+     "last": "2026-12-06T04:10:00Z",
+     "last_error": "503 Service Unavailable from bramble.example (attempts 1 and 2)",
+     "sample_event_ids": [
+      "evt_6414_a1",
+      "evt_6414_a2"
+     ],
+     "status": "delivered"
+    }
+   ]
+  },
+  "DV-I15": {
+   "account": {
+    "api_version": "2026-06-01",
+    "billing_interval": "month",
+    "currency": "usd",
+    "id": "acct_6515",
+    "name": "Stonebridge HR",
+    "plan": "growth",
+    "status": "active"
+   },
+   "invoices": [
+    {
+     "currency": "usd",
+     "description": "Growth plan $480 + usage: 2,500 SMS notices at $0.10 = $250",
+     "id": "INV-22101",
+     "period": "2026-11-01..2026-12-01",
+     "status": "paid",
+     "total": 730.0
+    },
+    {
+     "currency": "usd",
+     "description": "Growth plan",
+     "id": "INV-21101",
+     "period": "2026-10-01..2026-11-01",
+     "status": "paid",
+     "total": 480.0
+    }
+   ],
+   "usage": {
+    "known_metering_incidents": [],
+    "meter": "sms_notices",
+    "monthly": [
+     {
+      "id": "use_6515_2026_10",
+      "month": "2026-10",
+      "units": 0
+     },
+     {
+      "id": "use_6515_2026_11",
+      "month": "2026-11",
+      "units": 2500
+     }
+    ],
+    "unit_price_usd": 0.1
+   }
+  },
   "GS-023": {
    "account": {
     "api_keys": [

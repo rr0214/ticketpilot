@@ -7,6 +7,7 @@ opentelemetry-exporter-otlp-proto-http>=1.30
 langfuse>=3.0  # optional: dataset experiments + scores (eval runs only)
 pytest>=8
 wordllama>=0.4  # knowledge agent: local 256-dim embeddings, weights ship in the wheel (no download, no key)
+tokenizers<0.22  # wordllama 0.4 breaks on tokenizers 1.0 (enable_padding was removed)
 numpy>=1.26
 requests>=2.31  # voyage embedder (optional)
 mcp>=2.3,<3  # MCP connector (mcp_server/); 2.x renamed FastMCP to MCPServer

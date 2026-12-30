@@ -95,3 +95,14 @@ One entry per system change. Only fill an entry with real results from evals/res
 - Why: launch bars per ticket type need volume per type (0 misses in 3 outages bounds nothing; in 32, under 10%). Alternative rejected: real Zendesk exports (none exist for a fictional company, and real tickets would carry PII) and Era/Eon synthetic tenants (ticket text comes from fixed templates for e-commerce/fintech, no per-ticket answer key; useful later for cross-system investigation demos).
 - Tradeoff: synthetic text can carry a generator "tell" (writer_v1 named the company in 151/200 tickets; writer_v2: 75/200). Cost: $0.024 to generate 200 rows; $1.71 to run the pipeline on them.
 - Revisit trigger: Rebecca scores 14/20+ on the blind test (generator is detectable), or labels change on more than 20% of reviewed rows.
+
+### DL-010 (investigation/orchestrator): verified complete, blocked, escalated; the "10/12 PASS" did not repeat
+- Date: 2026-12-23
+- Layer: investigation prompt and verifier, `shared/end_labels.py`, `orchestrator/` (end_state, recheck, alerts), console
+- Measured: dev set grown from 8 to 15 tickets (3 blocked-related, 4 found-vs-unknown), 3 runs; golden_v1 (12), v1 repeated twice and v4 three times; whole pipeline on golden_v1
+- Found: v2 defined "found" as where it broke and whose it is, and guessed on GS-037 and GS-038. Repeating the live v1 prompt gave 6/12 and 8/12 with 2 guesses each, so the Dec 10 pass was one lucky run
+- Changed: investigate_v4 (v1 rules, plus the goal sentence and "blocked"); code accepts "blocked" only for a record that is still pending
+- Result: v4 dev 43/45, blocked 6/6, 0 guesses; golden 9, 9 and 10 of 12 with 1, 1 and 0 guesses. Gate not met. e2e 48/50 routes, 0 Sev-1, gate PASS
+- Why ship below the gate: the finding never changes the route and never moves money, and v4 scores higher than the prompt already live
+- Tradeoff: a recheck is $0 until the record settles, then one pipeline run (about 1 cent). The customer waits longer for a final answer
+- Revisit trigger: Rebecca's review of the 12 labels, or a Sonnet run on golden (ADR 0008: upgrade when the eval fails)

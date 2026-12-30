@@ -96,7 +96,7 @@ def load_drafter(prefer: str = "auto") -> Any:
 # ------------------------------------------------------------------------------------------- investigation
 @dataclass
 class InvestigationResult:
-    status: str                                   # not_built | found | inconclusive | budget_exhausted | error
+    status: str                                   # not_built | found | blocked | inconclusive | budget_exhausted | error
     root_cause: Optional[str] = None
     evidence_ids: list[str] = field(default_factory=list)
     steps_used: int = 0
