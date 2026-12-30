@@ -22,8 +22,10 @@ sys.path.insert(0, str(ROOT))
 # `console.data`, never bare `data`: the repo root has a `data/` package (golden sets, generators) that shadows
 # console/data.py once it has an __init__.py. That shadowing plus a stale cached module crashed the hosted app.
 from console import data  # noqa: E402
+import bootstrap  # noqa: E402
 from fresh import fresh  # noqa: E402
 
+bootstrap = fresh(bootstrap)
 data = fresh(data)  # reload if a deploy changed data.py under a running app
 esc = data.md_escape
 from psycopg.rows import tuple_row as psycopg_tuple_row  # noqa: E402
@@ -82,13 +84,25 @@ def conn():
 @st.cache_resource
 def _seeded() -> bool:  # v2
     """First open of an empty database (the hosted demo): load the demo snapshot. No model key needed."""
-    import bootstrap
     with st.spinner("First open: loading the demo data (a few seconds)..."):
         return bootstrap.ensure(os.environ.get("DATABASE_URL", data.DEFAULT_URL))
 
 
+def refresh_demo_once() -> None:
+    """Hosted demo only, once per visit: put back a demo an earlier visitor left approved, stopped or out of date."""
+    if st.session_state.get("demo_checked"):
+        return
+    st.session_state.demo_checked = True
+    try:
+        if bootstrap.refresh_demo(os.environ.get("DATABASE_URL", data.DEFAULT_URL)):
+            _conn.clear()
+    except Exception as e:  # noqa: BLE001  (housekeeping must never take the console down)
+        print(f"demo refresh skipped: {type(e).__name__}: {e}")
+
+
 try:
     _seeded()
+    refresh_demo_once()
     rows = data.inbox(conn())
 except Exception as e:  # noqa: BLE001  (a setup hint beats a stack trace)
     st.error(f"Can't reach the database: {e}\n\nStart it with `make db-up` (or set DATABASE_URL), then `make console-seed`.")
@@ -169,10 +183,12 @@ def execution_line(a: dict) -> tuple[str, str] | None:
 with st.sidebar:
     st.markdown("### 🧭 TicketPilot")
     st.caption("Support copilot for Ledgerly. The AI suggests, a person approves.")
-    reviewer = st.text_input("Signed in as", value="sam", help="Recorded as human:<name> on every decision.")
+    # Public demo: the name is fixed, or one visitor's free text would be shown to the next as the approver.
+    demo = bootstrap.reset_allowed()
+    reviewer = st.text_input("Signed in as", value="sam", disabled=demo,
+                             help="Recorded as human:<name> on every decision." + (" Fixed in the demo." if demo else ""))
     stats = data.run_stats(rows)
-    import bootstrap
-    if bootstrap.reset_allowed() and st.button("Reset demo data", help="Reloads the snapshot: the $480 refund is "
+    if demo and st.button("Reset demo data", help="Reloads the snapshot: the $480 refund is "
                                                                        "pending again. Demo database only."):
         bootstrap.load(os.environ.get("DATABASE_URL", data.DEFAULT_URL), reset=True)
         _conn.clear()
@@ -587,7 +603,11 @@ def verdict(t: dict) -> tuple[str, str]:
         a = done[0]
         amt = f"${a['amount_cents'] / 100:,.0f}" if a.get("amount_cents") else ""
         who = (a.get("approved_by") or "a person").removeprefix("human:").capitalize()
-        return "green", f"Real double charge found. {who} {a['status']} the {amt} refund."
+        # A person approves or declines; the executor (code) pays. Never credit the payment to the person.
+        what = {"rejected": f"{who} declined the {amt} refund.",
+                "executed": f"{who} approved the {amt} refund and it has been paid.",
+                "failed": f"{who} approved the {amt} refund, but the payment did not go through."}
+        return "green", "Real double charge found. " + what.get(a["status"], f"{who} approved the {amt} refund.")
     if kn.get("outcome") == "dont_know":
         return "gray", "The help docs don't cover this, so the AI hands it to a person instead of guessing."
     if tr["category"] == "how_to":
@@ -678,8 +698,11 @@ def detail_pane(tid: str) -> None:
     pl = t["pipeline"]
     if pl:
         why = html.escape(pl["route_reasons"][-1]) if pl["route_reasons"] else ""
+        label = data.ROUTE_LABEL.get(pl["route"], pl["route"])
+        if pl["route"] == "human_approval" and t["actions"] and all(a["status"] != "pending" for a in t["actions"]):
+            label, why = "Decided by a person", "See the suggested action below for the outcome"
         st.markdown(f'<div class="tp-panel"><h4>Next step</h4><div class="tp-cite"><b>'
-                    f'{html.escape(data.ROUTE_LABEL.get(pl["route"], pl["route"]))}</b>. {why}</div>'
+                    f'{html.escape(label)}</b>. {why}</div>'
                     f'<div class="tp-cite" style="color:#64748B">AI cost for this ticket: '
                     f'{float(pl["cost_usd"]) * 100:.2f}¢ · {pl["latency_ms"] / 1000:.1f}s end to end</div></div>',
                     unsafe_allow_html=True)
