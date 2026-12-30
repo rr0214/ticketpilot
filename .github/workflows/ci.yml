@@ -37,6 +37,8 @@ jobs:
         run: make test-triage
       - name: Action agent tests (no model calls)
         run: make test-action
+      - name: Console tests, including the public demo's self-reset (no model calls)
+        run: make test-console
       - name: Orchestrator tests, routing table vs golden_v1 and fail-closed guarantees (no model calls)
         run: make test-orchestrator
       - name: Investigation agent tests (no model calls)
