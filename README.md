@@ -11,6 +11,7 @@ Portfolio project by Rebecca Riggs (product, evals and build). All data is synth
 3. **Retrieval scorecard:** [knowledge agent eval](evals/results/knowledge_20261208T173048Z.md): finds 93% of the policy sections a correct answer must cite, never serves the outdated refund policy, says "I don't know" on unanswerable tickets. Each layer (keyword, vector, pins, reranker) is measured separately.
 4. **Whole system, end to end:** [pipeline eval](evals/results/e2e_20261209T173430Z_triage_v4.md): all 50 golden tickets through triage, knowledge, action, routing and drafting. 0 Sev-1 (no money outside human approval, every outage paged), routes right on **48/50 (gate PASS, bar 95%)**, **$0.0083 per ticket** with the cost split by agent, p95 8.8 s. How it got from 47 to 48: [finding 005](evals/findings/005-triage-v4-routing-labels.md).
 5. **What we found and fixed:** [eval findings](evals/findings/README.md): four problems, how each was caught, and the change made.
+6. **How much the AI is allowed to do:** [10 actions in four groups](docs/autonomy.md), from "the AI acts alone" to "a person decides and acts, always".
 
 ## Status (update honestly)
 

@@ -120,3 +120,15 @@ def test_database_refuses_shortcuts(conn, db_url):
                                               idempotency_key, created_at)
                         values ('py_999999', 'cus_0007', 'refund', 'succeeded', 48000, %s, %s, now())""",
                      (CHARGE, o.detail["idempotency_key"]))
+
+
+@pytest.mark.xfail(strict=True, reason="known gap, 2026-12-28: only the charge being refunded is re-read, not the invoice")
+def test_coworker_already_refunded_the_other_duplicate(conn, db_url):
+    """tkt_0007 was charged $480 twice. A coworker refunds the first charge; our approved refund of the second must
+    then stop, or the customer gets $960 back. Remove the xfail when the executor re-reads the whole invoice."""
+    aid = approved_refund(conn)
+    ledgerly = LedgerlyPayments(db_url)
+    ledgerly.refund(charge_id="py_000038", amount_cents=48000, currency="usd", customer_id="cus_0007",
+                    idempotency_key="coworker")
+    Executor(conn, ledgerly).run_once(aid)
+    assert refunds_for(conn, "py_000178") == []
