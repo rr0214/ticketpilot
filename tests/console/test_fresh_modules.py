@@ -89,3 +89,14 @@ def test_bare_data_import_is_not_the_console_module():
     assert hasattr(_console_data(), "kill_switches")
     app = (CONSOLE / "app.py").read_text()
     assert "\nimport data " not in app and "from console import data" in app
+
+
+def test_recovers_when_streamlit_dropped_the_module():
+    """2026-12-30: a deploy made Streamlit remove console.data from sys.modules, while the `console` package still held
+    the old copy. reload() then raised ImportError on every visit and the hosted app stayed down."""
+    data = fresh(_console_data())
+    data._tp_loaded_mtime = None  # the file changed in the deploy
+    del sys.modules["console.data"]
+    again = fresh(_console_data())
+    assert again is sys.modules["console.data"]
+    assert hasattr(again, "kill_switches")
