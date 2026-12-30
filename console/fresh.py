@@ -9,6 +9,7 @@ changed since it was loaded, so app.py and its helpers always come from the same
 from __future__ import annotations
 
 import importlib
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -16,6 +17,9 @@ from types import ModuleType
 def fresh(mod: ModuleType) -> ModuleType:
     stamp = Path(mod.__file__).stat().st_mtime_ns
     if getattr(mod, "_tp_loaded_mtime", None) != stamp:
+        # Streamlit drops changed modules from sys.modules, but `from console import data` still finds the old copy on
+        # the package, and reload() refuses a module that is not registered. Put it back first.
+        sys.modules.setdefault(mod.__name__, mod)
         mod = importlib.reload(mod)
         mod._tp_loaded_mtime = stamp
     return mod
