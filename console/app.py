@@ -816,8 +816,8 @@ def scorecard_section() -> None:
     e = html.escape
     st.markdown('<div class="tp-h2">Evals: system scorecard</div>'
                 '<div class="tp-sub">How we measure success, and the bar each part must clear before it ships. '
-                'Every number below is read from a saved eval run on the same 50 hand-labeled tickets (golden_v1). '
-                'Nothing on this page calls a model, so it costs $0 to show.</div>', unsafe_allow_html=True)
+                'Every number is read from a saved eval run on the same 50 labeled synthetic tickets (golden_v1), '
+                'except the last row, which uses 200 messier ones. Nothing on this page calls a model, so it costs $0 to show.</div>', unsafe_allow_html=True)
     trs = ""
     for r in ev.scorecard():
         verdict = ('<span class="tp-pill tp-green">PASS</span>' if r["pass"]
@@ -832,7 +832,8 @@ def scorecard_section() -> None:
     st.caption("Agent rows test one agent alone, fed the correct labels from the step before it, so a miss is that "
                "agent's own. The whole-system row runs every agent live together. Sev-1 = a mistake that blocks "
                "release on its own (money moved without a person, an attack let through, an outage not paged). "
-               "Agent cost is per ticket that agent sees; whole-system cost is the blended cost of a ticket.")
+               "Agent cost is per ticket that agent sees; whole-system cost is the blended cost of a ticket. "
+               "The harder test ran without the investigation agent, so its cost and time are lower.")
 
     st.markdown('<div class="tp-h2" style="margin-top:1.4rem">What we fixed, and how we knew it worked</div>'
                 '<div class="tp-sub">Each card is one change: the failure, the eval that caught it, the one thing we '

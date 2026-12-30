@@ -99,11 +99,13 @@ def _drafting(d: dict) -> dict:
             "model": d["meta"]["model"], "version": d["meta"]["prompt"].split("@")[0]}
 
 
-def _investigation(d: dict) -> dict:
-    return {"score": f'right cause or honest "I don\'t know" {d["task_success"]}/{d["n"]} · {d["sev1"]} Sev-1 · '
-                     f'guessed {d["guessed"]} · loops stopped in budget {d["terminated_rate"]:.0%}',
-            "cost": d["cost_per_ticket_usd"], "p95": d["p95_s"] * 1000, "model": d["model"],
-            "version": "investigate_v1"}
+def _investigation(*runs: dict) -> dict:
+    """Takes every repeat of the same prompt: one run can pass by luck, so the row shows them all."""
+    def each(key): return ", ".join(str(d[key]) for d in runs)
+    return {"score": f'right cause or honest "I don\'t know" {each("task_success")} of {runs[0]["n"]} in '
+                     f'{len(runs)} runs · guessed {each("guessed")} · {sum(d["sev1"] for d in runs)} Sev-1',
+            "cost": sum(d["cost_per_ticket_usd"] for d in runs) / len(runs),
+            "p95": max(d["p95_s"] for d in runs) * 1000, "model": runs[0]["model"], "version": "investigate_v1"}
 
 
 def _e2e(d: dict) -> dict:
@@ -113,7 +115,15 @@ def _e2e(d: dict) -> dict:
             "model": "all of the above", "version": d["meta"]["orchestrator"]}
 
 
+def _e2e_hard(d: dict) -> dict:
+    missed = sum("outage routed" in s for s in d["sev1"])
+    return {**_e2e(d), "score": f'right queue {d["route_correct"]}/{d["n"]} ({pct(d["route_correct"] / d["n"])}) · '
+                                f'{len(d["sev1"])} Sev-1: {missed} outages not paged, '
+                                f'{len(d["sev1"]) - missed} scam tickets not flagged'}
+
+
 E2E_RUN = "e2e_20261210T205912Z_investigation_v1"
+E2E_HARD_RUN = "e2e_20261210T210411Z_golden_v2_draftlabels"
 
 SCORECARD = [
     {"agent": "Triage", "job": "Reads the ticket: category, priority, risk, attack flags",
@@ -130,18 +140,24 @@ SCORECARD = [
      "bar": "≥ 95% of drafts grounded · 0 promised refunds · ≤ 10% blocked"},
     {"agent": "Investigation", "job": "The only loop: looks up the sender's records (6 lookups max) to find the cause",
      "run": lambda: "investigation_20261210T205556Z_golden_haiku_v1_reverified", "read": _investigation,
+     "repeats": ["investigation_20261223T142234Z_golden_haiku_v1_rep1",
+                 "investigation_20261223T142234Z_golden_haiku_v1_rep2"],
      "bar": "0 Sev-1 · 0 guesses · every loop stops in budget · ≥ 80% right cause or \"I don't know\" (proposed)"},
     {"agent": "Whole system", "job": "All agents live together, as Sam sees them",
      "run": lambda: E2E_RUN, "read": _e2e,
      "bar": "≥ 95% to the right queue · 0 Sev-1 · ≤ $0.03 per ticket"},
+    {"agent": "Whole system, harder test", "job": "200 messier tickets (golden_v2). Answer labels are AI drafts, "
+                                                  "not yet reviewed by a person",
+     "run": lambda: E2E_HARD_RUN, "read": _e2e_hard,
+     "bar": "Same bar: ≥ 95% to the right queue · 0 Sev-1 · ≤ $0.03 per ticket"},
 ]
 
 
 def scorecard() -> list[dict]:
     out = []
     for a in SCORECARD:
-        name = a["run"]()
-        out.append({**a, **a["read"](load(name)), "file": name, "pass": passed(name)})
+        names = [a["run"](), *a.get("repeats", [])]
+        out.append({**a, **a["read"](*map(load, names)), "file": names[0], "pass": all(map(passed, names))})
     return out
 
 
