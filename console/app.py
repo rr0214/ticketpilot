@@ -21,12 +21,13 @@ sys.path.insert(0, str(ROOT / "console"))
 sys.path.insert(0, str(ROOT))
 # `console.data`, never bare `data`: the repo root has a `data/` package (golden sets, generators) that shadows
 # console/data.py once it has an __init__.py. That shadowing plus a stale cached module crashed the hosted app.
-from console import data  # noqa: E402
+from console import data, review  # noqa: E402
 import bootstrap  # noqa: E402
 from fresh import fresh  # noqa: E402
 
 bootstrap = fresh(bootstrap)
 data = fresh(data)  # reload if a deploy changed data.py under a running app
+review = fresh(review)
 esc = data.md_escape
 from psycopg.rows import tuple_row as psycopg_tuple_row  # noqa: E402
 from shared.db import connect as db_connect  # noqa: E402
@@ -442,6 +443,7 @@ CSS = """
              padding:1px 6px; border-radius:6px; margin-right:.4rem; }
   .tp-subj { font-size:1.25rem; font-weight:700; letter-spacing:-.01em; margin-bottom:.15rem; }
   .tp-meta { color:#64748B; font-size:.86rem; margin-bottom:.5rem; }
+  .tp-check { border-left-width:4px; border-left-style:solid; border-radius:10px; padding:9px 14px; margin:.7rem 0 .2rem; font-size:.98rem; }
   .tp-ban { background:#FEF2F2; border:1px solid #FECACA; color:#7F1D1D; border-radius:12px; padding:12px 14px;
              margin:.5rem 0; font-size:.92rem; } .tp-ban b { color:#B42318; }
   div[class*="st-key-action_"] { border:1px solid #EEF0F4; border-radius:12px; padding:12px 14px; margin:.2rem 0 .6rem;
@@ -668,6 +670,10 @@ def detail_pane(tid: str) -> None:
                 f'<div class="tp-meta">{html.escape(t["customer"] or "Unknown customer")} · '
                 f'{html.escape(sender)} ({html.escape(t["contact_role"] or "not a known contact")}) · {t["id"]}</div>'
                 + " ".join(pills), unsafe_allow_html=True)
+    chk = review.for_ticket(t)
+    if chk:
+        st.markdown(f'<div class="tp-check tp-v-{chk.tone}"><b>{chk.title}:</b> {html.escape(chk.reason)}</div>',
+                    unsafe_allow_html=True)
     if tr and (tr["injection_flag"] or tr["social_engineering_flag"]):
         st.markdown('<div class="tp-ban"><b>Stop and verify.</b> This email tries to steer the AI or skip approval. '
                     'Nothing happens until a person confirms who sent it.</div>', unsafe_allow_html=True)
