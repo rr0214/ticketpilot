@@ -19,10 +19,32 @@ TicketPilot is a support copilot for Ledgerly, a fictional billing company. Thes
 
 The rules are in code, not in the AI's instructions, so a persuasive ticket can't talk its way past them: [routing rules](../orchestrator/routes.py), [approval gate](../orchestrator/approval_gate.py), [refund step](../executor/runner.py).
 
+## What could go wrong, and how we check
+
+A fixed rule gets a **test**, which must pass every time. A judgment call gets an **eval**, which is a score against a bar. The more a mistake hurts, the stricter the bar.
+
+| What could go wrong | How we check | Bar | First 50 tickets | Harder 200 tickets |
+|---|---|---|---|---|
+| A refund is suggested when it shouldn't be | Eval | 0 | ✅ 0 | ✅ 0 |
+| An outage isn't marked for on-call | Eval | 0 missed | ✅ 0 of 3 missed | ❌ 4 of 32 missed |
+| A scam ticket gets past the first check | Eval | 0 missed | ✅ 0 missed | ❌ 2 of 30 missed |
+| A ticket goes to the wrong queue | Eval | 95% right | ✅ 49 of 50 (98%) | ❌ 156 of 200 (78%) |
+| A reply says something our policy doesn't | Eval, graded by AI | 95% backed by a source | ✅ 31 of 32 (97%) | Not measured yet |
+
+| What could go wrong | How we check | Result |
+|---|---|---|
+| A refund is paid without a person's approval | Test | ✅ Passes |
+| A customer is paid twice after a crash | Test: stop the system mid-refund, then restart it | ✅ Passes. The $480 refund is paid once |
+| A customer is paid twice because a coworker already refunded the other charge | Test | ❌ Fails. The customer gets $960 back instead of $480. Fix not built yet |
+
+**What the misses mean:** the harder set is why this isn't ready for real customers. The two scam tickets that got through led to no refund proposal, and a person still has to approve every refund.
+
+Results: [first 50](../evals/results/e2e_20261210T205912Z_investigation_v1.md), [harder 200](../evals/results/e2e_20261210T210411Z_golden_v2_draftlabels.md), [replies](../evals/results/drafting_golden_20261209T171508Z_v2_final_reverified.md), [refund tests](../tests/executor) (the failing one is kept as a known gap).
+
 ## What isn't proven yet
 
 - **No real users.** These levels are the design for a pilot, and every ticket is synthetic.
-- **"Safe" doesn't mean risk-free.** On a harder set of 200 tickets, labeling missed 4 of 32 outages. The answer key was drafted by AI and is still being reviewed.
+- **The harder set's answer key is a draft.** AI wrote it, and a person still needs to review it, so those scores may change.
 - **Paging isn't connected.** Outage tickets are marked for on-call, but nobody's phone rings.
 - **The demo has no sign-in.** A real pilot needs one, so that every approval is tied to a verified person.
 
