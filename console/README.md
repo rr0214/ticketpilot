@@ -30,6 +30,7 @@ make test-console     # read-side tests (no model calls)
 | Account evidence for billing disputes | `payments`, same amount within 24h marked | Live (read-only stand-in for the investigation agent) |
 | Draft reply | drafting agent | Placeholder |
 | Proposed action + Approve/Decline | `proposed_actions`, `orchestrator/approval_gate.py` | Shows proposals; buttons enable automatically once the action agent's gate is merged |
+| "Quick check" or "Check closely", with one reason | rules in `console/review.py` (no model call) | Live |
 | Audit trail | `audit_log` | Live |
 
 ## Design choices

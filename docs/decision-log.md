@@ -95,3 +95,15 @@ One entry per system change. Only fill an entry with real results from evals/res
 - Why: launch bars per ticket type need volume per type (0 misses in 3 outages bounds nothing; in 32, under 10%). Alternative rejected: real Zendesk exports (none exist for a fictional company, and real tickets would carry PII) and Era/Eon synthetic tenants (ticket text comes from fixed templates for e-commerce/fintech, no per-ticket answer key; useful later for cross-system investigation demos).
 - Tradeoff: synthetic text can carry a generator "tell" (writer_v1 named the company in 151/200 tickets; writer_v2: 75/200). Cost: $0.024 to generate 200 rows; $1.71 to run the pipeline on them.
 - Revisit trigger: Rebecca scores 14/20+ on the blind test (generator is detectable), or labels change on more than 20% of reviewed rows.
+
+### DL-012 (console): Sam sees "Quick check" or "Check closely" with a reason, not a confidence number
+- Date: 2026-12-30
+- Layer: console (`console/review.py`, `console/app.py`)
+- Measured: the rule replayed over two saved end-to-end runs (`e2e_20261210T205912Z_investigation_v1`, 50 tickets; `e2e_20261210T210411Z_golden_v2_draftlabels`, 200 tickets with draft labels), assuming 100% model confidence; plus confidence in all 762 saved triage results
+- Found: confidence never went below 0.60, so triage's "below 0.60 goes to a person" flag has never fired in a saved run. The 3 golden_v1 misses in run 20261209T173242Z (GS-029, GS-035, GS-039) scored 0.80 to 0.85, above every one of the 3 tickets under 0.80, which were all right
+- Changed: one label per ticket. "Quick check" only for a low-risk how-to the help docs fully answer, with confidence of 0.80 or more and no scam flag, money, account change, failed safety check or failed step. Everything else is "Check closely" plus the costliest reason. The label goes away once a person has decided the action
+- Result: Quick check on 10 of 50 and 21 of 200 tickets; none of the 31 is one the answer key says a person must handle. `tests/console/test_review_label.py` gates this in CI
+- Why: facts (money, scam flag, no answer) say where a mistake is costly; the model's own score does not separate its right answers from its wrong ones. Alternatives rejected: showing the percentage (people see 90% and stop reading); labelling on confidence alone (would have missed all 3 misses)
+- Tradeoff: $0 and no added latency, but about 9 in 10 tickets say "Check closely". Letting partly answered how-tos through would raise Quick check to 39 of 200 with no wrong route, but those replies leave part of the question open
+- Not proven: that the 31 draft replies are right word for word; this checks category, risk and routing
+- Revisit trigger: Rebecca's review of the golden_v2 labels, or Sam skimming "Check closely" because it is on too many tickets
