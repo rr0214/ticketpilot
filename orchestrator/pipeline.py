@@ -60,13 +60,14 @@ class Step:
     latency_ms: int
     outcome: str              # ok | error | blocked | escalated | skipped
     model_called: bool = True
+    failover: Optional[str] = None   # why the gateway used the backup model (shared/gateway.py)
 
     def as_dict(self) -> dict:
         u = self.usage
         return {"step": self.step, "actor": self.actor, "model": self.model, "model_called": self.model_called,
                 "input_tokens": u.input_tokens + u.cache_write_tokens, "cached_input_tokens": u.cache_read_tokens,
                 "output_tokens": u.output_tokens, "cost_usd": round(self.cost_usd, 6), "latency_ms": self.latency_ms,
-                "outcome": self.outcome}
+                "outcome": self.outcome, **({"failover": self.failover} if self.failover else {})}
 
 
 @dataclass
@@ -156,7 +157,8 @@ class Orchestrator:
         d = getattr(tr, "decision", None)
         run.steps.append(Step("triage", "agent:triage", getattr(tr, "model", None), getattr(tr, "usage", Usage()),
                               getattr(tr, "cost_usd", 0.0), getattr(tr, "latency_ms", 0),
-                              "error" if d is None else ("escalated" if d.needs_human_review else "ok")))
+                              "error" if d is None else ("escalated" if d.needs_human_review else "ok"),
+                              failover=getattr(tr, "failover", None)))
         if d is None:
             run.failed_step = "triage"
             run.route, run.route_reasons = routes.route(routes.Signals(None, None, failed_step="triage"))
@@ -221,7 +223,8 @@ class Orchestrator:
         run.steps.append(Step("retrieve", "agent:knowledge", res.model, res.usage, res.cost_usd,
                               int(res.latency_ms.get("total", 0)),
                               "error" if res.error else ("escalated" if res.answer.outcome == "dont_know" else "ok"),
-                              model_called=res.rerank is not None or res.usage.output_tokens > 0))
+                              model_called=res.rerank is not None or res.usage.output_tokens > 0,
+                              failover=getattr(res, "failover", None)))
         return res
 
     def _action(self, run: PipelineRun, tctx) -> Any:
@@ -238,7 +241,8 @@ class Orchestrator:
         run.steps.append(Step("propose", "agent:action", res.model if res.model_called else None, res.usage,
                               res.cost_usd, res.latency_ms,
                               "error" if res.error else ("blocked" if dec.rejected or (dec.gate_reasons and not dec.proposals)
-                                                        else "ok"), model_called=res.model_called))
+                                                        else "ok"), model_called=res.model_called,
+                              failover=getattr(res, "failover", None)))
         return res
 
     def _investigate(self, run: PipelineRun, d) -> None:
@@ -256,7 +260,8 @@ class Orchestrator:
         run.investigation = inv
         outcome = {"not_built": "skipped", "found": "ok", "error": "error"}.get(inv.status, "escalated")
         run.steps.append(Step("investigate", "agent:investigation", inv.model, inv.usage, inv.cost_usd,
-                              inv.latency_ms, outcome, model_called=inv.model is not None and inv.status != "not_built"))
+                              inv.latency_ms, outcome, model_called=inv.model is not None and inv.status != "not_built",
+                              failover=getattr(inv, "failover", None)))
         if inv.status == "error":
             run.failed_step = "investigation"
 
@@ -278,7 +283,8 @@ class Orchestrator:
             run.draft = res
             run.steps.append(Step("draft", "agent:drafting", res.model, res.usage, res.cost_usd, res.latency_ms,
                                   "error" if res.error else ("blocked" if getattr(res, "blocked", False) else "ok"),
-                                  model_called=getattr(res, "model_called", True)))
+                                  model_called=getattr(res, "model_called", True),
+                                  failover=getattr(res, "failover", None)))
             bad = res.error or ("draft failed its own checks" if getattr(res, "blocked", False) else None) \
                 or (None if res.draft is not None else "no draft returned")
         if bad:

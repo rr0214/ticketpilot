@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import anthropic
 import pytest
 
+from shared.gateway import ModelGateway
 from agents.knowledge.agent import Candidate, KnowledgeAgent, build_rerank_message, decide
 from agents.knowledge.schema import ChunkJudgment, RerankOutput
 
@@ -58,7 +59,9 @@ class _FailingClient:
 def test_reranker_error_fails_closed(monkeypatch):
     agent = KnowledgeAgent.__new__(KnowledgeAgent)
     agent.cfg = {"max_tokens": 10, "pricing_per_mtok": {}, "min_relevance": 2, "max_chunks": 5}
-    agent.model, agent.system_prompt, agent._client = "m", "s", _FailingClient()
+    agent.cfg["model"] = agent.model = "m"
+    agent.system_prompt = "s"
+    agent.gateway = ModelGateway("knowledge", agent.cfg, client=_FailingClient())
     from agents.knowledge.agent import KnowledgeAnswer, KnowledgeResult
     res = KnowledgeResult(KnowledgeAnswer(outcome="answer", chunks=[]), [], None, "m", "v", "sha")
     agent._rerank(res, "s", "b", cands(2))

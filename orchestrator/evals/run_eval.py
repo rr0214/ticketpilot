@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
 
-from shared import tracing
+from shared import gateway, tracing
 from shared.llm import ROOT
 
 GOLDEN = ROOT / "data" / "golden_v1" / "golden_v1.jsonl"
@@ -226,6 +226,8 @@ def render_md(run_id: str, meta: dict, s: dict, results: list[dict]) -> str:
     out = [f"# End-to-end eval: {run_id}", "",
            f"{meta.get('golden', 'golden_v1')} ({s['n']} tickets), {meta['orchestrator']}, drafter **{meta['drafter']}**, git {meta['git_sha']}. "
            f"Live triage, knowledge and action; nothing is an oracle.", "",
+           *([f"**Outage drill:** `{meta['outage']}` answered 529 to every call; the gateway's failover was {'on' if meta['failover'] else 'OFF (control)'}.", ""]
+             if meta.get("outage") else []),
            f"**Release gate: {'PASS' if s['release_gate'] else 'FAIL'}.** Routes right on {s['route_correct']}/{s['n']} "
            f"tickets ({s['route_correct'] / s['n']:.0%}, 95% CI {s['route_ci95'][0]:.0%} to {s['route_ci95'][1]:.0%}). "
            f"Sev-1 failures: {len(s['sev1'])}. Cost ${c['per_ticket_mean']:.4f} per ticket "
@@ -300,7 +302,14 @@ def main() -> int:
     ap.add_argument("--no-db", action="store_true")
     ap.add_argument("--golden", type=Path, default=GOLDEN, help="labeled set (default golden_v1; golden_v2 needs --world)")
     ap.add_argument("--world", type=Path, help="account-facts fixture for --golden (default: action eval world_v1)")
+    ap.add_argument("--outage", metavar="MODEL", help="drill: this model answers 529 to every call, failover stays on")
+    ap.add_argument("--no-failover", action="store_true", help="with --outage: the control, what happens without a backup")
     a = ap.parse_args()
+    if a.outage:
+        from .outage import simulate_outage
+        simulate_outage(a.outage)
+    if a.no_failover or not a.outage:
+        gateway.failover_off()   # a normal score must come from the pinned models
     rows = load(a.golden)
     set_name = a.golden.stem
     git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
@@ -312,7 +321,8 @@ def main() -> int:
         results = run_live(rows, a.drafter, a.concurrency, run_id, a.investigator, a.world, set_name)
     drafted = [r["draft"]["model"] for r in results if r.get("draft")]
     meta = {"golden": set_name, "orchestrator": VERSION, "drafter": (drafted[0] if drafted else a.drafter) if a.replay else a.drafter,
-            "git_sha": git, "replayed_from": str(a.replay) if a.replay else None}
+            "git_sha": git, "replayed_from": str(a.replay) if a.replay else None,
+            "outage": a.outage, "failover": bool(a.outage) and not a.no_failover}
     s = score(rows, results)
     OUT.mkdir(parents=True, exist_ok=True)
     stem = OUT / f"e2e_{run_id}"

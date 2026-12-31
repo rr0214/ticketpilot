@@ -1,5 +1,13 @@
 # Single place for model pins. Change here, re-run evals, log in the decision log.
 # Prices are USD per 1M tokens (Claude API first-party, prompts <= 100K tokens), checked 2026-12-08.
+gateway:
+  # shared/gateway.py, the one front door for every agent's model call (ADR 0015). These limits apply when an agent
+  # has a backup; without one the SDK's patience (3 retries) is the only thing between a blip and a person.
+  max_retries: 1            # per model, before switching
+  timeout_s: 30             # per try. Slowest agent p95 is under 10 s; the SDK default is 10 minutes
+  breaker_failures: 2       # failed calls in a row before the model is skipped
+  breaker_cooldown_s: 60    # how long it is skipped before one call tests it again
+
 triage:
   model: claude-haiku-5-5
   prompt_version: triage_v4   # v2: independent flag checks (finding 001). v3: fraud attempts P2, facts-only rationale, account_metadata (findings 001, 003). v4: one-customer total 5xx = P1 outage, urgent wording != injection, one disputed invoice = P3, legal threat = P2 (finding 005)
@@ -14,6 +22,14 @@ triage:
     output: 0.50
     cache_write_5m: 0.125
     cache_read: 0.01
+  backup:                   # used only while the model above is unavailable (shared/gateway.py)
+    model: claude-sonnet-5-6
+    thinking: adaptive
+    effort: low
+    max_tokens: 4000
+    pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
+    eval: evals/results/backup/triage_20261231T163409Z.json
+
 action:
   # Bake-off on golden_v1 (2026-12-08, prompt action_v2, same code gate): Haiku 5.5 missed a valid $4,800 annual
   # refund (asked for a cancellation record the ticket itself was requesting); Sonnet 5.5 got 9/10 actions right,
@@ -31,6 +47,13 @@ action:
     cache_read: 0.10
   compare_pricing_per_mtok:  # only for --model bake-offs
     claude-haiku-5-5: {input: 0.10, output: 0.50, cache_write_5m: 0.125, cache_read: 0.01}
+  backup:                   # used only while the model above is unavailable (shared/gateway.py)
+    model: claude-sonnet-5-6
+    thinking: adaptive
+    effort: medium
+    max_tokens: 6000
+    pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
+    eval: evals/results/backup/action_golden_20261231T163409Z_backup.json
 
 knowledge:
   # Stage 1 (no LLM): hybrid keyword + vector search in one Postgres query, fused with reciprocal rank fusion.
@@ -65,6 +88,15 @@ knowledge:
     output: 0.50
     cache_write_5m: 0.125
     cache_read: 0.01
+  backup:                   # used only while the model above is unavailable (shared/gateway.py)
+    model: claude-sonnet-5-6
+    thinking: adaptive
+    effort: low
+    max_tokens: 4000
+    translate_max_tokens: 4000   # room for thinking
+    pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
+    eval: evals/results/backup/knowledge_20261231T163410Z.json
+
 drafting:
   # Writes the customer reply from the knowledge agent's cited chunks (agents/drafting). ADR 0008 bake-off on the
   # 34-ticket dev set, same prompt (draft_v2) and code checks, judged by judge_draft_v2:
@@ -87,6 +119,14 @@ drafting:
     claude-haiku-5-5: {input: 0.10, output: 0.50, cache_write_5m: 0.125, cache_read: 0.01}
   compare_settings:           # Haiku 5.5's cheapest mode
     claude-haiku-5-5: {thinking: disabled, effort: low, max_tokens: 1500}
+  backup:                   # used only while the model above is unavailable (shared/gateway.py)
+    model: claude-sonnet-5-6
+    thinking: adaptive
+    effort: low
+    max_tokens: 4000
+    pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
+    eval: evals/results/backup/drafting_golden_20261231T163449Z_backup.json
+
 judge:
   # Rationale-groundedness judge (agents/triage/evals/judge.py). Claude Sonnet 5.5 is a temporary exception to
   # "judge from a different model family" (Rebecca, 2026-12-08): validated against hand labels; swap when a
@@ -125,8 +165,17 @@ investigation:
       effort: low
       max_tokens: 4000
       pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
-fallback:
-  model: TBD
+  backup:
+    # SWITCHED OFF (eval: null). Sonnet 5.6 failed this agent's gate in 3 of 3 runs on 2026-12-31: 10/12, 9/12 and
+    # 9/12 right (bar 80%), with a Sev-1 in two of them. So if Haiku is down, a person investigates. Before turning
+    # it on: pass the gate, and keep one ticket's loop on one model (the gateway chooses per call, not per loop).
+    model: claude-sonnet-5-6
+    thinking: adaptive
+    effort: low
+    max_tokens: 4000
+    pricing_per_mtok: {input: 2.00, output: 10.00, cache_write_5m: 2.50, cache_read: 0.10}
+    eval: null
+
 pairwise_judge:
   # SxS judge for drafts (evals/sxs/pairwise_judge.py): "which of two replies should Sam rather send?", judged in
   # both orders. Haiku 5.5 by default because a pairwise run is 2 calls per pair: on Sonnet that is ~20x the

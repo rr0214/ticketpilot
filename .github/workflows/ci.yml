@@ -41,6 +41,8 @@ jobs:
         run: make test-console
       - name: Orchestrator tests, routing table vs golden_v1 and fail-closed guarantees (no model calls)
         run: make test-orchestrator
+      - name: Model gateway tests, failover rules and backup evidence (no model calls)
+        run: make test-gateway
       - name: Investigation agent tests (no model calls)
         run: make test-investigation
       - name: Knowledge agent tests and hybrid-search gate (no model calls)

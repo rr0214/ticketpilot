@@ -21,6 +21,7 @@ from typing import Optional
 import anthropic
 
 from shared import llm, tracing
+from shared.gateway import ModelGateway
 from shared.llm import Usage
 from shared.pii import redact
 
@@ -125,6 +126,7 @@ class DraftResult:
     skipped_reason: str = ""         # why no draft: flagged, outage
     stop_reason: Optional[str] = None
     pii_redacted: list[str] = field(default_factory=list)
+    failover: Optional[str] = None   # why the backup model answered; None on the normal path
 
 
 def gate(req: DraftRequest) -> Optional[str]:
@@ -167,13 +169,7 @@ class DraftingAgent:
                 self.cfg["max_tokens"] = max(self.cfg["max_tokens"], 4000)
         self.prompt_version = prompt_version or self.cfg["prompt_version"]
         self.system_prompt, self.prompt_sha = load_prompt(self.prompt_version)
-        self._client = client
-
-    @property
-    def client(self) -> anthropic.Anthropic:
-        if self._client is None:
-            self._client = llm.client()
-        return self._client
+        self.gateway = ModelGateway("drafting", self.cfg, self.model, client)
 
     def draft(self, req: DraftRequest) -> DraftResult:
         version = f"{self.prompt_version}@{self.prompt_sha}"
@@ -225,15 +221,15 @@ class DraftingAgent:
         with tracing.llm_span(self.model, max_tokens=self.cfg["max_tokens"], prompt_version=version) as s:
             t0 = time.perf_counter()
             try:
-                resp = self.client.messages.parse(**kwargs)
+                reply = self.gateway.parse(**kwargs)
             except anthropic.APIError as e:  # the SDK already retried 429/5xx: fail closed to a human
                 res.latency_ms = int((time.perf_counter() - t0) * 1000)
                 res.error = f"{type(e).__name__}: {e}"
                 tracing.record_llm_result(s, usage=Usage(), cost_usd=0.0, latency_ms=res.latency_ms, error=res.error)
                 return res
             res.latency_ms = int((time.perf_counter() - t0) * 1000)
-            res.usage = Usage.from_response(resp)
-            res.cost_usd = res.usage.cost_usd(self.cfg["pricing_per_mtok"])
+            resp, res.model, res.failover = reply.resp, reply.model, reply.failover
+            res.usage, res.cost_usd = reply.usage, reply.cost_usd
             res.stop_reason = resp.stop_reason
             out: Optional[DraftOutput] = resp.parsed_output if resp.stop_reason == "end_turn" else None
             if out is None:

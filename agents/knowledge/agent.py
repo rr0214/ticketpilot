@@ -27,6 +27,7 @@ import anthropic
 
 from shared import llm, tracing
 from shared.db import connect
+from shared.gateway import ModelGateway
 from shared.llm import Usage
 
 from .embeddings import get_embedder, to_pgvector
@@ -107,6 +108,7 @@ class KnowledgeResult:
     trace_id: Optional[str] = None
     rerank_usage: Usage = field(default_factory=Usage)
     translated_query: Optional[str] = None
+    failover: Optional[str] = None   # why the backup model answered; None on the normal path
 
 
 def _add(a: Usage, b: Usage) -> Usage:
@@ -176,13 +178,7 @@ class KnowledgeAgent:
         self.system_prompt, self.prompt_sha = load_prompt(self.prompt_version)
         self.translate_prompt, self.translate_sha = load_prompt("query_translate_v1")
         self.retriever = HybridRetriever(self.cfg, conn)
-        self._client = client
-
-    @property
-    def client(self) -> anthropic.Anthropic:
-        if self._client is None:
-            self._client = llm.client()
-        return self._client
+        self.gateway = ModelGateway("knowledge", self.cfg, self.model, client)
 
     def pins_for(self, category: Optional[str], secondary_intents: tuple[str, ...] = ()) -> list[str]:
         table = self.cfg.get("pinned_docs_by_category") or {}
@@ -228,7 +224,7 @@ class KnowledgeAgent:
                     self._rerank(res, subject, body, top)
                     tracing.record_llm_result(ls, usage=res.rerank_usage, cost_usd=res.cost_usd - c0,
                                               latency_ms=int(res.latency_ms.get("rerank", 0)),
-                                              response_model=self.model, error=res.error)
+                                              response_model=res.model, error=res.error)
                     tracing.set_io(ls, output=res.rerank.model_dump() if res.rerank else None)
             elif top:  # stage-1 only (eval ablation): top max_chunks by fused rank, no abstain judgment
                 res.answer = KnowledgeAnswer(outcome="answer", reason="no_rerank",
@@ -260,19 +256,19 @@ class KnowledgeAgent:
         with tracing.llm_span(self.model, max_tokens=kwargs["max_tokens"], prompt_version=pv) as ls:
             t0 = time.perf_counter()
             try:
-                resp = self.client.messages.create(**kwargs)
+                reply = self.gateway.create(**kwargs)
             except anthropic.APIError as e:
                 res.latency_ms["translate"] = round((time.perf_counter() - t0) * 1000, 2)
                 tracing.record_llm_result(ls, usage=Usage(), cost_usd=0.0, latency_ms=int(res.latency_ms["translate"]),
                                           error=f"{type(e).__name__}: {e}")
                 return None
             res.latency_ms["translate"] = round((time.perf_counter() - t0) * 1000, 2)
-            u = Usage.from_response(resp)
-            cost = u.cost_usd(self.cfg["pricing_per_mtok"])
+            resp, u, cost = reply.resp, reply.usage, reply.cost_usd
+            res.model, res.failover = reply.model, reply.failover
             res.usage = _add(res.usage, u)
             res.cost_usd += cost
             tracing.record_llm_result(ls, usage=u, cost_usd=cost, latency_ms=int(res.latency_ms["translate"]),
-                                      response_model=self.model, stop_reason=resp.stop_reason)
+                                      response_model=res.model, stop_reason=resp.stop_reason)
             q = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
             res.translated_query = q
             tracing.set_io(ls, output=q)
@@ -291,16 +287,17 @@ class KnowledgeAgent:
             kwargs["output_config"] = {"effort": self.cfg["effort"]}
         t0 = time.perf_counter()
         try:
-            resp = self.client.messages.parse(**kwargs)
+            reply = self.gateway.parse(**kwargs)
         except anthropic.APIError as e:
             res.latency_ms["rerank"] = round((time.perf_counter() - t0) * 1000, 2)
             res.error = f"{type(e).__name__}: {e}"
             res.answer = KnowledgeAnswer(outcome="dont_know", chunks=[], reason="reranker_error")
             return
         res.latency_ms["rerank"] = round((time.perf_counter() - t0) * 1000, 2)
-        res.rerank_usage = Usage.from_response(resp)
+        resp, res.rerank_usage = reply.resp, reply.usage
+        res.model, res.failover = reply.model, reply.failover or res.failover
         res.usage = _add(res.usage, res.rerank_usage)
-        res.cost_usd += res.rerank_usage.cost_usd(self.cfg["pricing_per_mtok"])
+        res.cost_usd += reply.cost_usd
         out: Optional[RerankOutput] = resp.parsed_output
         if resp.stop_reason != "end_turn" or out is None:
             res.error = f"stop_reason={resp.stop_reason}"

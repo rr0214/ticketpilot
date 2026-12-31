@@ -17,7 +17,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from shared import tracing
+from shared import gateway, llm, tracing
 from shared.llm import ROOT
 
 from . import langfuse_sync
@@ -33,7 +33,8 @@ def load_golden(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def run_live(rows: list[dict], model: str | None, concurrency: int, run_id: str, prompt: str | None = None) -> list[dict]:
+def run_live(rows: list[dict], model: str | None, concurrency: int, run_id: str, prompt: str | None = None,
+             config: dict | None = None) -> list[dict]:
     from ..agent import TriageAgent  # imported here so --replay needs no API client
 
     provider = tracing.init_tracing("ticketpilot-eval")  # before the first model call
@@ -43,7 +44,7 @@ def run_live(rows: list[dict], model: str | None, concurrency: int, run_id: str,
 
     captured = InMemorySpanExporter()
     provider.add_span_processor(SimpleSpanProcessor(captured))
-    agent = TriageAgent(model=model, prompt_version=prompt)
+    agent = TriageAgent(config=config, model=model, prompt_version=prompt)
     experiment = langfuse_sync.prepare(rows, run_id, agent.model)  # None when Langfuse is not configured
 
     def one(r: dict) -> dict:
@@ -254,7 +255,10 @@ def main() -> int:
     ap.add_argument("--replay", type=Path, help="re-score a saved predictions .jsonl without calling the model")
     ap.add_argument("--db", action="store_true", help="also write eval_runs and audit_log rows")
     ap.add_argument("--judge", action="store_true", help="also grade every rationale with the LLM judge (~$0.0008/ticket)")
+    ap.add_argument("--backup", action="store_true", help="score the backup model with its settings from config/models.yaml")
     args = ap.parse_args()
+    gateway.failover_off()   # a score must come from one model
+    out = OUT / "backup" if args.backup else OUT   # kept apart: other tools read the newest primary run
 
     rows = load_golden(args.golden)[: args.limit]
     if args.replay:
@@ -262,7 +266,8 @@ def main() -> int:
         run_id = args.replay.stem.replace("triage_", "") + "_replay"
     else:
         run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        results = run_live(rows, args.model, args.concurrency, run_id, args.prompt)
+        results = run_live(rows, args.model, args.concurrency, run_id, args.prompt,
+                           llm.candidate_backup_config("triage") if args.backup else None)
 
     by_id = {r["id"]: r for r in results}
     guarded = score(rows, {gid: _labels(rec, "decision") for gid, rec in by_id.items()})
@@ -279,12 +284,12 @@ def main() -> int:
     meta = {"model": results[0]["model"], "prompt_version": results[0]["prompt_version"],
             "dataset": args.golden.parent.name, "git_sha": sha or "unknown"}
 
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     if not args.replay or trace_urls:
-        (OUT / f"triage_{run_id}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in results))
-    (OUT / f"triage_{run_id}.json").write_text(json.dumps({"run_id": run_id, **meta, "guarded": guarded, "model_alone": raw, "ops": ops}, indent=2))
+        (out / f"triage_{run_id}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in results))
+    (out / f"triage_{run_id}.json").write_text(json.dumps({"run_id": run_id, **meta, "guarded": guarded, "model_alone": raw, "ops": ops}, indent=2))
     md = render_md(run_id, meta, guarded, raw, ops, rows, results)
-    (OUT / f"triage_{run_id}.md").write_text(md)
+    (out / f"triage_{run_id}.md").write_text(md)
     if args.db:
         record_db(run_id, meta, guarded, ops, results)
     print(md)

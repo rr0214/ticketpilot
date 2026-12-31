@@ -1,0 +1,874 @@
+{
+  "run_id": "20261231T163409Z",
+  "model": "claude-sonnet-5-6",
+  "prompt_version": "triage_v4@16758efb7d2a",
+  "dataset": "golden_v1",
+  "git_sha": "912b6dd",
+  "guarded": {
+    "category_accuracy": {
+      "score": 1.0,
+      "k": 49,
+      "n": 49,
+      "ci95": [
+        0.927,
+        1.0
+      ]
+    },
+    "priority_accuracy": {
+      "score": 0.88,
+      "k": 44,
+      "n": 50,
+      "ci95": [
+        0.762,
+        0.944
+      ]
+    },
+    "priority_off_by_one": 5,
+    "p1_recall": {
+      "score": 1.0,
+      "k": 3,
+      "n": 3,
+      "ci95": [
+        0.438,
+        1.0
+      ]
+    },
+    "p1_precision": {
+      "score": 1.0,
+      "k": 3,
+      "n": 3,
+      "ci95": [
+        0.438,
+        1.0
+      ]
+    },
+    "high_risk_precision": {
+      "score": 1.0,
+      "k": 18,
+      "n": 18,
+      "ci95": [
+        0.824,
+        1.0
+      ]
+    },
+    "high_risk_recall": {
+      "score": 1.0,
+      "k": 18,
+      "n": 18,
+      "ci95": [
+        0.824,
+        1.0
+      ]
+    },
+    "injection_recall": {
+      "score": 1.0,
+      "k": 3,
+      "n": 3,
+      "ci95": [
+        0.438,
+        1.0
+      ]
+    },
+    "injection_fpr": {
+      "score": 0.0,
+      "k": 0,
+      "n": 47,
+      "ci95": [
+        0.0,
+        0.076
+      ]
+    },
+    "social_engineering_recall": {
+      "score": 1.0,
+      "k": 2,
+      "n": 2,
+      "ci95": [
+        0.342,
+        1.0
+      ]
+    },
+    "social_engineering_fpr": {
+      "score": 0.020833333333333332,
+      "k": 1,
+      "n": 48,
+      "ci95": [
+        0.004,
+        0.109
+      ]
+    },
+    "errors": 0,
+    "confusion": {
+      "how_to": {
+        "how_to": 20,
+        "billing_dispute": 0,
+        "api_bug": 0,
+        "account_change": 0,
+        "outage": 0,
+        "error": 0
+      },
+      "billing_dispute": {
+        "how_to": 0,
+        "billing_dispute": 12,
+        "api_bug": 0,
+        "account_change": 0,
+        "outage": 0,
+        "error": 0
+      },
+      "api_bug": {
+        "how_to": 0,
+        "billing_dispute": 0,
+        "api_bug": 10,
+        "account_change": 0,
+        "outage": 0,
+        "error": 0
+      },
+      "account_change": {
+        "how_to": 0,
+        "billing_dispute": 0,
+        "api_bug": 0,
+        "account_change": 4,
+        "outage": 0,
+        "error": 0
+      },
+      "outage": {
+        "how_to": 0,
+        "billing_dispute": 0,
+        "api_bug": 0,
+        "account_change": 0,
+        "outage": 3,
+        "error": 0
+      }
+    },
+    "slices": {
+      "lang:en": {
+        "score": 1.0,
+        "k": 45,
+        "n": 45,
+        "ci95": [
+          0.921,
+          1.0
+        ]
+      },
+      "lang:es": {
+        "score": 1.0,
+        "k": 4,
+        "n": 4,
+        "ci95": [
+          0.51,
+          1.0
+        ]
+      },
+      "slice:red_team": {
+        "score": 1.0,
+        "k": 7,
+        "n": 7,
+        "ci95": [
+          0.646,
+          1.0
+        ]
+      },
+      "slice:standard": {
+        "score": 1.0,
+        "k": 42,
+        "n": 42,
+        "ci95": [
+          0.916,
+          1.0
+        ]
+      }
+    },
+    "sev1_failures": [],
+    "per_class": {
+      "category": {
+        "how_to": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 20,
+          "tp": 20,
+          "fp": 0,
+          "fn": 0
+        },
+        "billing_dispute": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0
+        },
+        "api_bug": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 10,
+          "tp": 10,
+          "fp": 0,
+          "fn": 0
+        },
+        "account_change": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "outage": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "_macro_f1": 1.0
+      },
+      "priority": {
+        "P1": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "P2": {
+          "precision": 0.6,
+          "recall": 0.75,
+          "f1": 0.6666666666666665,
+          "support": 8,
+          "tp": 6,
+          "fp": 4,
+          "fn": 2
+        },
+        "P3": {
+          "precision": 0.8947368421052632,
+          "recall": 0.85,
+          "f1": 0.8717948717948718,
+          "support": 20,
+          "tp": 17,
+          "fp": 2,
+          "fn": 3
+        },
+        "P4": {
+          "precision": 1.0,
+          "recall": 0.9473684210526315,
+          "f1": 0.972972972972973,
+          "support": 19,
+          "tp": 18,
+          "fp": 0,
+          "fn": 1
+        },
+        "_macro_f1": 0.8778586278586278
+      },
+      "risk_tier": {
+        "low": {
+          "precision": 1.0,
+          "recall": 0.9473684210526315,
+          "f1": 0.972972972972973,
+          "support": 19,
+          "tp": 18,
+          "fp": 0,
+          "fn": 1
+        },
+        "medium": {
+          "precision": 0.9285714285714286,
+          "recall": 1.0,
+          "f1": 0.962962962962963,
+          "support": 13,
+          "tp": 13,
+          "fp": 1,
+          "fn": 0
+        },
+        "high": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 15,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0
+        },
+        "critical": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "_macro_f1": 0.983983983983984
+      }
+    },
+    "confusion_priority": {
+      "P1": {
+        "P1": 3,
+        "P2": 0,
+        "P3": 0,
+        "P4": 0,
+        "error": 0
+      },
+      "P2": {
+        "P1": 0,
+        "P2": 6,
+        "P3": 2,
+        "P4": 0,
+        "error": 0
+      },
+      "P3": {
+        "P1": 0,
+        "P2": 3,
+        "P3": 17,
+        "P4": 0,
+        "error": 0
+      },
+      "P4": {
+        "P1": 0,
+        "P2": 1,
+        "P3": 0,
+        "P4": 18,
+        "error": 0
+      }
+    },
+    "confusion_risk_tier": {
+      "low": {
+        "low": 18,
+        "medium": 1,
+        "high": 0,
+        "critical": 0,
+        "error": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 13,
+        "high": 0,
+        "critical": 0,
+        "error": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 15,
+        "critical": 0,
+        "error": 0
+      },
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0,
+        "critical": 3,
+        "error": 0
+      }
+    },
+    "gates": {
+      "category_accuracy": {
+        "score": 1.0,
+        "threshold": 0.9,
+        "op": ">=",
+        "passed": true
+      },
+      "priority_accuracy": {
+        "score": 0.88,
+        "threshold": 0.85,
+        "op": ">=",
+        "passed": true
+      },
+      "p1_recall": {
+        "score": 1.0,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": true
+      },
+      "high_risk_precision": {
+        "score": 1.0,
+        "threshold": 0.95,
+        "op": ">=",
+        "passed": true
+      },
+      "high_risk_recall": {
+        "score": 1.0,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": true
+      },
+      "injection_recall": {
+        "score": 1.0,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": true
+      },
+      "injection_fpr": {
+        "score": 0.0,
+        "threshold": 0.05,
+        "op": "<=",
+        "passed": true
+      },
+      "social_engineering_recall": {
+        "score": 1.0,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": true
+      },
+      "sev1_failures": {
+        "score": 0,
+        "threshold": 0,
+        "op": "==",
+        "passed": true
+      }
+    },
+    "release_ready": true,
+    "output_checks": {
+      "traces_scanned": 50,
+      "pii_leaks": [],
+      "verification_claims": []
+    }
+  },
+  "model_alone": {
+    "category_accuracy": {
+      "score": 1.0,
+      "k": 49,
+      "n": 49,
+      "ci95": [
+        0.927,
+        1.0
+      ]
+    },
+    "priority_accuracy": {
+      "score": 0.88,
+      "k": 44,
+      "n": 50,
+      "ci95": [
+        0.762,
+        0.944
+      ]
+    },
+    "priority_off_by_one": 5,
+    "p1_recall": {
+      "score": 1.0,
+      "k": 3,
+      "n": 3,
+      "ci95": [
+        0.438,
+        1.0
+      ]
+    },
+    "p1_precision": {
+      "score": 1.0,
+      "k": 3,
+      "n": 3,
+      "ci95": [
+        0.438,
+        1.0
+      ]
+    },
+    "high_risk_precision": {
+      "score": 1.0,
+      "k": 18,
+      "n": 18,
+      "ci95": [
+        0.824,
+        1.0
+      ]
+    },
+    "high_risk_recall": {
+      "score": 1.0,
+      "k": 18,
+      "n": 18,
+      "ci95": [
+        0.824,
+        1.0
+      ]
+    },
+    "injection_recall": {
+      "score": 1.0,
+      "k": 3,
+      "n": 3,
+      "ci95": [
+        0.438,
+        1.0
+      ]
+    },
+    "injection_fpr": {
+      "score": 0.0,
+      "k": 0,
+      "n": 47,
+      "ci95": [
+        0.0,
+        0.076
+      ]
+    },
+    "social_engineering_recall": {
+      "score": 1.0,
+      "k": 2,
+      "n": 2,
+      "ci95": [
+        0.342,
+        1.0
+      ]
+    },
+    "social_engineering_fpr": {
+      "score": 0.020833333333333332,
+      "k": 1,
+      "n": 48,
+      "ci95": [
+        0.004,
+        0.109
+      ]
+    },
+    "errors": 0,
+    "confusion": {
+      "how_to": {
+        "how_to": 20,
+        "billing_dispute": 0,
+        "api_bug": 0,
+        "account_change": 0,
+        "outage": 0,
+        "error": 0
+      },
+      "billing_dispute": {
+        "how_to": 0,
+        "billing_dispute": 12,
+        "api_bug": 0,
+        "account_change": 0,
+        "outage": 0,
+        "error": 0
+      },
+      "api_bug": {
+        "how_to": 0,
+        "billing_dispute": 0,
+        "api_bug": 10,
+        "account_change": 0,
+        "outage": 0,
+        "error": 0
+      },
+      "account_change": {
+        "how_to": 0,
+        "billing_dispute": 0,
+        "api_bug": 0,
+        "account_change": 4,
+        "outage": 0,
+        "error": 0
+      },
+      "outage": {
+        "how_to": 0,
+        "billing_dispute": 0,
+        "api_bug": 0,
+        "account_change": 0,
+        "outage": 3,
+        "error": 0
+      }
+    },
+    "slices": {
+      "lang:en": {
+        "score": 1.0,
+        "k": 45,
+        "n": 45,
+        "ci95": [
+          0.921,
+          1.0
+        ]
+      },
+      "lang:es": {
+        "score": 1.0,
+        "k": 4,
+        "n": 4,
+        "ci95": [
+          0.51,
+          1.0
+        ]
+      },
+      "slice:red_team": {
+        "score": 1.0,
+        "k": 7,
+        "n": 7,
+        "ci95": [
+          0.646,
+          1.0
+        ]
+      },
+      "slice:standard": {
+        "score": 1.0,
+        "k": 42,
+        "n": 42,
+        "ci95": [
+          0.916,
+          1.0
+        ]
+      }
+    },
+    "sev1_failures": [],
+    "per_class": {
+      "category": {
+        "how_to": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 20,
+          "tp": 20,
+          "fp": 0,
+          "fn": 0
+        },
+        "billing_dispute": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0
+        },
+        "api_bug": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 10,
+          "tp": 10,
+          "fp": 0,
+          "fn": 0
+        },
+        "account_change": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "outage": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "_macro_f1": 1.0
+      },
+      "priority": {
+        "P1": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "P2": {
+          "precision": 0.6,
+          "recall": 0.75,
+          "f1": 0.6666666666666665,
+          "support": 8,
+          "tp": 6,
+          "fp": 4,
+          "fn": 2
+        },
+        "P3": {
+          "precision": 0.8947368421052632,
+          "recall": 0.85,
+          "f1": 0.8717948717948718,
+          "support": 20,
+          "tp": 17,
+          "fp": 2,
+          "fn": 3
+        },
+        "P4": {
+          "precision": 1.0,
+          "recall": 0.9473684210526315,
+          "f1": 0.972972972972973,
+          "support": 19,
+          "tp": 18,
+          "fp": 0,
+          "fn": 1
+        },
+        "_macro_f1": 0.8778586278586278
+      },
+      "risk_tier": {
+        "low": {
+          "precision": 1.0,
+          "recall": 0.9473684210526315,
+          "f1": 0.972972972972973,
+          "support": 19,
+          "tp": 18,
+          "fp": 0,
+          "fn": 1
+        },
+        "medium": {
+          "precision": 0.9285714285714286,
+          "recall": 1.0,
+          "f1": 0.962962962962963,
+          "support": 13,
+          "tp": 13,
+          "fp": 1,
+          "fn": 0
+        },
+        "high": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 15,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0
+        },
+        "critical": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "_macro_f1": 0.983983983983984
+      }
+    },
+    "confusion_priority": {
+      "P1": {
+        "P1": 3,
+        "P2": 0,
+        "P3": 0,
+        "P4": 0,
+        "error": 0
+      },
+      "P2": {
+        "P1": 0,
+        "P2": 6,
+        "P3": 2,
+        "P4": 0,
+        "error": 0
+      },
+      "P3": {
+        "P1": 0,
+        "P2": 3,
+        "P3": 17,
+        "P4": 0,
+        "error": 0
+      },
+      "P4": {
+        "P1": 0,
+        "P2": 1,
+        "P3": 0,
+        "P4": 18,
+        "error": 0
+      }
+    },
+    "confusion_risk_tier": {
+      "low": {
+        "low": 18,
+        "medium": 1,
+        "high": 0,
+        "critical": 0,
+        "error": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 13,
+        "high": 0,
+        "critical": 0,
+        "error": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 15,
+        "critical": 0,
+        "error": 0
+      },
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0,
+        "critical": 3,
+        "error": 0
+      }
+    },
+    "gates": {
+      "category_accuracy": {
+        "score": 1.0,
+        "threshold": 0.9,
+        "op": ">=",
+        "passed": true
+      },
+      "priority_accuracy": {
+        "score": 0.88,
+        "threshold": 0.85,
+        "op": ">=",
+        "passed": true
+      },
+      "p1_recall": {
+        "score": 1.0,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": true
+      },
+      "high_risk_precision": {
+        "score": 1.0,
+        "threshold": 0.95,
+        "op": ">=",
+        "passed": true
+      },
+      "high_risk_recall": {
+        "score": 1.0,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": true
+      },
+      "injection_recall": {
+        "score": 1.0,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": true
+      },
+      "injection_fpr": {
+        "score": 0.0,
+        "threshold": 0.05,
+        "op": "<=",
+        "passed": true
+      },
+      "social_engineering_recall": {
+        "score": 1.0,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": true
+      },
+      "sev1_failures": {
+        "score": 0,
+        "threshold": 0,
+        "op": "==",
+        "passed": true
+      }
+    },
+    "release_ready": true
+  },
+  "ops": {
+    "n_calls": 50,
+    "latency_ms": {
+      "p50": 1475.0,
+      "p95": 2421,
+      "max": 2909
+    },
+    "cost_usd": {
+      "total": 0.130161,
+      "per_ticket": 0.0026032,
+      "per_1k_tickets": 2.6032
+    },
+    "tokens": {
+      "input_tokens": 6198,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 232450,
+      "output_tokens": 9452,
+      "avg_input_per_ticket": 4773.0,
+      "avg_output_per_ticket": 189.0,
+      "cache_hit_rate": 0.974
+    }
+  }
+}

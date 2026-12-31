@@ -24,7 +24,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Optional
 
-from shared import llm, tracing
+from shared import gateway, llm, tracing
 from shared.llm import ROOT
 
 from .metrics import SUPERSEDED_DOCS, leaks_superseded, percentile, ranking_summary, ratio
@@ -94,11 +94,12 @@ def stage1(rows: list[dict], cfg: dict) -> dict[str, dict]:
     return out
 
 
-def run_live(rows: list[dict], triage: dict, run_id: str, concurrency: int, pins: bool, translate: bool) -> list[dict]:
+def run_live(rows: list[dict], triage: dict, run_id: str, concurrency: int, pins: bool, translate: bool,
+             config: Optional[dict] = None) -> list[dict]:
     from ..agent import KnowledgeAgent
 
     tracing.init_tracing("ticketpilot-eval")
-    agent = KnowledgeAgent()
+    agent = KnowledgeAgent(config=config)
 
     def one(row: dict) -> dict:
         rt = routing(row, triage)
@@ -292,7 +293,10 @@ def main() -> int:
     ap.add_argument("--limit", type=int)
     ap.add_argument("--no-pins", action="store_true", help="ablation: no category-pinned governing policies")
     ap.add_argument("--no-translate", action="store_true", help="ablation: search non-English tickets as written")
+    ap.add_argument("--backup", action="store_true", help="score the backup model with its settings from config/models.yaml")
     args = ap.parse_args()
+    gateway.failover_off()   # a score must come from one model
+    out = OUT / "backup" if args.backup else OUT   # kept apart: other tools read the newest primary run
 
     rows = (load(GOLDEN, "golden_v1") + load(DEV, "knowledge_dev_v1"))[: args.limit]
     cfg = llm.model_config("knowledge")
@@ -308,7 +312,8 @@ def main() -> int:
     else:
         run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + ("_stage1" if args.stage1_only else "")
         if not args.stage1_only:
-            results = run_live(rows, triage, run_id, args.concurrency, not args.no_pins, not args.no_translate)
+            results = run_live(rows, triage, run_id, args.concurrency, not args.no_pins, not args.no_translate,
+                               llm.candidate_backup_config("knowledge") if args.backup else None)
     if results:
         final, ops = score_final(rows, results), ops_summary(results)
 
@@ -323,12 +328,12 @@ def main() -> int:
     if results:
         meta.update(model=results[0]["model"], prompt_version=results[0]["prompt_version"])
 
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     if results and not args.replay:
-        (OUT / f"knowledge_{run_id}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in results))
-    (OUT / f"knowledge_{run_id}.json").write_text(json.dumps({"run_id": run_id, **meta, "stage1": s1, "final": final, "ops": ops}, indent=2))
+        (out / f"knowledge_{run_id}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in results))
+    (out / f"knowledge_{run_id}.json").write_text(json.dumps({"run_id": run_id, **meta, "stage1": s1, "final": final, "ops": ops}, indent=2))
     md = render_md(run_id, meta, s1, final, ops, rows, results)
-    (OUT / f"knowledge_{run_id}.md").write_text(md)
+    (out / f"knowledge_{run_id}.md").write_text(md)
     print(md)
     ok = all(g["passed"] for g in s1["gates"].values()) and (final is None or final["release_ready"])
     return 0 if ok else 1

@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+from shared import gateway, llm
 from shared.llm import ROOT
 
 from ..agent import DraftingAgent
@@ -87,7 +88,10 @@ def main() -> int:
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--tag", default="")
     ap.add_argument("--replay", type=Path, help="re-score a saved run's drafts: current code checks + judge, no drafting calls")
+    ap.add_argument("--backup", action="store_true", help="score the backup model with its settings from config/models.yaml")
     a = ap.parse_args()
+    gateway.failover_off()   # a score must come from one model
+    out = RESULTS / "backup" if a.backup else RESULTS   # kept apart: other tools read the newest primary run
 
     rows = load(a.set)
     if a.only:
@@ -106,7 +110,7 @@ def main() -> int:
         meta = {"set": a.set, "model": results[0]["model"], "prompt": results[0]["prompt_version"],
                 "upstream": SETS[a.set].name, "replay_of": a.replay.name}
     else:
-        agent = DraftingAgent(model=a.model, prompt_version=a.prompt, effort=a.effort, thinking=a.thinking)
+        agent = DraftingAgent(config=llm.candidate_backup_config("drafting") if a.backup else None, model=a.model, prompt_version=a.prompt, effort=a.effort, thinking=a.thinking)
         first = [run_one(agent, rows[0])]  # warms the prompt cache before the parallel calls
         with ThreadPoolExecutor(max_workers=a.concurrency) as pool:
             results = first + list(pool.map(lambda r: run_one(agent, r), rows[1:]))
@@ -121,7 +125,7 @@ def main() -> int:
         meta["judge"] = next((x["judge"].get("judge") for x in todo if x.get("judge", {}).get("judge")), None)
     s = summarize(rows, results)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    stem = RESULTS / f"drafting_{a.set}_{run_id}{'_' + a.tag if a.tag else ''}"
+    stem = out / f"drafting_{a.set}_{run_id}{'_' + a.tag if a.tag else ''}"
     stem.with_suffix(".jsonl").write_text("\n".join(json.dumps(x, ensure_ascii=False, default=str) for x in results) + "\n")
     stem.with_suffix(".json").write_text(json.dumps({"run_id": run_id, "meta": meta, **s}, indent=1, default=str))
     md = render_md(run_id, meta, s, rows, results)
