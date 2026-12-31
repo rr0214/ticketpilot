@@ -766,7 +766,7 @@ st.markdown('<div class="tp-top"><div style="display:flex;align-items:center"><d
             f'<div class="tp-user"><div class="tp-avatar">{esc(reviewer[:1].upper() or "S")}</div>'
             f'{esc(reviewer.capitalize())} · Support specialist</div></div>', unsafe_allow_html=True)
 
-dash_tab, evals_tab = st.tabs(["Triage dashboard", "Evals: system scorecard"])
+dash_tab, evals_tab, arch_tab = st.tabs(["Triage dashboard", "Evals: system scorecard", "Architecture: how it's built"])
 
 with dash_tab:
     all_actions = {r["ticket_id"]: r["status"] for r in conn().execute(
@@ -908,3 +908,31 @@ EVALS_CSS = (
 
 with evals_tab:
     evals_page()
+
+
+@st.fragment  # switching tickets redraws this tab only, not the whole dashboard
+def architecture_page() -> None:
+    import architecture_view as av
+    av = fresh(av)
+    st.markdown(av.CSS + '<div class="tp-h2">How it\'s built</div>'
+                '<div class="tp-sub">Five AI agents each do one job. Plain code controls the order. '
+                'A person approves anything that moves money.</div>', unsafe_allow_html=True)
+    names = {"tkt_0007": "Double charge, $480", "tkt_0002": "Simple question", "tkt_0011": "Fake CFO scam"}
+    ids = [i for i in names if i in by_id]
+    if not ids:
+        st.info("The demo tickets are not in this database.")
+        return
+    tid = st.segmented_control("Pick a ticket to see the path it took", ids, default=ids[0], key="arch_ticket",
+                               format_func=names.get) or ids[0]
+    t = data.ticket(conn(), tid)
+    if not (t["pipeline"] and t["triage"]):
+        st.info("This ticket has no recorded run yet. Run `make console-seed`.")
+        return
+    ex = data.execution(conn(), t["actions"][0]["id"]) if t["actions"] else None
+    st.markdown(av.diagram(t, ex) + av.summary(t) + av.proof(t), unsafe_allow_html=True)
+    with st.expander("See every step, with its code"):
+        st.markdown(av.receipt(t, ex), unsafe_allow_html=True)
+
+
+with arch_tab:
+    architecture_page()
