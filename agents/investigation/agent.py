@@ -29,6 +29,7 @@ from typing import Any, Iterable, Optional
 import anthropic
 
 from shared import llm, tracing
+from shared.gateway import ModelGateway
 from shared.llm import Usage
 from shared.pii import redact
 
@@ -84,13 +85,7 @@ class InvestigationAgent:
         self.prompt_version = self.cfg["prompt_version"]
         self.system_prompt, self.prompt_sha = load_prompt(self.prompt_version, self.max_lookups)
         self.tools = tool_specs()
-        self._client = client
-
-    @property
-    def client(self) -> anthropic.Anthropic:
-        if self._client is None:
-            self._client = llm.client()
-        return self._client
+        self.gateway = ModelGateway("investigation", self.cfg, self.model, client)
 
     # ------------------------------------------------------------------------------------------------ run
     def investigate(self, ticket_id: str, subject: str, body: str, category: str, *, tools: Tools,
@@ -197,15 +192,15 @@ class InvestigationAgent:
                               prompt_version=f"{self.prompt_version}@{self.prompt_sha}") as s:
             t0 = time.perf_counter()
             try:
-                resp = self.client.messages.create(**kwargs)
+                reply = self.gateway.create(**kwargs)
             except anthropic.APIError as e:  # the SDK already retried 429/5xx
                 ms = int((time.perf_counter() - t0) * 1000)
                 err = f"{type(e).__name__}: {e}"
                 tracing.record_llm_result(s, usage=Usage(), cost_usd=0.0, latency_ms=ms, error=err)
                 return None, err
             ms = int((time.perf_counter() - t0) * 1000)
-            u = Usage.from_response(resp)
-            cost = u.cost_usd(self.cfg["pricing_per_mtok"])
+            resp, u, cost = reply.resp, reply.usage, reply.cost_usd
+            res.model, res.failover = reply.model, res.failover or reply.failover
             res.turns += 1
             res.usage = Usage(res.usage.input_tokens + u.input_tokens, res.usage.cache_write_tokens + u.cache_write_tokens,
                               res.usage.cache_read_tokens + u.cache_read_tokens, res.usage.output_tokens + u.output_tokens)

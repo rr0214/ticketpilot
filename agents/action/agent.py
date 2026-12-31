@@ -20,6 +20,7 @@ from typing import Optional
 import anthropic
 
 from shared import llm, tracing
+from shared.gateway import ModelGateway
 from shared.llm import Usage
 from shared.pii import redact
 
@@ -67,6 +68,7 @@ class ActionResult:
     stop_reason: Optional[str] = None
     pii_redacted: list[str] = field(default_factory=list)
     trace_id: Optional[str] = None
+    failover: Optional[str] = None   # why the backup model answered; None on the normal path
 
 
 class ActionAgent:
@@ -82,13 +84,7 @@ class ActionAgent:
         self.prompt_version = self.cfg["prompt_version"]
         self.system_prompt, self.prompt_sha = load_prompt(self.prompt_version)
         self.pack_text, _ = policy_pack.render()
-        self._client = client
-
-    @property
-    def client(self) -> anthropic.Anthropic:
-        if self._client is None:
-            self._client = llm.client()
-        return self._client
+        self.gateway = ModelGateway("action", self.cfg, self.model, client)
 
     def run(self, ticket_id: str, subject: str, body: str, triage: TriageContext, pack: EvidencePack,
             *, force_model: bool = False) -> ActionResult:
@@ -143,7 +139,7 @@ class ActionAgent:
         with tracing.llm_span(self.model, max_tokens=self.cfg["max_tokens"], prompt_version=version) as s:
             t0 = time.perf_counter()
             try:
-                resp = self.client.messages.parse(**kwargs)
+                reply = self.gateway.parse(**kwargs)
             except anthropic.APIError as e:  # the SDK already retried 429/5xx: fail closed to a human
                 ms = int((time.perf_counter() - t0) * 1000)
                 err = f"{type(e).__name__}: {e}"
@@ -151,12 +147,12 @@ class ActionAgent:
                 return ActionResult(verify(None, pack, triage, ticket_id), None, self.model, self.prompt_version,
                                     self.prompt_sha, ms, error=err, pii_redacted=pii)
             ms = int((time.perf_counter() - t0) * 1000)
-            usage = Usage.from_response(resp)
-            cost = usage.cost_usd(self.cfg["pricing_per_mtok"])
+            resp, usage, cost = reply.resp, reply.usage, reply.cost_usd
             raw = resp.parsed_output if resp.stop_reason == "end_turn" else None
             err = None if raw is not None else f"stop_reason={resp.stop_reason}"
             tracing.record_llm_result(s, usage=usage, cost_usd=cost, latency_ms=ms, response_model=resp.model,
                                       stop_reason=resp.stop_reason, error=err)
             tracing.set_io(s, output=raw.model_dump() if raw else None)
-        return ActionResult(verify(raw, pack, triage, ticket_id), raw, self.model, self.prompt_version, self.prompt_sha,
-                            ms, usage, cost, error=err, stop_reason=resp.stop_reason, pii_redacted=pii)
+        return ActionResult(verify(raw, pack, triage, ticket_id), raw, reply.model, self.prompt_version, self.prompt_sha,
+                            ms, usage, cost, error=err, stop_reason=resp.stop_reason, pii_redacted=pii,
+                            failover=reply.failover)

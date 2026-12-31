@@ -32,7 +32,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
-from shared import tracing
+from shared import gateway, llm, tracing
 from shared.llm import ROOT, model_config
 
 from ..agent import InvestigationAgent
@@ -253,7 +253,10 @@ def main(argv=None) -> int:
     ap.add_argument("--reverify", action="store_true",
                     help="with --replay: re-run the CURRENT code checks on the saved model reports ($0; lookups are "
                          "re-answered from world_v1.json, which is deterministic)")
+    ap.add_argument("--backup", action="store_true", help="score the backup model with its settings from config/models.yaml")
     a = ap.parse_args(argv)
+    gateway.failover_off()   # a score must come from one model
+    out = OUT / "backup" if a.backup else OUT   # kept apart: other tools read the newest primary run
     cfg = model_config("investigation")
     by_case = {c["id"]: c for c in cases(a.set)}
     if a.replay:
@@ -266,7 +269,7 @@ def main(argv=None) -> int:
         run_id = Path(a.replay).stem.replace("investigation_", "") + ("_reverified" if a.reverify else "_replay")
     else:
         sel = [c for c in by_case.values() if not a.only or c["id"] in a.only]
-        agent = InvestigationAgent(model=a.model)
+        agent = InvestigationAgent(config=llm.candidate_backup_config("investigation") if a.backup else None, model=a.model)
         model = agent.model
         tracing.init_tracing()
         sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
@@ -283,8 +286,8 @@ def main(argv=None) -> int:
     for r in rows:
         r.setdefault("expected_status", by_case[r["id"]]["expected_status"])
     m = summarize(rows)
-    OUT.mkdir(parents=True, exist_ok=True)
-    base = OUT / f"investigation_{run_id}"
+    out.mkdir(parents=True, exist_ok=True)
+    base = out / f"investigation_{run_id}"
     base.with_suffix(".jsonl").write_text("".join(json.dumps(r, default=str) + "\n" for r in rows))
     base.with_suffix(".json").write_text(json.dumps({"run_id": run_id, "set": a.set, "model": model, **m}, indent=1) + "\n")
     base.with_suffix(".md").write_text(report(run_id, a.set, model, rows, m))

@@ -17,6 +17,7 @@ import anthropic
 import pydantic
 
 from shared import llm, tracing
+from shared.gateway import ModelGateway
 from shared.llm import Usage
 
 from .guardrails import apply_guardrails
@@ -63,6 +64,7 @@ class TriageResult:
     error: Optional[str] = None
     trace_id: Optional[str] = None
     stop_reason: Optional[str] = None
+    failover: Optional[str] = None   # why the backup model answered; None on the normal path
 
 
 class TriageAgent:
@@ -72,7 +74,7 @@ class TriageAgent:
         self.model = model or self.cfg["model"]
         self.prompt_version = prompt_version or self.cfg["prompt_version"]  # override only for A/B on the dev set
         self.system_prompt, self.prompt_sha = load_prompt(self.prompt_version)
-        self.client = client or llm.client()
+        self.gateway = ModelGateway("triage", self.cfg, self.model, client)
 
     def triage(self, subject: str, body: str, requester_role: Optional[str] = None) -> TriageResult:
         kwargs = dict(
@@ -97,7 +99,7 @@ class TriageAgent:
                 tracing.set_io(llm_span, input=[{"role": "user", "content": kwargs["messages"][0]["content"]}])
                 result = self._call(kwargs, f"{subject}\n{body}")
                 tracing.record_llm_result(llm_span, usage=result.usage, cost_usd=result.cost_usd,
-                                          latency_ms=result.latency_ms, response_model=self.model,
+                                          latency_ms=result.latency_ms, response_model=result.model,
                                           stop_reason=result.stop_reason, error=result.error)
                 tracing.set_io(llm_span, output=result.raw.model_dump() if result.raw else None)
             result.trace_id = tracing.trace_id(span)
@@ -115,7 +117,7 @@ class TriageAgent:
     def _call(self, kwargs: dict, subject_body: str) -> TriageResult:
         t0 = time.perf_counter()
         try:
-            resp = self.client.messages.parse(**kwargs)
+            reply = self.gateway.parse(**kwargs)
         except anthropic.APIError as e:  # SDK already retried 429/5xx; surface the failure, never guess labels
             return TriageResult(None, None, self.model, self.prompt_version, self.prompt_sha,
                                 int((time.perf_counter() - t0) * 1000), error=f"{type(e).__name__}: {e}")
@@ -124,15 +126,15 @@ class TriageAgent:
                                 int((time.perf_counter() - t0) * 1000), error=f"unparseable_output: {e.error_count()} error(s)")
         latency_ms = int((time.perf_counter() - t0) * 1000)
 
-        usage = Usage.from_response(resp)
-        cost = usage.cost_usd(self.cfg["pricing_per_mtok"])
+        resp, usage, cost = reply.resp, reply.usage, reply.cost_usd
 
         if resp.stop_reason != "end_turn" or resp.parsed_output is None:
             # Refusal, truncation or unparseable output: fail closed to a human, never to a default label.
-            return TriageResult(None, None, self.model, self.prompt_version, self.prompt_sha, latency_ms,
-                                usage, cost, error=f"stop_reason={resp.stop_reason}", stop_reason=resp.stop_reason)
+            return TriageResult(None, None, reply.model, self.prompt_version, self.prompt_sha, latency_ms,
+                                usage, cost, error=f"stop_reason={resp.stop_reason}", stop_reason=resp.stop_reason,
+                                failover=reply.failover)
 
         raw: TriageOutput = resp.parsed_output
         decision = apply_guardrails(raw, subject_body, self.cfg.get("review_below_confidence", 0.6))
-        return TriageResult(decision, raw, self.model, self.prompt_version, self.prompt_sha, latency_ms, usage, cost,
-                            stop_reason=resp.stop_reason)
+        return TriageResult(decision, raw, reply.model, self.prompt_version, self.prompt_sha, latency_ms, usage, cost,
+                            stop_reason=resp.stop_reason, failover=reply.failover)

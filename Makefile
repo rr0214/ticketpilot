@@ -69,6 +69,15 @@ test-orchestrator: ## routing table vs golden_v1 labels, fail-closed and flag gu
 eval-e2e:          ## whole pipeline on golden_v1, live (~120 calls, about 17 cents); exit 1 if a release gate fails
 	python3 -m orchestrator.evals.run_eval
 
+# ---- Model gateway (shared/gateway.py): backup model, circuit breaker, cost ----
+.PHONY: test-gateway gateway-report outage-drill
+test-gateway:      ## when it switches and when it must not, breaker, backup evidence (no model calls)
+	python3 -m pytest -q tests/gateway
+gateway-report:    ## cost, latency and backup use per agent and model, from pipeline_runs ($0)
+	python3 -m shared.gateway_report
+outage-drill:      ## Haiku answers 529 to everything; whole pipeline on golden_v1 (~95 cents; exits 1: Investigation has no backup)
+	python3 -m orchestrator.evals.run_eval --drafter real --outage claude-haiku-5-5 --label haiku_down_failover
+
 # ---- Drafting agent (agents/drafting) ----
 .PHONY: test-drafting eval-drafting eval-drafting-dev validate-drafting-judge drafting-upstream
 test-drafting:     ## verifier red-team + agent wiring (no model calls)

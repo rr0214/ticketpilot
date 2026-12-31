@@ -20,6 +20,21 @@ def model_config(agent: str) -> dict:
     return yaml.safe_load((ROOT / "config" / "models.yaml").read_text())[agent]
 
 
+def backup_config(cfg: dict) -> dict | None:
+    """The full settings an agent runs with on its backup model, or None if it has no eval-passed backup.
+    The gateway and the evals (--backup) both build it here, so the tested setup is the one an outage uses."""
+    b = cfg.get("backup")
+    if not b or not b.get("eval"):
+        return None
+    return {**{k: v for k, v in cfg.items() if k != "backup"}, **{k: v for k, v in b.items() if k != "eval"}}
+
+
+def candidate_backup_config(agent: str) -> dict:
+    """backup_config for an eval run: works before the backup has a passing run on file."""
+    cfg = model_config(agent)
+    return backup_config({**cfg, "backup": {**cfg["backup"], "eval": "this run"}})
+
+
 def api_key() -> str | None:
     """TICKETPILOT_ANTHROPIC_API_KEY first: in Claude Code cloud environments a plain ANTHROPIC_API_KEY is
     reserved for Claude Code's own auth and may be stripped. Falls back to ANTHROPIC_API_KEY (local runs, CI)."""

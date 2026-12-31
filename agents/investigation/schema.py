@@ -60,6 +60,7 @@ class InvestigationResult:
     prompt_version: str = ""
     prompt_sha: str = ""
     trace_id: Optional[str] = None
+    failover: Optional[str] = None   # why the backup model answered; None on the normal path
 
     @property
     def dont_know(self) -> bool:

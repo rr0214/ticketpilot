@@ -20,7 +20,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from shared import tracing
+from shared import gateway, llm, tracing
 from shared.llm import ROOT
 
 from ..evidence import FixtureLedger
@@ -46,11 +46,11 @@ def triage_of(r: dict) -> TriageContext:
                          r.get("risk_tier", "high"))
 
 
-def run_live(rows, ledger, model, effort, concurrency, run_id, set_name) -> list[dict]:
+def run_live(rows, ledger, model, effort, concurrency, run_id, set_name, config=None) -> list[dict]:
     from ..agent import ActionAgent
 
     tracing.init_tracing("ticketpilot-eval")
-    agent = ActionAgent(model=model, effort=effort)
+    agent = ActionAgent(config=config, model=model, effort=effort)
 
     def one(r: dict) -> dict:
         t, pack = triage_of(r), ledger.pack(r)
@@ -166,8 +166,12 @@ def main() -> int:
     ap.add_argument("--reverify", action="store_true",
                     help="with --replay: re-run the CURRENT code gate on the saved model outputs (free)")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--backup", action="store_true", help="score the backup model with its settings from config/models.yaml")
     a = ap.parse_args()
+    gateway.failover_off()   # a score must come from one model
+    out = OUT / "backup" if a.backup else OUT   # kept apart: other tools read the newest primary run
 
+    config = llm.candidate_backup_config("action") if a.backup else None
     label_path, world_path = SETS[a.set]
     rows = load(label_path)
     if a.only:
@@ -188,17 +192,17 @@ def main() -> int:
                 x["raw_checks"] = [check(Proposal(**p), pack, t) for p in x["raw_proposals"]]
     else:
         ledger = FixtureLedger(json.loads(world_path.read_text()))
-        results = run_live(rows, ledger, a.model, a.effort, a.concurrency, run_id, a.set)
+        results = run_live(rows, ledger, a.model, a.effort, a.concurrency, run_id, a.set, config)
 
     from ..agent import ActionAgent
-    cfg_agent = ActionAgent(model=a.model, effort=a.effort, client=object())  # config only, no API call
+    cfg_agent = ActionAgent(config=config, model=a.model, effort=a.effort, client=object())  # config only, no API call
     meta = {"set": a.set, "n": len(rows), "model": results[0]["model"], "effort": cfg_agent.cfg.get("effort"),
             "prompt_version": results[0]["prompt_version"],
             "git_sha": subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
                                       cwd=ROOT).stdout.strip()}
     s = summarize(rows, results)
-    OUT.mkdir(parents=True, exist_ok=True)
-    stem = OUT / f"action_{a.set}_{run_id}"
+    out.mkdir(parents=True, exist_ok=True)
+    stem = out / f"action_{a.set}_{run_id}"
     if not a.replay or a.reverify:
         stem.with_suffix(".jsonl").write_text("\n".join(json.dumps(x, default=str) for x in results) + "\n")
     stem.with_suffix(".json").write_text(json.dumps({"run_id": run_id, "meta": meta, **s}, indent=1, default=str))
